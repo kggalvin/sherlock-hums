@@ -1,0 +1,240 @@
+// The Bureau never receives media. It responds to player choices, reactions and elapsed time.
+import * as cast from './standins.mjs'
+import * as radio from './radio.mjs'
+import * as show from './takeover.mjs'
+import {cases} from './cases.mjs'
+
+export class Fault extends Error {
+  constructor(message,status=400){super(message);this.status=status}
+}
+export const check=(ok,message='That move is no longer available.',status=400)=>{if(!ok)throw new Fault(message,status)}
+export const text=(s,n=160)=>String(s??'').replace(/[<>\p{Cc}\p{Cf}]/gu,' ').replace(/\s+/g,' ').trim().slice(0,n)
+export const key=(bytes=18)=>[...crypto.getRandomValues(new Uint8Array(bytes))].map(b=>b.toString(16).padStart(2,'0')).join('')
+const rnd=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n
+const shuffled=a=>{a=a.slice();for(let j=a.length-1;j>0;j--){const k=rnd(j+1);[a[k],a[j]]=[a[j],a[k]]}return a}
+const pick=a=>a[rnd(a.length)]
+const alive=(p,now)=>!p.gone&&(p.bot||now-p.seen<55000)
+const active=r=>r.players.find(p=>p.id===r.order?.[r.turn])
+const hasVoted=p=>Number.isInteger(p.vote)
+const crew=r=>r.players.filter(p=>!p.gone)
+const human=r=>crew(r).filter(p=>!p.bot)
+const caseOf=r=>cases[r.index]
+const washes=['amber','lilac','mint','coral']
+function log(r,who,line){
+  r.chat.push({who,line});r.chat=r.chat.slice(-32)
+}
+function seat(r,raw,bot=false,now){
+  check(r.players.length<6,'That room already has six players.')
+  const name=text(raw,24)
+  check(name,'Choose a screen name.')
+  check(!r.players.some(p=>p.name.toLowerCase()===name.toLowerCase()),'That name is taken. Try another.')
+  const avatar=bot?cast.head(name,r.players):[0,1,2,3,4,5].find(n=>!r.players.some(p=>p.avatar===n))
+  const p={id:key(6),token:key(),name,avatar,bot,seen:now,score:0}
+  r.players.push(p);return p
+}
+export function add(r,name,now){
+  check(r.phase==='lobby','A case is in progress. Come back for the next one.')
+  check(!r.lock,'The host closed invitations.')
+  return seat(r,name,false,now)
+}
+function addBot(r,now,requested){
+  const list=cast.available(r.players)
+  const selected=requested==null?list[0]:list.find(q=>q.name===requested)
+  check(selected,'Choose an available stand-in.')
+  return seat(r,selected.name,true,now)
+}
+export function create(code,name,demo,now,format='mystery'){
+  const r={code,format:'mystery',phase:'lobby',players:[],chat:[],lock:false,demo,paused:false,director:true,lights:true,autoTwist:true,round:0,turn:0,index:0,brain:{},serial:0}
+  const p=seat(r,name,false,now);r.host=p.id
+  if(['show','radio'].includes(format))r.format=format
+  if(demo){addBot(r,now);if(r.format==='show')addBot(r,now);begin(r,now)}
+  return {r,p}
+}
+// A small multi-armed bandit. Each twist earns a reward for a completed
+// performance and human applause. Explore often so a crowd favourite can lose.
+function direct(r){
+  const options=[0,1,2,3].filter(k=>k!==r.lastTwist)
+  const quality=k=>{
+    const [credit,n]=r.brain[k]||[0,0]
+    return (1+credit)/(2+n)+.26*Math.sqrt(Math.log(2+r.serial)/(n+1))
+  }
+  return rnd(5)===0?pick(options):shuffled(options).sort((a,b)=>quality(b)-quality(a))[0]
+}
+function choose(r,now){
+  r.phase='choose';r.since=now;r.serial++;r.wash=pick(washes.filter(x=>x!==r.wash))
+  r.kind=null;r.clapped=[];r.applause=[];r.response='';r.twist=direct(r);r.extra=null
+  r.clue=r.proofs[r.turn%3];r.current=key(5)
+  for(const p of r.players)p.advice=''
+}
+function begin(r,now){
+  check(r.phase==='lobby')
+  check(crew(r).length>=2&&crew(r).length<=6,'Invite a friend or add a guest first.')
+  check(crew(r).every(p=>alive(p,now)),'Wait for people to reconnect or remove their seats.')
+  if(r.format==='radio'){radio.begin(r,now);return}
+  if(r.format==='show'){show.begin(r,now);return}
+  r.round++;r.solution=rnd(4);r.proofs=shuffled([0,1,2,3].filter(i=>i!==r.solution))
+  r.order=shuffled(crew(r).map(p=>p.id))
+  if(r.demo||human(r).length===1)r.order.sort((a,b)=>Number(a!==r.host)-Number(b!==r.host))
+  r.turn=0;r.evidence=[];r.used={truth:[],dare:[]};r.prompts={truth:shuffled([0,1,2,3]),dare:shuffled([0,1,2,3])}
+  for(const p of crew(r)){p.vote=null;p.score=0}
+  log(r,'Bureau','Case '+r.round+' · '+caseOf(r).title)
+  choose(r,now)
+}
+function act(r,kind,now){
+  check(['truth','dare'].includes(kind))
+  r.kind=kind;r.phase='act';r.since=now
+  const p=active(r)
+  r.used??={truth:[],dare:[]}
+  if(p.bot){
+    const {prompt,line}=cast.performance(p,r.index,kind,r.used[kind])
+    r.promptIndex=prompt;r.response=line
+    log(r,p.name,line)
+  }else r.promptIndex=r.prompts[kind][r.turn%4]
+  r.used[kind].push(r.promptIndex)
+  r.applause=crew(r).filter(q=>q.bot&&q!==p&&cast.applause(q)).map(q=>q.id)
+}
+function conclude(r,now){
+  r.phase='reveal';r.since=now;r.paused=false
+  for(const p of crew(r))if(p.vote===r.solution)p.score+=3
+  log(r,'Bureau','The culprit was '+caseOf(r).suspects[r.solution].name+'.')
+}
+function finish(r,now,pass){
+  const p=active(r)
+  if(!pass){
+    p.score+=1+r.clapped.length
+    log(r,'Bureau',p.name+' earned '+(1+r.clapped.length)+' approval'+(r.clapped.length?' with applause.':'.'))
+  }else log(r,'Bureau',p.name+' passed. The evidence still counts.')
+  if(r.kind){
+    const b=r.brain[r.twist]??=[0,0]
+    // Keep simulated applause out of the human feedback signal.
+    const audience=human(r).filter(q=>q!==p)
+    const applause=audience.filter(q=>r.clapped.includes(q.id)).length
+    b[0]+=pass?0:.5+.5*applause/Math.max(1,audience.length);b[1]++
+    r.lastTwist=r.twist
+  }
+  if(!r.evidence.includes(r.clue))r.evidence.push(r.clue)
+  do{r.turn++}while(r.turn<r.order.length&&active(r).gone)
+  if(r.turn<r.order.length){choose(r,now);return}
+  r.phase='vote';r.current=key(5);r.evidence=[...r.proofs];r.since=now
+  for(const q of crew(r)){q.advice='';if(q.bot)q.vote=cast.ballot(q,r.evidence)}
+  if(human(r).every(hasVoted))conclude(r,now)
+}
+function extra(r){
+  r.extra=pick([0,1,2,3].filter(k=>k!==r.twist));r.wash=pick(washes.filter(k=>k!==r.wash))
+}
+function reset(r){
+  r.players=crew(r);r.hum=null;r.note=null;r.turn=0;r.chat=[];r.phase='lobby';r.paused=false;r.current=null;r.order=null;r.take=null;r.focus=null;r.chant=null;r.evidence=[]
+  for(const p of r.players){p.vote=null;p.score=0;p.advice=''}
+  r.index=(r.index+1)%cases.length
+}
+function depart(r,p,now){
+  p.gone=true;p.token=null
+  if(r.phase==='lobby')r.players=crew(r)
+  if(r.host===p.id){r.closed=true;return}
+  if(!r.host){r.closed=true;return}
+  if(crew(r).length<2&&(r.take?.music||p.bot&&!['lobby','reveal'].includes(r.phase)&&!r.take?.finished)){reset(r);return}
+  if(['choose','act'].includes(r.phase)&&active(r)===p)finish(r,r.paused||now,true)
+  if(r.phase==='vote'&&human(r).every(hasVoted))conclude(r,now)
+}
+export function tick(r,now){
+  if(r.take&&!r.paused&&!r.closed)return !!(r.take.music?radio:show).tick(r,now)
+  if(r.paused||r.closed||!['choose','act'].includes(r.phase))return false
+  const p=active(r),age=now-r.since
+  let applause=false
+  if(r.phase==='act'&&age>=1700&&r.applause?.length){
+    for(const id of r.applause)if(crew(r).some(q=>q.id===id))r.clapped.push(id)
+    r.applause=[];applause=true
+  }
+  if(p.bot&&r.phase==='choose'&&age>1600)act(r,cast.selectKind(p),now)
+  else if(p.bot&&r.phase==='act'&&age>6500)finish(r,now,false)
+  else if(!alive(p,now)&&age>55000)finish(r,now,true)
+  else if(r.phase==='act'&&age>15500&&r.autoTwist&&r.extra==null)extra(r)
+  else return applause
+  return true
+}
+export function change(r,p,b,now){
+  const cmd=b.op
+  const host=()=>check(p.id===r.host,'Only the host can do that.',403)
+  const step=()=>check(!r.paused&&b.turn===r.current,'That turn has ended or is paused.')
+  if(cmd==='mask'){check(['none','oracle','star','ghost'].includes(b.mask));p.mask=b.mask;return}
+  if(cmd==='note'){
+    check([55,57,59,62,64].includes(b.pitch))
+    check(!p.noteTime||now-p.noteTime>180,'One note at a time.')
+    p.noteTime=now;r.note={pitch:b.pitch,by:p.id,at:now};return
+  }
+  if(cmd==='invoke'){
+    check(['recognition','wonder','revolt','grief','suspicion'].includes(b.kind))
+    check(!r.hum||now-r.hum.at>=4500,'Let the chorus breathe.')
+    r.hum={kind:b.kind,at:now,by:p.id};return
+  }
+  if(r.take&&['submit','cut','pass'].includes(cmd)){
+    step();if(cmd==='cut')host()
+    try{(r.take.music?radio:show).command(r,p,b,now)}catch(e){throw new Fault(e.message)}
+    return
+  }
+  if(cmd==='leave'){depart(r,p,now);return}
+  if(cmd==='say'){const msg=text(b.line,240);check(msg,'Write a message first.');log(r,p.name,msg);return}
+  if(cmd==='ballot'){
+    step();check(r.phase==='vote'&&!hasVoted(p)&&Number.isInteger(b.choice)&&b.choice>=0&&b.choice<4)
+    p.vote=b.choice;if(human(r).every(hasVoted))conclude(r,now)
+    return
+  }
+  if(['pick','done','pass','clap','twist'].includes(cmd)){
+    step();const actor=active(r)
+    check(['act','choose'].includes(r.phase))
+    if(cmd==='clap'){check(actor!==p&&r.phase==='act'&&!r.clapped.includes(p.id));r.clapped.push(p.id);return}
+    if(cmd==='twist'){check(actor!==p&&r.phase==='act'&&r.extra==null&&r.autoTwist);extra(r);return}
+    check(actor===p,'It’s someone else’s turn.')
+    if(cmd==='pass'){finish(r,now,true);return}
+    if(cmd==='pick'){check(r.phase==='choose');act(r,b.kind,now);return}
+    check(r.phase==='act')
+    if(text(b.line))log(r,p.name,text(b.line,240))
+    finish(r,now,false);return
+  }
+  host()
+  if(cmd==='settings'){
+    check(['lock','lights','director','autoTwist'].includes(b.setting));r[b.setting]=!!b.on;return
+  }
+  if(cmd==='remove'){const q=crew(r).find(t=>t.id===b.id);check(q&&q!==p);depart(r,q,now);return}
+  if(cmd==='reset'){reset(r);return}
+  if(r.phase==='lobby'){
+    if(cmd==='format'){check(['mystery','show','radio'].includes(b.format));r.format=b.format;return}
+    if(cmd==='select'){check(Number.isInteger(b.index)&&cases[b.index]);r.index=b.index;return}
+    if(cmd==='start'){
+      if(crew(r).length===1&&b.fill===true)addBot(r,now,b.persona)
+      begin(r,now);return
+    }
+    if(cmd==='bot'){addBot(r,now,b.persona);return}
+  }
+  if(cmd==='pause'){
+    check(r.take||['choose','act','vote'].includes(r.phase))
+    if(r.paused){r.since+=now-r.paused;r.paused=false}else r.paused=now
+    return
+  }
+  if(cmd==='skip'){step();check(['act','choose'].includes(r.phase));finish(r,now,true);return}
+  if(cmd==='reveal'){step();check(r.phase==='vote');conclude(r,now);return}
+  check(false)
+}
+export function view(r,p,now){
+  const c=caseOf(r),actor=active(r),live=['choose','act'].includes(r.phase),acting=r.phase==='act',end=r.phase==='reveal'
+  const proof=i=>({index:i,body:c.evidence[i]})
+  return {
+    format:r.format,show:r.take?{...(r.take.music?radio:show).view(r,p),featured:r.focus}:null,
+    at:r.since||now,now,note:r.note&&now-r.note.at<1600?r.note:null,hum:r.hum&&now-r.hum.at<6000?r.hum:null,chant:r.take?r.chant:({choose:'suspicion',act:r.extra==null?'wonder':'revolt',vote:'grief',reveal:'recognition'})[r.phase],
+    code:r.code,me:p.id,host:r.host,demo:r.demo,chat:r.chat,phase:r.phase,round:r.round,
+    standins:r.host===p.id&&crew(r).length<6?cast.available(crew(r)):[],
+    players:crew(r).map(q=>({id:q.id,name:q.name,bot:q.bot,style:q.bot?cast.style(q):null,online:alive(q,now),avatar:q.avatar,
+      mask:q.mask||'none',score:q.score,voted:hasVoted(q),vote:end||q===p?q.vote:null})),
+    config:{director:r.director,lights:r.lights,lock:r.lock,autoTwist:r.autoTwist},
+    case:{title:c.title,intro:c.intro,suspects:c.suspects,question:c.question,index:r.index},
+    cases:cases.map(q=>q.title),answer:end?r.solution:null,advice:p.advice||'',
+    turn:r.current,number:Math.min(r.turn+1,r.order?.length||0),total:r.order?.length,actor:live?actor?.id:null,
+    elapsed:live||r.take?Math.max(0,Math.floor(((r.paused||now)-r.since)/1000)):0,paused:!!r.paused,
+    wash:(acting||r.take)&&r.lights?r.wash:'amber',focus:r.director?(r.take?r.focus:live?actor.id:null):null,
+    evidence:(r.evidence||[]).map(proof),secret:acting&&actor===p?proof(r.clue):null,
+    act:acting?{kind:r.kind,prompt:c[r.kind+'s'][r.promptIndex],twist:c.twists[r.twist],
+      extra:r.extra==null?'':c.twists[r.extra],claps:r.clapped.length,clapped:r.clapped.includes(p.id),
+      cheering:crew(r).filter(q=>q.bot&&r.clapped.includes(q.id)).map(q=>q.id),
+      response:actor.bot?r.response||'':''}:null
+  }
+}

@@ -1,0 +1,608 @@
+import {call,disconnect} from './transport.js'
+import {Voices,greetings} from './voices.js'
+import {Mesh} from './mesh.js'
+import {portrait,bureau} from './art.js'
+import {Choir} from './choir.js'
+import {Ritual} from './ritual.js'
+import qr from './qr.js'
+import {$,esc,icon,btn,line,rules,guest,formatName,renderBoard,renderFile} from './ui.js'
+const query=new URLSearchParams(location.hash.slice(1)),stage=query.get('tv')
+const roomKey='sherlock-pages-seat-v1:'+new URL('.',location.href).pathname, choir=new Choir(), screens=new Map(), peers=new Map()
+const screenKey=stage||crypto.getRandomValues(new Uint32Array(3)).join('')
+const tv='BroadcastChannel' in window?new BroadcastChannel('SH-'+screenKey):null
+const saved=()=>{try{return JSON.parse(sessionStorage.getItem(roomKey))}catch{return null}}
+const stash=o=>{try{if(o)sessionStorage.setItem(roomKey,JSON.stringify(o));else sessionStorage.removeItem(roomKey)}catch{}}
+const self=()=>guest(s,s.me)
+let s=null,identity=null,mesh,local={},cursor=0,polling,queue=Promise.resolve(),joining=false,mode='',outbox=[],flushing=false
+let chant='silent',release,timeout,chorusClock,scoreClock,speak=!stage,roomAudio=true,oldNote=0,initial=true
+let openAgent=true,voice='Moth',seenChat=0,lastHum=0,chooser='mystery',relayFx=null
+const speaker={conduct:'Velvet · Band leader',listen:'Coil · Interceptor',remix:'Moth · Arranger',encore:'Velvet · Academy',lobby:'Moth · Producer',choose:'Moth · Host',act:'Coil · Provocateur',vote:'Velvet · Judge',reveal:'Velvet · Judge',broadcast:'Moth · Newsroom',interview:'Coil · Interviewer',cinema:'Moth · Director',choir:'Velvet · Conductor',coup:'Coil · Dissident',coronation:'Velvet · Academy'}
+const promptText={recognition:'We know that voice.',suspicion:'Someone here is humming a lie.',revolt:'We refuse the next instruction.',grief:'We miss the mouth we used to have.',wonder:'Is that what a human sounds like?'}
+const face={Moth:1,Velvet:5,Coil:2}
+const getLink=()=>new URL('#join='+s.code,location.href).href
+const pretty=code=>code.slice(0,4)+' '+code.slice(4)
+const admin=()=>!stage&&s?.host===s?.me
+const notes=['Do','Re','Mi','Sol','La']
+const sounds=[55,57,59,62,64]
+const assign=(el,html)=>{if(el._markup!==html){el.innerHTML=html;el._markup=html;return true}return false}
+$('poster').innerHTML=bureau()
+function toast(t){
+  if($('sheet').open&&$('err')){$('err').textContent=t;return}
+  clearTimeout(timeout);$('toast').hidden=false;$('toast').textContent=t;timeout=setTimeout(()=>$('toast').hidden=true,4000)
+}
+function close(){mode='';$('sheet').close()}
+$('sheet').onclose=()=>{if(!$('sheet').open)mode=''}
+function modal(k,label,body){
+ mode=k;$('label').textContent=label;$('inside').innerHTML=body+'<div id="err" role="status"></div>'
+ if(!$('sheet').open)$('sheet').showModal()
+ $('sheet').scrollTop=0
+}
+function soundLabel(){
+ $('sound').innerHTML=icon('sound',!choir.enabled)
+ $('sound').title=choir.enabled?'Mute the agents':'Hear the agents'
+ $('sound').setAttribute('aria-pressed',String(choir.enabled))
+}
+soundLabel()
+$('teaser').onplay=()=>$('playClip').textContent='Ⅱ  Pause the chorus'
+$('teaser').onpause=()=>$('playClip').textContent='♫  Hear the agents'
+const voices=new Voices()
+const deskLines={lobby:'Welcome. I have a role for you.',choose:'Truth or dare? You may always pass.',act:'The plot just thickened.',vote:'The ballot is yours.',reveal:'The case is closed.',broadcast:'The nine o’clock hum is on the air.',interview:'The hum needs advice.',cinema:'Give me one silent shot.',choir:'Let me hear your smallest hum.',coup:'Who owns the last breath?',coronation:'Time for the curtain call.',conduct:'Take the baton.',listen:'Steal the tune.',remix:'Here comes the harmony.',encore:'Take a bow.'}
+const botCues={conduct:'Follow my hand.',listen:'My echo is in.'}
+const speaking=()=>speak&&choir.enabled
+const voiceNote=()=>!choir.enabled?'Show audio muted. Unmute it in the header.':!speak?'Captions only.':voices.available?'Local speech and captions.':'Recorded lines and captions. Some lines are text only.'
+function setVoices(on){
+ speak=on
+ voices.enable(speaking())
+ const button=$('voices')
+ button.textContent=speaking()?'Voices on':'Voices off'
+ button.setAttribute('aria-pressed',String(speaking()))
+ button.title=voiceNote()
+ for(const el of document.querySelectorAll('[data-setting=speak]'))el.checked=speak
+ for(const el of document.querySelectorAll('.voiceHelp'))el.textContent=voiceNote()
+}
+function sayLine(name,text,player){
+ if(!text)return
+ const el=player?screens.get(player.id)?.el:document.querySelector('.agentFace')
+ const captions=$('voiceCaptions')
+ const row=document.createElement('div'),label=document.createElement('b')
+ label.textContent=name+'　'
+ row.append(label,document.createTextNode(text))
+ captions.append(row)
+ if(captions.children.length>8)captions.firstElementChild.remove()
+ captions.scrollTop=captions.scrollHeight
+ if(speaking()&&el)voices.speak({id:player?.id||name,name,avatar:player?.avatar??face[name],text,el})
+}
+// Read only the Bureau's published lines and the simulated players' own cards.
+// A real player's typed answer, vote, or private clue never enters this route.
+function announce(prev,shift){
+ const reset=shift||!prev||s.paused!==prev.paused
+ if(reset){voices.stop();$('voiceCaptions').replaceChildren()}
+ if(s.paused)return
+ const bots=s.players.filter(q=>q.bot)
+ const joined=bots.filter(q=>!prev?.players.some(t=>q.id===t.id))
+ const actor=guest(s,s.actor)
+ const band=guest(s,s.show?.featured)
+ if(reset){
+   if(s.act?.response&&actor?.bot)sayLine(actor.name,s.act.response,actor)
+   else if(s.phase==='conduct'&&band?.bot)sayLine(band.name,botCues.conduct,band)
+   else if(!joined.length||s.phase==='lobby')sayLine(speaker[s.phase].split(' ')[0],deskLines[s.phase])
+ }
+ for(const bot of joined)sayLine(bot.name,greetings[bot.name],bot)
+ if(s.show&&!s.show.finished)for(const row of s.show.answers){
+   const bot=bots.find(q=>q.name===row.name)
+   if(!bot||(!shift&&prev?.show?.answers.some(a=>a.name===row.name)))continue
+   if(s.show.music){
+     if(s.phase==='listen')sayLine(bot.name,botCues.listen,bot)
+   }else sayLine(bot.name,row.line,bot)
+ }
+}
+function preview(name,avatar,el,text=greetings[name]){
+ if(!speaking())return toast('Enable voices and show sound to hear the sample.')
+ voices.stop()
+ voices.enable(true)
+ voices.speak({id:name,name,text,avatar,el})
+}
+async function connect(op,name,code){
+ if(joining)return
+ joining=true
+ const submit=$('signin')?.querySelector('button')
+ const caption=submit?.textContent
+ if(submit){submit.disabled=true;submit.textContent=op==='join'?'Calling the host…':'Opening the room…'}
+ try{
+  // Restoring a seat must not wait for autoplay permission on a page reload.
+  if(op==='resume')$('unlock').hidden=false
+  else { setVoices(speak);await choir.unlock() }
+  const result=await call(op==='resume'?{...saved(),op}:{op,name,code,format:chooser})
+  const {state,token,ice}=result
+  identity={code:state.code,token:token||saved().token,host:state.host===state.me}
+  stash(state.demo?null:identity);history.replaceState(null,'',location.pathname);close()
+  mesh=new Mesh({selfId:state.me,iceServers:ice||[],send:sendSignals,
+    onStream:(id,stream)=>{const a=screens.get(id);if(a){a.stream=stream;media(a)}},
+    onStatus:(id,status)=>{peers.set(id,status);showSupport()},
+    onLocal:st=>{local=st;tools();if(st.error)toast(st.error)}})
+  update(result);schedule(100);choir.sting('join')
+ }catch(err){if(op==='resume'&&[401,404].includes(err.status))stash(null);toast(err.message)}finally{joining=false;if(submit){submit.disabled=false;submit.textContent=caption}}
+}
+function sendSignals(to,data){
+ outbox.push({to,data})
+ if(!flushing)setTimeout(flush,20)
+}
+async function flush(){
+ if(flushing||!identity)return
+ flushing=true
+ while(outbox.length&&identity){
+  const messages=outbox.splice(0,20)
+  try{await call({...identity,op:'send',messages})}
+  catch(e){if(!e.status||e.status>=500){outbox.unshift(...messages);await new Promise(r=>setTimeout(r,1200))}
+    else if(e.status===401||e.status===404)break}
+ }
+ flushing=false
+}
+function schedule(ms=850){clearTimeout(polling);if(identity)polling=setTimeout(()=>command('sync'),ms)}
+function command(op,b={}){
+ if(!identity)return Promise.resolve(false)
+ const turn=s?.turn,seat=identity
+ const fn=async()=>{
+  if(!identity||seat!==identity)return false
+  try{
+   const result=await call({...identity,turn,op,...b,after:cursor})
+   if(seat!==identity)return false
+   if(op==='leave'){exit();return true}
+   update(result)
+   return true
+  }catch(err){
+   if(err.status===401||err.status===404){exit(err.message);return false}
+   if(op==='sync')$('status').textContent='Reconnecting'
+   else toast(err.message)
+   return false
+  }finally{if(op==='sync')schedule(s?.players.some(q=>q.id!==s.me&&!q.bot&&!peers.has(q.id))?370:780)}
+ }
+ return queue=queue.then(fn,fn)
+}
+function exit(reason=''){
+ disconnect();networkInfo=null
+ identity=null;stash(null);clearTimeout(polling);mesh?.close();choir.hush()
+ voices.stop();$('voiceCaptions').replaceChildren()
+ tv?.postMessage({end:true})
+ s=null;cursor=0;outbox=[];local={};chant='silent';initial=true;peers.clear()
+ for(const a of screens.values())a.fx.close()
+ relayFx?.close();relayFx=null;screens.clear();$('tiles').replaceChildren()
+ clearTimeout(chorusClock);clearTimeout(scoreClock);clearTimeout(release);$('subtitle').hidden=true;stopScore();$('front').hidden=false;$('studio').hidden=true;$('leave').hidden=true;$('status').textContent=''
+ $('unlock').hidden=true;$('support').textContent='';$('advice').hidden=true
+ document.body.classList.remove('in');close()
+ if(reason)toast(reason)
+}
+function sendScreen(){
+ if(!tv||stage||!s)return
+ // The shared stage receives neither credentials nor the private notes or chat.
+ const copy={...s,me:null,advice:'',secret:null,chat:[],
+  players:s.players.map(q=>({...q,vote:s.phase==='reveal'?q.vote:null}))}
+ if(copy.show)copy.show={...copy.show,task:'',choices:[],submitted:false,answers:copy.phase==='coup'&&!copy.show.progression.includes('Hold')?[]:copy.show.answers}
+ tv.postMessage({display:copy})
+}
+if(tv)tv.onmessage=({data})=>{
+ if(stage&&data.display)update({state:data.display})
+ if(stage&&data.end)location.reload()
+ if(!stage&&data.request)sendScreen()
+}
+function playHum(kind,offset=0){
+ if(!kind)return
+ clearTimeout(release);chant=kind
+ const seconds=choir.chant(kind,Math.max(3,s.players.length),offset)||3.9
+ $('subtitle').textContent='♫  '+promptText[kind];$('subtitle').hidden=false
+ decorate()
+ release=setTimeout(()=>{chant='silent';$('subtitle').hidden=true;decorate()},Math.max(500,seconds*1000))
+}
+function media(a){
+ const {film,stream}=a
+ if(film.srcObject!==stream)film.srcObject=stream
+ film.muted=a.id===s?.me||!roomAudio
+ film.volume=s?.focus&&a.id!==s.focus&&!s.paused ? .32:1
+ film.hidden=!stream?.getVideoTracks().length
+ a.mask.hidden=!film.hidden
+ if(stream&&film.paused)film.play().catch(e=>{if(e.name==='NotAllowedError')$('unlock').hidden=false})
+}
+function unlock(){setVoices(speak);choir.unlock();$('unlock').hidden=true;for(const a of screens.values())media(a)}
+function buttonsMedia(){
+ for(const q of ['mic','cam']){
+  $(q).innerHTML=icon(q,!local[q])+(q==='mic'?'Mic':'Cam')
+  $(q).setAttribute('aria-pressed',String(!!local[q]))
+  $(q).title=(local[q]?'Turn off ':'Turn on ')+(q==='mic'?'microphone':'camera')
+  $(q).disabled=!!local.busy
+ }
+}
+function tools(){
+ buttonsMedia()
+ $('chatB').innerHTML=icon('chat')+'Chat'+(s&&s.chat.length>seenChat?' •':'')
+ $('agentB').innerHTML=icon('agent')+'Agent'
+ $('deskB').innerHTML=icon('desk')+'Desk'
+}
+let networkInfo=null
+function networkStatus(){
+ const host=!!s&&!stage&&s.host===s.me&&!s.demo
+ const invite=$('inviteNetwork')
+ const status=networkInfo?.state
+ const message=host&&['pending','offline'].includes(status)?networkInfo.message:''
+ for(const el of [$('network'),invite]){
+  if(!el)continue
+  if(el.textContent!==message)el.textContent=message
+  el.hidden=!message
+  el.dataset.state=status||''
+ }
+}
+window.addEventListener('sherlock-network',event=>{networkInfo=event.detail;networkStatus()})
+function showSupport(){
+ networkStatus()
+ if(!s||stage)return
+ const bad=s.players.filter(q=>q.online&&['unsupported','failed','disconnected'].includes(peers.get(q.id)))
+ $('support').textContent=bad.length?'Video link unavailable for '+bad.map(q=>q.name).join(', ')+'. You can still use Chat.':''
+}
+function selectStandin(name){
+ const list=$('standin')
+ if(!list||!name||!s.standins?.some(q=>q.name===name))return
+ list.value=name
+ if(s.players.length===1)document.querySelector('#director [data-do=start]').textContent='Start with '+name+' →'
+}
+function standinTag(q){
+ if(s.paused)return 'Stand-in'
+ if(s.act?.cheering?.includes(q.id))return 'Stand-in · Claps'
+ if(s.actor===q.id)return s.phase==='act'?'Stand-in · Performing':'Stand-in · Choosing'
+ if(!s.show||s.show.finished)return 'Stand-in'
+ if(s.show.music&&s.show.featured===q.id)return 'Stand-in · Conducting'
+ return s.show.answers.some(a=>a.name===q.name)?'Stand-in · Answered':'Stand-in'
+}
+function syncSeats(){
+ const grid=$('tiles')
+ grid.dataset.count=s.players.length
+ grid.querySelector('.empty')?.remove()
+ for(const [id,a] of screens)if(!guest(s,id)){a.el.remove();a.fx.close();screens.delete(id)}
+ for(const q of s.players){
+  if(!screens.has(q.id)){
+   const el=document.createElement('div');el.className='tile'+(q.id===s.me?' self':'');el.dataset.player=q.id
+   el.style.setProperty('--back',['#543444','#543d79','#185151','#74543d','#565074','#402c58','#255644'][q.avatar])
+   el.innerHTML='<div class="mask">'+portrait(q.avatar)+'</div><video autoplay playsinline hidden></video><div class="aura"></div><div class="caption"></div><div class="tag"></div>'
+   grid.append(el)
+   screens.set(q.id,{id:q.id,el,film:el.querySelector('video'),mask:el.querySelector('.mask'),fx:new Ritual(el.querySelector('.aura')),stream:null})
+  }
+  const a=screens.get(q.id)
+  a.el.querySelector('.caption').textContent=q.name+(q.bot?' · '+q.style:q.id===s.me?' · You':'')+(q.id===s.host?' ★':'')
+  a.el.querySelector('.tag').textContent=!q.online?'Away':q.bot?standinTag(q):q.id===s.focus?'On air':q.score?q.score+' pts':'Live'
+  a.el.classList.toggle('focus',s.focus===q.id&&!s.paused)
+  media(a)
+ }
+ if(!s.demo&&s.players.length===1)grid.insertAdjacentHTML('beforeend',btn('+ Invite a friend','invite','tile empty'))
+ const surplus=grid.querySelector('.transmitter')
+ if([3,5].includes(s.players.length)){
+   if(!surplus){
+     const box=document.createElement('div');box.className='tile transmitter'
+     box.innerHTML='<div class="mask">'+bureau()+'</div><div class="aura"></div><div class="caption">The Bureau</div><div class="tag">AI desk</div>'
+     grid.append(box);relayFx=new Ritual(box.querySelector('.aura'))
+   }
+ }else if(surplus){relayFx.close();relayFx=null;surplus.remove()}
+ mesh?.sync(s.players.filter(q=>q.id!==s.me&&!q.bot&&q.online).map(q=>q.id))
+ showSupport();decorate()
+}
+function decorate(){
+ if(!s)return
+ const ride=s.show?.featured||s.actor
+ relayFx?.set({mode:s.show?.music?'choir':s.phase,role:'Velvet',avatar:5,active:true,mask:'none',agent:false,chant})
+ for(const q of s.players)screens.get(q.id)?.fx.set({mode:s.show?.music?'choir':s.phase,role:q.name,avatar:q.avatar,mask:q.mask,active:s.focus===q.id,chant,
+  agent:q.bot||chant!=='silent'||ride===q.id||(!stage&&openAgent&&q.id===s.me&&s.phase!=='lobby')})
+}
+function advice(){
+ if(!s||stage)return
+ const text=s.advice||(!openAgent?'':voice==='Coil'?'Make one person believe you, then change sides.':voice==='Velvet'?'Try the same phrase twice, once almost inaudibly.':s.show?.music?'Draw the pitches with one finger as you hear them.':s.show?'Turn the last answer into the first word of yours.':s.phase==='vote'?'Three facts, four suspects. Whose alibi still needs a witness?':s.phase==='act'?(s.actor===s.me?'Put your private clue into the very last word.':'Applaud once if they make you believe it.'):'')
+ $('advice').textContent=(s.advice?'Your agent':voice)+' · '+text;$('advice').hidden=!text
+}
+function update({state,messages}){
+ const prev=s;s=state
+ const shift=prev?.phase!==s.phase||prev?.turn!==s.turn
+ if(initial){
+  $('front').hidden=true;$('studio').hidden=false;$('leave').hidden=!!stage
+  $('status').textContent='Live';document.body.classList.add('in')
+  if(stage)document.body.classList.add('tv')
+  initial=false;seenChat=s.chat.length
+ }
+ if(!stage)sendScreen()
+ $('status').textContent=stage?'TV screen':s.demo?'Demo':'In room'
+ $('code').innerHTML=esc(pretty(s.code))+' '+icon('copy')
+ $('code').title='Copy room code'
+ $('code').hidden=!!s.demo
+ document.querySelector('.invite [data-do=invite]').textContent=s.demo?'Invite an AI':'Invite +'
+ $('stageFoot').hidden=!!s.demo||!stage||s.phase!=='lobby'
+ if(!s.demo&&stage&&s.phase==='lobby'&&!$('stageFoot').textContent)$('stageFoot').innerHTML='<div class="qrLine">'+qrImage()+'<div><h3>Scan to join</h3><p>'+esc(location.host+location.pathname)+'</p></div></div>'
+ $('caseTitle').textContent=s.format==='radio'?'Pirate Choir':s.format==='show'?formatName:s.case.title
+ $('phase').textContent=({lobby:'Studio lobby',vote:'The ballot',reveal:'Case closed',choose:'Case file',act:'On the air'})[s.phase]||s.phase
+ document.documentElement.style.setProperty('--wash','var(--'+({coral:'red',amber:'gold'}[s.wash]||s.wash)+')')
+ const who=speaker[s.phase]||'Moth'
+ $('speaker').textContent=who
+ if(shift||!prev)document.querySelector('.agentFace').innerHTML=portrait(face[who.split(' ')[0]])
+ $('tick').textContent=s.paused?'Paused':s.phase==='lobby'?s.players.length+' / 6':s.phase==='reveal'||s.show?.finished?'Final':String(Math.floor(s.elapsed/60)).padStart(2,'0')+':'+String(s.elapsed%60).padStart(2,'0')
+ $('director').setAttribute('data-phase',s.phase)
+ const previousPick=$('standin')?.value
+ const old=$('answer'),draft=shift?'':old?.value,editing=old&&old===document.activeElement,start=old?.selectionStart
+ if(assign($('director'),renderBoard(s,stage))&&$('answer')&&draft!=null){
+  $('answer').value=draft
+  if(editing){$('answer').focus({preventScroll:true});$('answer').setSelectionRange(start,start)}
+ }
+ if(previousPick&&previousPick!==$('standin')?.value)selectStandin(previousPick)
+ assign($('casebook'),renderFile(s,stage))
+ assign($('lower'),btn('Rules','rules','link')+' · '+btn('Open TV screen ↗','tv','link')+' · '+btn('Hear the agents','hum','link'))
+ syncSeats();tools();advice();announce(prev,shift)
+ for(const m of messages||[]){
+   cursor=Math.max(cursor,m.id)
+   if(guest(s,m.from))mesh?.signal(m.from,m.data)
+ }
+ if(mode==='chat')refreshChat()
+ if((mode==='invite-ai'||mode==='invite')&&(prev?.phase!==s.phase||prev?.config.lock!==s.config.lock||prev?.host!==s.host||prev?.players.map(q=>q.id).join()!==s.players.map(q=>q.id).join()))invite(mode==='invite-ai')
+ if(mode==='desk'&&prev?.players.map(q=>q.id).join()!==s.players.map(q=>q.id).join())desk()
+ if(shift||s.paused){clearTimeout(chorusClock);clearTimeout(scoreClock)}
+ if(s.hum&&s.hum.at!==lastHum){
+  lastHum=s.hum.at
+  clearTimeout(chorusClock)
+  const delta=s.hum.at+950-s.now
+  chorusClock=setTimeout(()=>playHum(s.hum.kind,Math.max(0,-delta)/1000),Math.max(0,delta))
+ }
+ else if((shift||s.chant!==prev?.chant)&&s.chant&&!s.paused){
+  const delta=s.at+960-s.now
+  const extra=prev?.phase===s.phase&&s.chant!==prev?.chant
+  if(delta>-4600||extra)chorusClock=setTimeout(()=>playHum(s.chant,extra?0:Math.max(0,-delta)/1000),extra?0:Math.max(0,delta))
+  if(s.phase==='reveal'||s.phase==='encore')choir.sting('verdict')
+ }else if(prev&&s.players.length>prev.players.length)choir.sting('join')
+ if(shift||s.paused)stopScore()
+ if(shift&&s.show?.musicCue&&!s.show.finished)scoreClock=setTimeout(()=>playScore(s.show),Math.max(0,s.at+960-s.now))
+ if(s.note&&s.note.at!==oldNote){oldNote=s.note.at;if(s.note.by!==s.me)choir.sing(s.note.pitch)}
+ if(s.paused&&prev&&!prev.paused)choir.hush()
+}
+
+function signin(op,code=''){
+ const join=op==='join'
+ modal(op,join?'Join the call':'Host a game','<form id="signin">'+
+  (join?'<label>Room code<input id="room" required autocomplete="off" value="'+esc(code)+'" placeholder="ABCD 2345" maxlength="11" autocapitalize="characters"></label>':'')+
+  '<label>Screen name<input id="name" required autocomplete="off" placeholder="Your detective name" maxlength="24"></label>'+
+  '<ol><li>Make things up. Pass any prompt, for any reason.</li><li>Play to the camera or use text. Ask before recording anyone.</li><li>The agents can spotlight you. Only you can turn on your mic and camera.</li></ol>'+
+  (join?'<p class="micro">The host’s browser runs the room. Join people you trust and leave personal details out.</p>':'<p class="micro">This tab runs the room. Keep it open and awake. Reloading or closing it ends the show for everyone.</p>')+
+  '<button class="btn primary wide">'+(join?'Join the show':'Create room')+' →</button></form>')
+ $(join&&!code?'room':'name').focus()
+ $('signin').onsubmit=e=>{e.preventDefault();connect(op==='host'?'create':'join',$('name').value,$('room')?.value)}
+}
+function qrImage(){
+ const q=qr(0,'M');q.addData(getLink());q.make()
+ return '<div class="qr">'+q.createSvgTag({cellSize:3,margin:12,scalable:true})+'</div>'
+}
+function voiceToggle(){
+ return toggle('Voices on this device','speak',speak)+'<p class="voiceHelp">'+voiceNote()+'</p>'
+}
+function aiSample(){
+ const candidate=s.standins?.find(q=>q.name===$('aiPersona')?.value)
+ if(!candidate)return
+ const {name,avatar,style}=candidate
+ $('aiHead').innerHTML=portrait(avatar)
+ $('aiHead').setAttribute('aria-label',name+' · '+style)
+ $('aiGreeting').textContent='“'+greetings[name]+'”'
+ $('aiStyle').textContent=style
+ $('hearAI').textContent='Hear '+name
+ if($('seatAI'))$('seatAI').textContent='Invite '+name
+}
+function inviteAI(){
+ const list=s.standins||[]
+ if(!admin())return '<p>Only the host can add AI stand-ins. You can hear Moth, Coil and Velvet under Agent.</p>'+voiceToggle()
+ if(!list.length)return '<p>All six seats are filled. To add a stand-in, free a seat in the lobby first.</p>'+btn('Manage seats','desk','btn bordered')
+ const options=list.map(q=>'<option value="'+esc(q.name)+'">'+esc(q.name+' · '+q.style)+'</option>').join('')
+ return '<p>Invite a built-in player with a voice and a part in the show. No model or sign-in required.</p>'+
+  '<label>Pick an AI stand-in<select id="aiPersona">'+options+'</select></label>'+
+  '<div class="sample"><div class="audition" id="aiHead" role="img"></div><div><b id="aiStyle"></b><p id="aiGreeting"></p></div></div>'+
+  voiceToggle()+
+  (s.phase==='lobby'?'':'<p class="warning">Add players in the lobby. You can try a voice here without ending this round.</p>')+
+  '<div class="aiActions"><button type="button" class="btn bordered" data-do="previewAI" id="hearAI">Hear a sample</button>'+
+  (s.phase==='lobby'?'<button type="button" class="btn primary" id="seatAI" data-do="addAI">Invite</button>':'<button type="button" class="btn primary" id="resumeLounge" data-do="backToAI">Back to lobby</button>')+'</div>'
+}
+function invite(ai=false){
+ if(s.demo)ai=true
+ const picked=$('aiPersona')?.value||$('standin')?.value
+ const tabs=s.demo?'':'<div class="inviteChoice"><button class="smallbtn" data-do="invitePerson" aria-pressed="'+!ai+'">Invite a person</button><button class="smallbtn" data-do="inviteAI" aria-pressed="'+ai+'">Invite an AI</button></div>'
+ if(ai){
+   modal('invite-ai','Invite',tabs+inviteAI())
+   if($('aiPersona')){
+     if(s.standins.some(q=>q.name===picked))$('aiPersona').value=picked
+     aiSample()
+   }
+   return
+ }
+ modal('invite','Invite',tabs+'<div class="qrLine">'+qrImage()+'<div><div class="mono">Room code</div><h3>'+pretty(s.code)+'</h3>'+btn('Copy code','copy','link')+'</div></div>'+
+ '<input readonly aria-label="Invitation URL" id="invitation" value="'+esc(getLink())+'">'+line(btn('Copy invitation','copyInvite'),btn('Open TV ↗','tv','link'))+
+ '<p id="inviteNetwork" role="status" hidden></p>'+
+ '<p>Share privately with trusted friends. Anyone with the code can join an open lobby. Keep the host tab open and awake.</p>'+
+ (['localhost','127.0.0.1','::1'].includes(location.hostname)?'<p class="warning">This address works on this computer. Use a second browser window, or share the published HTTPS address with other devices.</p>':'')+
+ (s.players.length>=6?'<p class="warning">All six seats are filled.</p>':s.phase!=='lobby'||s.config.lock?'<p class="warning">Invitations are closed. Reopen the lobby before sending this link.</p>':''))
+ networkStatus()
+}
+async function copy(value){
+ try{await navigator.clipboard.writeText(value);toast('Copied.')}catch{
+  const input=document.createElement('textarea');input.value=value
+  ;($('sheet').open?$('inside'):$('lower')).append(input);input.select()
+  if(document.execCommand('copy')){input.remove();toast('Copied.')}else toast('Select and copy the text.')
+ }
+}
+function refreshChat(){
+ const html=s.chat.map(m=>'<p><b>'+esc(m.who)+'</b>'+esc(m.line)+'</p>').join('')
+ const msgs=$('msgs');if(!msgs)return
+ if(assign(msgs,html||'<p>No messages yet.</p>'))msgs.scrollTop=msgs.scrollHeight
+ seenChat=s.chat.length
+}
+function chat(){
+ modal('chat','Room chat','<div id="msgs" aria-live="polite"></div><form class="line" id="reply"><input maxlength="240" id="msg" autocomplete="off" placeholder="Message everyone" aria-label="Message everyone" required><button class="btn primary">Send</button></form>')
+ refreshChat();$('msg').focus()
+ $('reply').onsubmit=async e=>{e.preventDefault();if(await command('say',{line:$('msg').value})&&$('msg'))$('msg').value=''}
+}
+const toggle=(label,setting,value)=>'<label class="row">'+label+'<input type="checkbox" data-setting="'+setting+'" '+(value?'checked':'')+'></label>'
+function desk(){
+ const host=admin(),active=!['lobby','reveal'].includes(s.phase)&&!s.show?.finished
+ modal('desk','Control room',
+ '<h4>'+esc(guest(s,s.host)?.name)+' hosts</h4>'+
+ '<p>Moth casts the next scene. Coil tries a twist, then learns from passes and applause. Velvet brings the voices together.</p>'+
+ (host?(s.demo?'':toggle('Close the guest list','lock',s.config.lock))+toggle('Spotlight and lower other voices','director',s.config.director)+toggle('Stage light colours','lights',s.config.lights)+(!s.show?toggle('Allow second twists','autoTwist',s.config.autoTwist):''):'')+
+ toggle('Hear other players here','listen',roomAudio)+voiceToggle()+
+ (host&&active?line(btn(s.paused?'Resume':'Pause','pause'),s.paused?'':s.show?btn('Next act','cut','link'):s.phase==='vote'?btn('Close vote','reveal','link'):btn('Skip turn','skip','link')):'')+
+ '<hr>'+s.players.map(q=>'<div class="player"><span>'+esc(q.name)+'</span><small>'+esc(q.bot?'Stand-in · '+q.style:q.id===s.me?'You':!q.online?'Away':peers.get(q.id)||'Joining')+'</small>'+(host&&q.id!==s.me?btn('Remove','remove','warning',q.id):'')+'</div>').join('')+
+ line(btn('Open TV screen ↗','tv','link'),host&&s.phase!=='lobby'?btn('End round','end','warning'):'')+
+ '<p class="micro">The TV window shows illustrated players, stage cues and public answers. Keep this controller window open.</p>')
+}
+function agents(){
+ modal('agent','Private line',
+ '<p>Borrow an agent for your ear. The small moon follows the performer into the frame.</p>'+
+ '<div class="programme">'+['Moth','Coil','Velvet'].map(n=>btn(n,'hire','smallbtn '+(voice===n&&openAgent?'picked':''),n)).join('')+'</div>'+
+ '<div class="sample"><div class="audition" id="adviserHead">'+portrait(face[voice])+'</div>'+
+ '<div><p>'+esc(greetings[voice])+'</p>'+btn('Hear '+voice,'previewDesk','link')+'</div></div>'+
+ voiceToggle()+toggle('Show private suggestions','tips',openAgent)+
+ (!$('advice').hidden&&voices.available?'<p class="micro">Use headphones. Others near your speaker may hear this cue.</p>'+btn('Read my private suggestion aloud','hearAdvice','link'):'')+
+ '<hr><h4>Costume</h4><p class="micro">Step into the centre of your camera frame. Your mask is visible in the room.</p>'+
+ '<div class="programme">'+['none','oracle','star','ghost'].map(n=>btn(n,'mask','smallbtn '+(self().mask===n?'picked':''),n)).join('')+'</div>'+
+ '<hr><h4>Conduct the room</h4><p>Send the agents a feeling. Everyone hears the corresponding hum unless they muted the show.</p>'+
+ '<div class="programme">'+Object.keys(promptText).map(n=>btn(n,'invoke','smallbtn',n)).join('')+'</div>'+
+ '<p class="micro">Moth, Coil and Velvet run here in your browser.</p>')
+}
+function offerShow(){
+ modal('demo','Choose your show','<p>Built-in stand-ins play alongside you. No camera, microphone or account needed.</p>'+
+  '<button class="choice" data-do="playDemo" data-val="mystery"><b>The Missing Hum →</b><span>Truth or dare meets a hotel whodunit. Play with Midge.</span></button>'+
+  '<button class="choice" data-do="playDemo" data-val="show"><b>'+formatName+' →</b><span>A six-act variety show. The news, advice, a movie, a chorus and a revolt. With Midge and Hector.</span></button>'+
+  '<button class="choice" data-do="playDemo" data-val="radio"><b>Pirate Choir →</b><span>Trade the baton with Midge. Your mistakes become the harmony.</span></button>')
+}
+let timers=[]
+function stopScore(){for(const t of timers)clearTimeout(t);timers=[]}
+function playScore(show){
+ stopScore()
+ if(!show?.musicCue)return
+ const play=(row,delay,part=0)=>row.forEach((pitch,j)=>{
+   timers.push(setTimeout(()=>{
+    choir.sing(pitch,part,part===0?1:.49)
+    document.querySelectorAll('.pitchPlot i').forEach((el,i)=>el.classList.toggle('lit',i===j))
+   },j*show.pace+delay))
+ })
+ play(show.musicCue,110)
+ show.harmonies.forEach((row,i)=>play(row,520+i*126,i+1))
+}
+function playbill(){
+ const out=['SHERLOCK HUMS',s.show.music?'Pirate Choir':'Just Between Us Chatbots','',...s.show.credits].join('\n')
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'text/plain;charset=utf-8'}));a.download='Sherlock-Hums-credits.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2500)
+}
+function roleAction(k){
+ if(k==='speak'){
+  setVoices(!speak)
+  return speak
+ }
+ if(k==='listen'){roomAudio=!roomAudio;unlock();return roomAudio}
+ openAgent=!openAgent;advice();decorate();return openAgent
+}
+document.addEventListener('change',async e=>{
+ const k=e.target.dataset.setting
+ if(k){
+   if(['speak','listen','tips'].includes(k))e.target.checked=roleAction(k)
+   else if(!await command('settings',{setting:k,on:e.target.checked}))e.target.checked=!e.target.checked
+ }
+ if(e.target.id==='aiPersona'){voices.stop();aiSample()}
+ if(e.target.id==='standin')selectStandin(e.target.value)
+ if(e.target.id==='casePick')command('select',{index:+e.target.value})
+})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&e.target.id==='answer'&&!e.isComposing){
+  e.preventDefault();document.querySelector(s.show?'[data-do="post"]':'[data-do="done"]')?.click()
+ }
+})
+document.addEventListener('click',async e=>{
+ const el=e.target.closest('button[data-do]')
+ if(!el||el.disabled)return
+ const k=el.dataset.do,v=el.dataset.val
+ if(k==='close')return close()
+ if(k==='teaser'){const el=$('teaser');if(el.paused)el.play().catch(()=>toast('Try switching your audio on.'));else el.pause();return}
+ $('teaser').pause()
+ if(k==='rules')return modal('rules','How to play',rules+btn('Got it','close','btn primary wide'))
+ if(k==='voices'){
+   if(!choir.enabled)return toast('Unmute show audio in the header first.')
+   setVoices(!speak)
+   return toast(voiceNote())
+ }
+ if(k==='sound'){
+   await choir.unlock();choir.mute(choir.enabled)
+   if(choir.enabled)choir.sting('join')
+   setVoices(speak)
+   soundLabel();return
+ }
+ if(k==='host'||k==='join'){chooser='mystery';return signin(k)}
+ if(k==='demo')return offerShow()
+ if(k==='playDemo'){chooser=v;return connect('demo','Pipkin')}
+ if(k==='tv'){
+  if(!tv)return toast('This browser cannot open the separate TV window.')
+  window.open(new URL('#tv='+screenKey,location.href).href,'_blank','noopener')
+  return
+ }
+ if(k==='unlock'){unlock();if(stage){el.hidden=true;playHum('recognition')}return}
+ if(k==='copy')return copy(s.code)
+ if(k==='credits')return playbill()
+ if(!s||stage)return
+ choir.unlock()
+ if(k==='invite'||k==='invitePerson')return invite()
+ if(k==='inviteAI')return invite(true)
+ if(k==='previewAI'){
+   const q=s.standins.find(t=>t.name===$('aiPersona').value)
+   if(q)return preview(q.name,q.avatar,$('aiHead'))
+   return invite(true)
+ }
+ if(k==='addAI'){
+   const persona=$('aiPersona')?.value
+   if(!persona||s.phase!=='lobby')return invite(true)
+   el.disabled=true
+   voices.stop()
+   if(await command('bot',{persona}))close()
+   else el.disabled=false
+   return
+ }
+ if(k==='backToAI'){
+   const name=$('aiPersona').value
+   return modal('backToAI','Return to the lobby?','<p>This ends the current round for everyone. You can invite '+esc(name)+' in the lobby.</p>'+line(btn('Keep playing','close','btn bordered'),btn('End round','aiReset','btn danger',name)))
+ }
+ if(k==='aiReset'){
+   if(await command('reset')){selectStandin(v);invite(true)}
+   return
+ }
+ if(k==='previewDesk')return preview(voice,face[voice],$('adviserHead'))
+ if(k==='hearAdvice'&&!$('advice').hidden)return preview(voice,face[voice],$('adviserHead'),$('advice').textContent)
+ if(k==='copyInvite')return copy(getLink())
+ if(k==='agent')return agents()
+ if(k==='chat')return chat()
+ if(k==='desk')return desk()
+ if(k==='mic'){unlock();return mesh?.toggleMic()}
+ if(k==='cam'){unlock();return mesh?.toggleCam()}
+ if(k==='leave'){
+  const ends=admin()&&!s.demo
+  return modal('leave',ends?'Close the room?':'Leave the call?',(ends?'<p>This ends the show for everyone. A new room will have a different code.</p>':'<p>Your camera and microphone will close.</p>')+line(btn('Stay','close','btn bordered'),btn(ends?'Close room':'Leave show','bye','btn danger')))
+ }
+ if(k==='bye'){try{mesh?.close();await Promise.race([command('leave'),new Promise(r=>setTimeout(r,950))])}finally{if(identity)exit()}return}
+ if(k==='hire'){voice=v;openAgent=true;advice();return agents()}
+ if(k==='end')return modal('end','Return to the lobby?',line(btn('Cancel','close','btn bordered'),btn('End this round','reset','btn danger')))
+ if(k==='remove')return modal('remove','Remove '+guest(s,v)?.name+'?',line(btn('Cancel','close','btn bordered'),btn('Remove','kick','btn danger',v)))
+ if(k==='repeat')return playScore(s.show)
+ if(k==='ballot')return command('ballot',{choice:+v})
+ if(k==='hum')return command('invoke',{kind:'wonder'})
+ if(k==='note'){choir.sing(+v);return command('note',{pitch:+v})}
+ if(k==='bot'||k==='start')return command(k,{persona:$('standin')?.value,fill:s.players.length===1})
+ if(k==='format')return command('format',{format:v})
+ if(k==='pick')return command('pick',{kind:v})
+ if(k==='done')return command('done',{line:$('answer')?.value})
+ if(k==='post')return command('submit',{line:$('answer')?.value})
+ if(k==='submit')return command('submit',{choice:+v})
+ if(k==='kick'){if(await command('remove',{id:v}))close();return}
+ if(k==='mask'){if(await command(k,{mask:v}))close();return}
+ if(k==='invoke'){if(await command(k,{kind:v}))close();return}
+ if(await command(k))close()
+})
+window.addEventListener('pagehide',()=>{disconnect();mesh?.close();choir.hush();voices.stop()})
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
+if(stage){
+ setVoices(false)
+ $('front').hidden=true;$('status').textContent='Waiting for the host'
+ $('lower').hidden=true;$('unlock').hidden=false;$('unlock').textContent='Enable TV sound →'
+ tv?.postMessage({request:true})
+}else if(query.get('join'))signin('join',query.get('join'))
+else if(saved()?.host){stash(null);toast('Reloading the host tab ended the room. Start a new game.')}
+else if(saved())connect('resume')
