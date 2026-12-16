@@ -234,6 +234,7 @@ dialog hr{border:0;border-top:1px solid var(--line);margin:1rem 0}
 .tv #director .mono{font-size:1rem}
 @media(max-width:540px){.qrLine{gap:.8rem}.qrLine h3{font-size:1.1rem}.entry .btn{font-size:1rem}.line{gap:.52rem}.hostlinks{font-size:.9rem}.agents #tick{max-width:7rem}.ticker{font-size:1rem}}
 .formats{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:1rem 0}
+.formats button:last-child:nth-child(odd){grid-column:1/-1}
 .formats button{line-height:1.22;padding:.55rem .46rem}
 .formats .picked{background:var(--gold);color:var(--ink)}
 .gifts .candidate{display:flex;align-items:center;justify-content:space-between;gap:.5rem}

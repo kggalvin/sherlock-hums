@@ -8,11 +8,24 @@ For an AI guest, use **Invite → Invite an AI**, choose one of the six heads an
 
 **Voices** mutes the cast on your device. By default, the game plays the studio recordings, loading each additional character’s lines on demand. Choose **Agent → Speaking voice** for an English voice installed on your device, if available. Captions remain visible. Private suggestions are quiet unless you request playback. Use headphones to keep them private.
 
+## Borrowed Voices
+
+Sing with other players or try the stand-ins. **Enable the mix** turns on jam audio for you alone. Use **Test sound** to hear your assigned channel without a microphone. Your microphone, if on, sends your ordinary voice over the call. Players share the effect settings, and each listener applies them locally. Anyone who leaves the mix off hears the plain call. Use **Bypass FX** to return to that sound at any time. **Hear myself** starts off. Use headphones before enabling it.
+
+1. **Soundcheck** lets you try Dry, High (+7 semitones), Low (−5), Hall, Radio and Echo. Drag **Wet mix** to set the effect amount. Release to share the setting.
+2. **Trade places** hands your channel to a neighbor and gives you another voice to mix.
+3. **Choir takeover** gives the agents both the pads and levels.
+4. **Duet** lets you pick effects while the agents move the faders. The coda turns the mix off.
+
+Four lights mark a shared 96 BPM pulse. Network delay affects the timing of live voices, so try call and response. The game shares musical cues without trying to synchronize individual audio samples. Singysongy inspired the effects. This game uses its own Web Audio implementation.
+
 ## Put this folder on GitHub Pages
 
 1. Put the **contents** of this folder on a branch such as `main` in a repository you control. Keep `index.html`, `.nojekyll`, all scripts, media, licenses and the `fonts` folder at their current relative paths. Upload the extracted files, including the hidden file.
 2. Open the repository’s **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**, select that branch and **/(root)**, then save.
 3. When GitHub finishes publishing, use **Visit site**. Keep HTTPS on for the camera and microphone. There is no build step, private key or hosted game server to configure.
+
+This repository publishes directly from the root of `main` using GitHub Pages. A normal `git push origin main` from a checkout of this site triggers a new deployment. No custom workflow or deployment secret is needed.
 
 See GitHub’s [publishing source instructions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) and [site setup guide](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site). Treat every file here as public.
 

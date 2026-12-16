@@ -1,12 +1,13 @@
 // The Bureau never receives media. It responds to player choices, reactions and elapsed time.
-import * as cast from './standins.mjs?v=e3a07123d3a9'
-import * as radio from './radio.mjs?v=e3a07123d3a9'
-import * as show from './takeover.mjs?v=e3a07123d3a9'
-import * as shoulder from './shoulder.mjs?v=e3a07123d3a9'
-import {cases} from './cases.mjs?v=e3a07123d3a9'
+import * as cast from './standins.mjs?v=4352eadcb84e'
+import * as radio from './radio.mjs?v=4352eadcb84e'
+import * as show from './takeover.mjs?v=4352eadcb84e'
+import * as shoulder from './shoulder.mjs?v=4352eadcb84e'
+import * as jam from './jam.mjs?v=4352eadcb84e'
+import {cases} from './cases.mjs?v=4352eadcb84e'
 
 // These programmes share turn tokens, timers and per-seat projections.
-const programmes=new Map(Object.entries({show,radio,shoulder}))
+const programmes=new Map(Object.entries({show,radio,shoulder,jam}))
 
 export class Fault extends Error {
   constructor(message,status=400){super(message);this.status=status}
@@ -135,9 +136,9 @@ function depart(r,p,now){
   if(r.phase==='lobby')r.players=crew(r)
   if(r.host===p.id){r.closed=true;return}
   if(!r.host){r.closed=true;return}
-  const needsPartner=r.take?.music||(r.take?.shoulder&&!r.take.finished)
+  const needsPartner=r.take?.music||((r.take?.shoulder||r.take?.jam)&&!r.take.finished)
   if(crew(r).length<2&&(needsPartner||p.bot&&!['lobby','reveal'].includes(r.phase)&&!r.take?.finished)){reset(r);return}
-  if(r.take?.shoulder)shoulder.departed(r,now)
+  if(r.take)programmes.get(r.format).departed?.(r,now)
   if(['choose','act'].includes(r.phase)&&active(r)===p)finish(r,r.paused||now,true)
   if(r.phase==='vote'&&human(r).every(hasVoted))conclude(r,now)
 }
