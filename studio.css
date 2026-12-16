@@ -233,9 +233,43 @@ dialog hr{border:0;border-top:1px solid var(--line);margin:1rem 0}
 .tv #director{font-size:1.16rem}
 .tv #director .mono{font-size:1rem}
 @media(max-width:540px){.qrLine{gap:.8rem}.qrLine h3{font-size:1.1rem}.entry .btn{font-size:1rem}.line{gap:.52rem}.hostlinks{font-size:.9rem}.agents #tick{max-width:7rem}.ticker{font-size:1rem}}
-.formats{display:flex;gap:.6rem;margin:1rem 0}
-.formats button{flex:1}
+.formats{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:1rem 0}
+.formats button{line-height:1.22;padding:.55rem .46rem}
 .formats .picked{background:var(--gold);color:var(--ink)}
+.gifts .candidate{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.gifts .candidate small{color:var(--mint);margin:0}
+.gifts .candidate:has(small){border-color:var(--mint)}
+#director .claim{color:var(--paper);overflow-wrap:anywhere}
+.claim b,.receipt strong{color:var(--gold)}
+.receipt{padding:.64rem 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.receipt strong{float:right}
+#director .receipt p{margin:.2rem 0}
+.receipt small,.files small{color:var(--mint)}
+#director:is([data-phase="pack"],[data-phase="trust"]) .line small{color:var(--soft);margin-left:auto}
+#studio[data-format=shoulder] #tick{color:var(--wash);font-size:.94rem}
+@media(max-width:790px){
+ #studio[data-format=shoulder]>.bar{padding:.58rem 0;gap:.38rem}
+ #studio[data-format=shoulder] .agents{padding:.34rem .88rem}
+ #studio[data-format=shoulder] .agentFace{height:2.34rem;width:3.25rem}
+ #studio[data-format=shoulder] #director{padding:.76rem .88rem}
+ #studio[data-format=shoulder] #director h3{font-size:1.38rem;margin:.28rem 0 .45rem}
+ #studio[data-format=shoulder] #director p{margin:.26rem 0 .53rem}
+ #studio[data-format=shoulder] #director :is(.clue,.bubble){margin:.53rem 0;padding:.5rem .7rem}
+ #studio[data-format=shoulder] #director :is(.clue,.bubble) p{margin-bottom:0}
+ #studio[data-format=shoulder] #director .line{margin-top:.36rem}
+ #studio[data-format=shoulder] .candidate{margin:.39rem 0;padding:.5rem .8rem}
+}
+@media(max-width:570px){
+ .in:has(#studio[data-format=shoulder]) header{height:52px}
+ #studio[data-format=shoulder]>.bar{flex-wrap:nowrap;padding:.42rem 0}
+ #studio[data-format=shoulder] h2{font-size:1.31rem}
+ #studio[data-format=shoulder] .invite{flex-direction:column-reverse;gap:0;width:auto;flex-shrink:0}
+ #studio[data-format=shoulder] .invite .btn{min-height:38px;padding:.52rem .8rem;font-size:.94rem}
+ #studio[data-format=shoulder] #code{min-height:25px;font-size:.8rem}
+ #studio[data-format=shoulder] .voiceStrip button{min-height:32px}
+ #studio[data-format=shoulder] #director .btn{padding:.65rem .55rem}
+ .choice b{font-size:1.17rem}
+}
 .pitchPlot{display:flex;align-items:flex-end;gap:4%;height:99px;background:repeating-linear-gradient(0deg,#151322,#151322 23px,#494253 24px);border-radius:12px;padding:0 .65rem}
 .pitchPlot i{flex:1;background:var(--lilac);height:11px;position:relative;border-radius:1rem}
 .pitchPlot .lit{background:var(--gold);box-shadow:0 0 12px #ffd05988}

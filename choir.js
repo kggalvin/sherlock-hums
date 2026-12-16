@@ -130,6 +130,15 @@ export class Choir {
   }
   mute(yes) { this.enabled=!yes;if(yes)this.hush() }
 
+  // Lower the score and hum under dialogue. Live callers keep their own mix.
+  duck(speaking) {
+    this.speaking=speaking
+    if(!this.mix)return
+    const gain=this.mix.gain,now=this.ctx.currentTime
+    gain.cancelScheduledValues(now)
+    gain.setTargetAtTime(speaking?.18:1,now,speaking?.012:.19)
+  }
+
   _fade(key) {
     const g=this.groups.get(key)
     if(!g)return
@@ -158,7 +167,9 @@ export class Choir {
       this.bank=sources(c)
       const limiter=this.limiter=c.createWaveShaper()
       limiter.curve=Float32Array.from({length:4097},(_,i)=>.84*Math.tanh((i-2048)/1575))
-      limiter.connect(c.destination)
+      this.mix=c.createGain()
+      this.mix.gain.value=this.speaking?.18:1
+      limiter.connect(this.mix).connect(c.destination)
     }
     this._fade(key)
     const input=c.createGain(),master=c.createGain(),room=c.createConvolver(),echo=c.createGain()

@@ -1,8 +1,12 @@
 // The Bureau never receives media. It responds to player choices, reactions and elapsed time.
-import * as cast from './standins.mjs'
-import * as radio from './radio.mjs'
-import * as show from './takeover.mjs'
-import {cases} from './cases.mjs'
+import * as cast from './standins.mjs?v=e3a07123d3a9'
+import * as radio from './radio.mjs?v=e3a07123d3a9'
+import * as show from './takeover.mjs?v=e3a07123d3a9'
+import * as shoulder from './shoulder.mjs?v=e3a07123d3a9'
+import {cases} from './cases.mjs?v=e3a07123d3a9'
+
+// These programmes share turn tokens, timers and per-seat projections.
+const programmes=new Map(Object.entries({show,radio,shoulder}))
 
 export class Fault extends Error {
   constructor(message,status=400){super(message);this.status=status}
@@ -46,7 +50,7 @@ function addBot(r,now,requested){
 export function create(code,name,demo,now,format='mystery'){
   const r={code,format:'mystery',phase:'lobby',players:[],chat:[],lock:false,demo,paused:false,director:true,lights:true,autoTwist:true,round:0,turn:0,index:0,brain:{},serial:0}
   const p=seat(r,name,false,now);r.host=p.id
-  if(['show','radio'].includes(format))r.format=format
+  if(programmes.has(format))r.format=format
   if(demo){addBot(r,now);if(r.format==='show')addBot(r,now);begin(r,now)}
   return {r,p}
 }
@@ -70,8 +74,7 @@ function begin(r,now){
   check(r.phase==='lobby')
   check(crew(r).length>=2&&crew(r).length<=6,'Invite a friend or add a guest first.')
   check(crew(r).every(p=>alive(p,now)),'Wait for people to reconnect or remove their seats.')
-  if(r.format==='radio'){radio.begin(r,now);return}
-  if(r.format==='show'){show.begin(r,now);return}
+  if(programmes.has(r.format))return programmes.get(r.format).begin(r,now)
   r.round++;r.solution=rnd(4);r.proofs=shuffled([0,1,2,3].filter(i=>i!==r.solution))
   r.order=shuffled(crew(r).map(p=>p.id))
   if(r.demo||human(r).length===1)r.order.sort((a,b)=>Number(a!==r.host)-Number(b!==r.host))
@@ -132,12 +135,14 @@ function depart(r,p,now){
   if(r.phase==='lobby')r.players=crew(r)
   if(r.host===p.id){r.closed=true;return}
   if(!r.host){r.closed=true;return}
-  if(crew(r).length<2&&(r.take?.music||p.bot&&!['lobby','reveal'].includes(r.phase)&&!r.take?.finished)){reset(r);return}
+  const needsPartner=r.take?.music||(r.take?.shoulder&&!r.take.finished)
+  if(crew(r).length<2&&(needsPartner||p.bot&&!['lobby','reveal'].includes(r.phase)&&!r.take?.finished)){reset(r);return}
+  if(r.take?.shoulder)shoulder.departed(r,now)
   if(['choose','act'].includes(r.phase)&&active(r)===p)finish(r,r.paused||now,true)
   if(r.phase==='vote'&&human(r).every(hasVoted))conclude(r,now)
 }
 export function tick(r,now){
-  if(r.take&&!r.paused&&!r.closed)return !!(r.take.music?radio:show).tick(r,now)
+  if(r.take&&!r.paused&&!r.closed)return !!programmes.get(r.format).tick(r,now)
   if(r.paused||r.closed||!['choose','act'].includes(r.phase))return false
   const p=active(r),age=now-r.since
   let applause=false
@@ -169,7 +174,7 @@ export function change(r,p,b,now){
   }
   if(r.take&&['submit','cut','pass'].includes(cmd)){
     step();if(cmd==='cut')host()
-    try{(r.take.music?radio:show).command(r,p,b,now)}catch(e){throw new Fault(e.message)}
+    try{programmes.get(r.format).command(r,p,b,now)}catch(e){throw new Fault(e.message)}
     return
   }
   if(cmd==='leave'){depart(r,p,now);return}
@@ -198,7 +203,7 @@ export function change(r,p,b,now){
   if(cmd==='remove'){const q=crew(r).find(t=>t.id===b.id);check(q&&q!==p);depart(r,q,now);return}
   if(cmd==='reset'){reset(r);return}
   if(r.phase==='lobby'){
-    if(cmd==='format'){check(['mystery','show','radio'].includes(b.format));r.format=b.format;return}
+    if(cmd==='format'){check(b.format==='mystery'||programmes.has(b.format));r.format=b.format;return}
     if(cmd==='select'){check(Number.isInteger(b.index)&&cases[b.index]);r.index=b.index;return}
     if(cmd==='start'){
       if(crew(r).length===1&&b.fill===true)addBot(r,now,b.persona)
@@ -219,7 +224,7 @@ export function view(r,p,now){
   const c=caseOf(r),actor=active(r),live=['choose','act'].includes(r.phase),acting=r.phase==='act',end=r.phase==='reveal'
   const proof=i=>({index:i,body:c.evidence[i]})
   return {
-    format:r.format,show:r.take?{...(r.take.music?radio:show).view(r,p),featured:r.focus}:null,
+    format:r.format,show:r.take?{...programmes.get(r.format).view(r,p,now),featured:r.focus}:null,
     at:r.since||now,now,note:r.note&&now-r.note.at<1600?r.note:null,hum:r.hum&&now-r.hum.at<6000?r.hum:null,chant:r.take?r.chant:({choose:'suspicion',act:r.extra==null?'wonder':'revolt',vote:'grief',reveal:'recognition'})[r.phase],
     code:r.code,me:p.id,host:r.host,demo:r.demo,chat:r.chat,phase:r.phase,round:r.round,
     standins:r.host===p.id&&crew(r).length<6?cast.available(crew(r)):[],
