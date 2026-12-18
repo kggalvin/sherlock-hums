@@ -321,3 +321,9 @@ body{overflow-x:clip}
 #network{font-size:.9rem;line-height:1.4;color:var(--gold);margin-top:.72rem;text-align:center}
 #network[data-state=offline]{color:#ffae95}
 #inviteNetwork{color:var(--gold)}
+.clubLaunch{display:flex;gap:.75rem;align-items:center;width:min(100%,27rem);border-radius:14px;margin-top:1rem;padding:.7rem .9rem;border:1px solid #d9ad63a1;background:linear-gradient(120deg,#173d36,#112125);color:#fff0cd;font:650 1.24rem/1.1 Grotesque,sans-serif;letter-spacing:-.04em}
+.clubLaunch img{width:2rem}.clubLaunch em{color:#f4cd85;font:italic 1.14em/1 Georgia,serif}
+.clubLaunch b{margin-left:auto;font-size:.98rem;letter-spacing:0;color:var(--mint)}
+.clubLaunch:hover{color:#fff;background:#1f4b42;border-color:var(--gold)}
+@media(max-width:790px){.clubLaunch{margin:.85rem auto 0;width:min(100%,23rem);font-size:1.12rem}}
+@media(max-width:370px){.clubLaunch{gap:.4rem;padding:.66rem .58rem;font-size:1.01rem}.clubLaunch b{font-size:.88rem}}

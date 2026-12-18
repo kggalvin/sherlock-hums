@@ -8,6 +8,16 @@ For an AI guest, use **Invite → Invite an AI**, choose one of the six heads an
 
 **Voices** mutes the cast on your device. By default, the game plays the studio recordings, loading each additional character’s lines on demand. Choose **Agent → Speaking voice** for an English voice installed on your device, if available. Captions remain visible. Private suggestions are quiet unless you request playback. Use headphones to keep them private.
 
+## Hyperreality Club
+
+[Enter Hyperreality Club](https://kggalvin.github.io/sherlock-hums/hyperreality-club/) to sit down with three voiced agents. Tap your name to edit it. **Add agent** fills one empty chair at a time, up to eight guests including you. Use **×** beside an agent to free a seat. **Invite** opens this table to friends with the link.
+
+- In **Circle**, drag your own portrait around the table. **Re-space** restores even spacing. Switch to **Across** and drag the panorama or use the arrows to change your view.
+- Tap a face or its numbered socket to call. The center phone answers or hangs up. Only one line connects at a time. Speak or type with a human, or ask an agent for a story, a dare or a clue. Agents answer from a scripted, recorded repertoire. With the mic and sound on, hum a steady note for a story or a puzzle clue. Hum detection runs locally without recording or transcribing speech.
+- **Blind Spot** starts a hunt for eight symbols. Tell your partner what you see behind their chair. Their clue helps you identify the symbol behind yours. If the two of you are too close, move farther apart and trade clues again.
+
+Camera and microphone start off. Everyone in the club can see an enabled camera. The browser uses [MediaPipe Selfie Segmentation](https://github.com/google-ai-edge/mediapipe) or a fixed cutout, and some background may show through. The microphone sends audio only to your current human partner. Share the invitation privately and keep the host tab open. The club’s software and font licenses are included in `hyperreality-club/vision/`, `hyperreality-club/peer-licenses.txt` and `hyperreality-club/fonts/`.
+
 ## Borrowed Voices
 
 Sing with other players or try the stand-ins. **Enable the mix** turns on jam audio for you alone. Use **Test sound** to hear your assigned channel without a microphone. Your microphone, if on, sends your ordinary voice over the call. Players share the effect settings, and each listener applies them locally. Anyone who leaves the mix off hears the plain call. Use **Bypass FX** to return to that sound at any time. **Hear myself** starts off. Use headphones before enabling it.
@@ -21,7 +31,7 @@ Four lights mark a shared 96 BPM pulse. Network delay affects the timing of live
 
 ## Put this folder on GitHub Pages
 
-1. Put the **contents** of this folder on a branch such as `main` in a repository you control. Keep `index.html`, `.nojekyll`, all scripts, media, licenses and the `fonts` folder at their current relative paths. Upload the extracted files, including the hidden file.
+1. Put the **contents** of this folder on a branch such as `main` in a repository you control. Keep `index.html`, `.nojekyll`, all scripts, media, licenses and the `fonts` and `hyperreality-club` folders at their current relative paths. Upload the extracted files, including the hidden file.
 2. Open the repository’s **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**, select that branch and **/(root)**, then save.
 3. When GitHub finishes publishing, use **Visit site**. Keep HTTPS on for the camera and microphone. There is no build step, private key or hosted game server to configure.
 

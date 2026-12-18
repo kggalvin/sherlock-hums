@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0c1a20">
+<title>Hyperreality Club · Sherlock Hums</title>
+<link rel="icon" href="./club.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./club.css?v=c936af3646cc">
+<link rel="stylesheet" href="./stage.css?v=c936af3646cc">
+</head>
+<body>
+<div id="club">
+<header id="mast">
+ <div class="wordmark"><img alt="" src="./club.svg"><h1>Hyperreality <em>Club</em></h1></div>
+ <nav id="views" aria-label="Viewpoint">
+  <button id="circle" data-do="circle" aria-pressed="true"><span data-icon="circle"></span> Circle</button>
+  <button id="across" data-do="across" aria-pressed="false"><span data-icon="across"></span> Across</button>
+ </nav>
+ <button id="quick" data-do="challenge">Blind Spot ↗</button>
+ <div class="actions">
+  <button id="help" data-do="help" aria-label="How to play" title="How to play">?</button>
+  <button id="invite" data-do="invite" class="gold"><span data-icon="invite"></span> Invite</button>
+ </div>
+</header>
+<main>
+ <section id="floor" aria-label="Club table">
+  <div id="stage">
+   <div id="switchboard" role="group" aria-label="Telephone switchboard">
+    <div class="plate"></div>
+    <div id="jacks"></div>
+    <button id="hook" data-do="hook" aria-label="Call a free player" disabled><span data-icon="phone"></span><b>Call</b></button>
+   </div>
+  </div>
+  <div id="controls" role="group" aria-label="Your seat and media">
+   <button id="you" data-do="rename" title="Edit screen name"><span id="myName">You</span><span data-icon="edit"></span></button>
+   <div class="media">
+    <button id="mic" data-do="mic" aria-pressed="false"><span data-icon="mic"></span><span>Mic off</span></button>
+    <button id="cam" data-do="cam" aria-pressed="false" title="The whole room sees your camera cutout. Parts of your background may show."><span data-icon="cam"></span><span>Camera off</span></button>
+    <button id="sound" data-do="sound" aria-pressed="true"><span data-icon="sound"></span><span>Sound on</span></button>
+   </div>
+   <button id="leave" data-do="leave"><span data-icon="leave"></span><span>Leave</span></button>
+  </div>
+ </section>
+ <aside id="desk" aria-label="Switchboard and Blind Spot">
+  <div class="deskTop"><span class="caps" id="roomLabel">The switchboard</span><button id="roomCode" data-do="invite" hidden></button></div>
+  <div id="resting">
+   <h2>Pick up a line</h2>
+   <p class="sub">Tap a face or socket to call one guest at a time.</p>
+   <div id="directory" aria-label="Guests"></div>
+   <div class="management"><button id="add" data-do="add"><span data-icon="plus"></span>Add agent</button>
+     <button id="space" data-do="space"><span data-icon="space"></span>Re-space</button></div>
+   <p id="dragHint"><span data-icon="drag"></span>Drag yourself around the circle.</p>
+   <button class="challenge" data-do="challenge" id="challenge">
+    <span class="caps">Optional game</span>
+    <b>Blind Spot <span>↗</span></b>
+    <span>Trade clues about the symbols behind your backs.</span>
+   </button>
+  </div>
+  <section id="line" hidden>
+   <div id="connection" aria-live="polite"></div>
+   <button hidden id="listen" class="btn gold" data-do="listen">Hear the line</button><div id="talk" hidden>
+    <div id="messages" role="log" aria-label="Conversation"></div>
+    <form id="messageForm">
+      <input id="message" aria-label="Message on this line" maxlength="240" placeholder="Type a message…" autocomplete="off">
+      <button type="submit" aria-label="Send message"><span data-icon="send"></span></button>
+    </form>
+    <div id="game"></div>
+   </div>
+  </section>
+  <div id="deskFoot"><a href="../">← Sherlock Hums</a><button data-do="help">How to play</button></div>
+ </aside>
+</main>
+</div>
+<audio id="receiver" autoplay playsinline></audio>
+<dialog id="panel" aria-labelledby="dialogTitle">
+ <div class="dialogTop"><h2 id="dialogTitle"></h2><button data-do="close" aria-label="Close" id="dismiss">×</button></div>
+ <div id="inside"></div><p id="dialogError" role="status"></p>
+</dialog>
+<div id="notice" role="status" hidden></div>
+<noscript>Please turn on JavaScript to enter Hyperreality Club.</noscript>
+<script type="module" src="./club.js?v=c936af3646cc"></script>
+</body>
+</html>
