@@ -321,9 +321,21 @@ body{overflow-x:clip}
 #network{font-size:.9rem;line-height:1.4;color:var(--gold);margin-top:.72rem;text-align:center}
 #network[data-state=offline]{color:#ffae95}
 #inviteNetwork{color:var(--gold)}
-.clubLaunch{display:flex;gap:.75rem;align-items:center;width:min(100%,27rem);border-radius:14px;margin-top:1rem;padding:.7rem .9rem;border:1px solid #d9ad63a1;background:linear-gradient(120deg,#173d36,#112125);color:#fff0cd;font:650 1.24rem/1.1 Grotesque,sans-serif;letter-spacing:-.04em}
-.clubLaunch img{width:2rem}.clubLaunch em{color:#f4cd85;font:italic 1.14em/1 Georgia,serif}
-.clubLaunch b{margin-left:auto;font-size:.98rem;letter-spacing:0;color:var(--mint)}
-.clubLaunch:hover{color:#fff;background:#1f4b42;border-color:var(--gold)}
-@media(max-width:790px){.clubLaunch{margin:.85rem auto 0;width:min(100%,23rem);font-size:1.12rem}}
-@media(max-width:370px){.clubLaunch{gap:.4rem;padding:.66rem .58rem;font-size:1.01rem}.clubLaunch b{font-size:.88rem}}
+.clubLinks{grid-area:3/1;display:flex;align-items:stretch;width:min(100%,29rem);margin:1.1rem 0 0;background:white;font:600 1.14rem/1.1 Grotesque,sans-serif;letter-spacing:-.035em}
+.clubLinks a{display:flex;align-items:center;color:#202020;gap:.6rem;padding:.8rem .85rem}
+.clubLaunch{flex:1}
+.clubLaunch img{width:1.75rem}
+.clubLaunch b,.clubLinks .clubCode{font-size:.9rem;letter-spacing:0}
+.clubLaunch b{margin-left:auto}
+.clubLinks .clubCode{border-left:1px solid #ccc}
+.clubLinks a:hover{color:#000;background:#eee}
+#poster{grid-row:1/4}
+#signin a{color:var(--mint);text-decoration:underline}
+@media(max-width:1020px){.clubLinks a{padding:.8rem .62rem;gap:.43rem}.clubLinks{font-size:1rem}.entry .btn{padding-inline:1rem}}
+@media(max-width:905px){.clubLaunch img{width:1.35rem}.clubLinks b,.clubLinks .clubCode{font-size:.82rem}.entry .btn{padding-inline:.85rem;font-size:1rem}}
+@media(max-width:790px){
+ .hero{padding-top:.95rem}.intro{grid-row:2;margin-top:.85rem}#poster{grid-row:3}
+ .clubLinks{grid-row:1;margin:0 auto;max-width:26rem}
+}
+@media(max-width:420px){.clubLaunch img{display:none}.entry .btn{padding-inline:.75rem}}
+@media(max-width:365px){.clubLinks{font-size:.9rem}.clubLinks a{padding:.82rem .43rem}.clubLinks b,.clubLinks .clubCode{font-size:.76rem}.entry .btn{padding-inline:.52rem;font-size:.89rem}}

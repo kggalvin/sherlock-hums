@@ -1,18 +1,19 @@
 // Only the host tab maintains the roster. PeerJS introduces control channels.
-// Camera tracks, accepted calls, text and game moves go directly between seats.
-import {Lines} from './lines.js?v=c936af3646cc'
-import {agentNames} from './agents.js?v=c936af3646cc'
+// Camera tracks, connected tubes, text and game moves go directly between seats.
+import {Lines} from './lines.js?v=a5eaf21e5740'
+import {agentNames} from './agents.js?v=a5eaf21e5740'
 
 const iceServers=[{urls:'stun:stun.l.google.com:19302'}]
-const label='hyperreality-club-v1'
+const label='hyperreality-club-v2'
 const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const roll=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>chars[b%32]).join('')
 const clean=(s,n=24)=>typeof s==='string'?s.replace(/[<>\p{Cc}\p{Cf}]/gu,' ').replace(/\s+/g,' ').trim().slice(0,n):''
 const require=(ok,message)=>{if(!ok)throw Error(message)}
 const degrees=n=>((Math.round(n*10)/10%360)+360)%360
+const inRange=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max
 const noop=()=>{}
-const free=s=>!!s&&!s.pair&&!s.incoming&&!s.outgoing
-const reset=s=>{s.pair=s.incoming=s.outgoing=s.line=null;s.expires=0}
+const free=s=>!!s&&!s.pair
+const reset=s=>{s.pair=s.line=s.ticket=null}
 const emptySeat='That seat is no longer here.'
 const closed='This club has closed. Ask the host for a new link.'
 
@@ -38,6 +39,8 @@ function distribute(seats){
 export class Roster {
   constructor(name,count=0){
     this.seats=[]
+    this.serial=0
+    this.syncAgents=false
     this.host=this.add(name).id
     for(let i=0;i<Math.min(7,count);i++)this.bot()
   }
@@ -50,6 +53,12 @@ export class Roster {
   }
   add(raw,portrait=null){
     require(this.seats.length<8,'The club is full. The host can free an agent seat.')
+    // Allocate anonymous identities on the host, never from a guest's possibly
+    // stale seat count. The visible seat number comes from roster order.
+    if(portrait==null&&!clean(raw)){
+      do{raw='Seat '+(++this.serial)}
+      while(this.seats.some(q=>q.name.toLowerCase()===raw.toLowerCase()))
+    }
     const name=this.name(raw)
     const available=[7,6,5,4,3,2,1,0].find(i=>!this.seats.some(q=>q.portrait===i))
     const agent=portrait!=null
@@ -57,11 +66,25 @@ export class Roster {
       const occupied=this.seats.find(q=>q.portrait===portrait)
       if(occupied)occupied.portrait=available
     }
-    const seat={id:roll(12),name,portrait:portrait??available,agent,angle:gap(this.seats)}
+    const seat={id:roll(12),name,portrait:portrait??available,agent,angle:gap(this.seats),near:0,far:75}
+    if(agent&&this.syncAgents){
+      const host=this.find(this.host)
+      seat.near=host.near;seat.far=host.far
+    }
     reset(seat)
     this.seats.push(seat)
     if(!this.manual)distribute(this.seats)
     return seat
+  }
+  admit(name,demo=false){
+    if(!demo)return this.add(name)
+    // Keep occupied tubes intact. Only a free agent can yield its seat.
+    if(this.seats.length>=8){
+      const spare=this.seats.findLast(q=>q.agent&&free(q))
+      require(spare,'The shared club is full. Try again when a seat opens.')
+      this.remove(spare)
+    }
+    return this.add('')
   }
   bot(index){
     const options=agentNames.map((_,i)=>i).filter(i=>!this.seats.some(q=>q.name.toLowerCase()===agentNames[i].toLowerCase()||(q.agent&&q.portrait===i)))
@@ -70,7 +93,7 @@ export class Roster {
     return this.add(agentNames[pick],pick)
   }
   release(seat){
-    const other=this.find(seat.pair||seat.incoming||seat.outgoing)
+    const other=this.find(seat.pair)
     if(other)reset(other)
     reset(seat)
   }
@@ -79,39 +102,41 @@ export class Roster {
     this.seats=this.seats.filter(q=>q!==seat)
     if(!this.manual)distribute(this.seats)
   }
-  link(a,b){
-    reset(a);reset(b)
-    a.pair=b.id;b.pair=a.id
-    a.line=b.line=roll(20)
-  }
   act(id,a){
     const me=this.find(id)
     require(me&&!me.agent,emptySeat)
     const host=()=>require(id===this.host,'Only the host can do that.')
     const other=this.find(a.id)
     switch(a.op){
-      case 'call':
+      case 'connect':
         require(other&&other!==me,emptySeat)
-        require(free(me),'End your current call first.')
-        require(free(other),'That line is busy.')
-        if(other.agent)this.link(me,other)
-        else{
-          me.outgoing=other.id;other.incoming=me.id
-          me.expires=other.expires=Date.now()+25000
-        }
+        require(free(me),'Disconnect your tube first.')
+        require(free(other),'That seat is busy.')
+        me.pair=other.id;other.pair=id
+        me.line=other.line=roll(20)
+        // Only the initiator gets the acknowledgement of their local click.
+        // Neither this receipt nor the private line is in the shared roster.
+        me.ticket=typeof a.ticket==='string'&&a.ticket.length===20?a.ticket:null
         break
-      case 'answer':
-        require(other&&me.incoming===other.id&&other.outgoing===id&&me.expires>Date.now(),'That call ended.')
-        if(a.yes===true)this.link(me,other)
-        else this.release(me)
-        break
-      case 'end':
-        require(a.id&&(me.pair||me.incoming||me.outgoing)===a.id,'That call already ended.')
+      case 'disconnect':
+        require(me.pair&&me.pair===a.id&&me.line===a.line,'That tube already disconnected.')
         this.release(me)
         break
       case 'move':
         require(Number.isFinite(a.angle),'Choose a position on the ring.')
         me.angle=degrees(a.angle);this.manual=true
+        break
+      case 'pov':
+        require(inRange(a.near,0,45)&&inRange(a.far,20,220),'Choose a valid viewing range.')
+        require(a.agents===undefined||typeof a.agents==='boolean','Invalid agent setting.')
+        if(a.agents)host()
+        me.near=a.near;me.far=a.far
+        if(id===this.host){
+          this.syncAgents=a.agents===true
+          if(this.syncAgents)for(const q of this.seats)if(q.agent){
+            q.near=me.near;q.far=me.far
+          }
+        }
         break
       case 'rename':me.name=this.name(a.name,me);break
       case 'space':host();this.manual=false;distribute(this.seats);break
@@ -122,15 +147,22 @@ export class Roster {
   }
   view(id){
     const me=this.find(id)
-    return {host:this.host,me:id,pair:me.pair,incoming:me.incoming,outgoing:me.outgoing,
+    return {host:this.host,me:id,pair:me.pair,avail:free(me),syncAgents:this.syncAgents,
       seats:this.seats.map(q=>({id:q.id,name:q.name,agent:q.agent,portrait:q.portrait,angle:q.angle,
-        pair:q.pair,avail:free(q)}))}
+        near:q.near,far:q.far,pair:q.pair,avail:free(q)}))}
   }
 }
 
 async function peerAddress(code){
   const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(label+code))
   return 'hclub-'+[...new Uint8Array(bytes).slice(0,16)].map(n=>n.toString(16).padStart(2,'0')).join('')
+}
+// The shared test room has a public address. A private invite uses an
+// independent random code, even on a page that defaults to the test room.
+export async function demoCode({origin,pathname}){
+  const path=pathname.replace(/\/index\.html$/,'/').replace(/\/*$/,'/')
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(origin+path))
+  return [...new Uint8Array(bytes).slice(0,8)].map(n=>chars[n%32]).join('')
 }
 function wire(conn,message){
   if(!conn?.open)return false
@@ -158,7 +190,23 @@ export class Room {
     this.links=new Set()
     this.inbox=[];this.outbox=[]
     this.pending=[]
+    this.adjustments=new Map()
+    this.attempt=0
     this.closed=false;this.ready=false
+  }
+  async demo(){
+    require(!this.closed&&!this.started,'Open a new room first.')
+    require(globalThis.crypto?.subtle,'The shared club needs HTTPS or localhost.')
+    this.started=true
+    this.demoMode=true
+    this.name=''
+    this.code=await demoCode(location)
+    require(!this.closed,closed)
+    this.deadline=Date.now()+18000
+    return new Promise((resolve,reject)=>{
+      this.accept=resolve;this.reject=reject
+      this._network(true)
+    })
   }
   async solo(name,count=3){return this._start(name,count,true)}
   async host(name,count=0){return this._start(name,count,false)}
@@ -177,11 +225,11 @@ export class Room {
     this._network(true)
     return this.state
   }
-  join(code,name){
+  join(code,name=''){
     if(this.started||this.closed)return Promise.reject(Error('Open a new room first.'))
     this.code=String(code||'').toUpperCase().replace(/[ -]/g,'')
     this.name=clean(name)
-    if(!/^[A-Z2-9]{8}$/.test(this.code)||!this.name)return Promise.reject(Error('Enter your name and the eight-character club code.'))
+    if(!/^[A-Z2-9]{8}$/.test(this.code))return Promise.reject(Error('Enter the eight-character club code.'))
     this.started=true
     return new Promise((resolve,reject)=>{
       this.accept=resolve;this.reject=reject
@@ -190,45 +238,71 @@ export class Room {
   }
   async _network(host){
     this.opening=true
-    this.onStatus('pending',host?'Opening invitations…':'Calling the club…')
-    this.timeout=setTimeout(()=>this._networkError('The host or signalling service is unavailable. Please try again.'),16000)
+    const attempt=++this.attempt
+    this.onStatus('pending',this.demoMode?'Joining the shared club…':host?'Opening invitations…':'Joining the club…')
+    const ms=this.demoMode?Math.min(this.deadline-Date.now(),host?5000:7500):16000
+    this.timeout=setTimeout(()=>this._networkError('The host or signalling service is unavailable. Please try again.'),ms)
     try{
-      const [{Peer},id]=await Promise.all([import('./peer.js?v=c936af3646cc'),peerAddress(this.code)])
-      if(this.closed||!this.opening)return
+      const [{Peer},id]=await Promise.all([import('./peer.js?v=a5eaf21e5740'),peerAddress(this.code)])
+      if(this.closed||!this.opening||attempt!==this.attempt)return
       const options={secure:true,debug:0,config:{iceServers}}
       const peer=this.peer=host?new Peer(id,options):new Peer(options)
       peer.on('call',call=>call.close())
-      peer.on('connection',c=>host?this._incoming(c):c.close())
+      peer.on('connection',c=>host&&this.peer===peer&&this.board?this._incoming(c):c.close())
       peer.on('open',()=>{
         if(this.peer!==peer||this.closed)return
         if(host){
           clearTimeout(this.timeout)
           this.opening=false;this.ready=true
+          if(this.demoMode&&!this.board)this.board=new Roster('',3)
           this._broadcast()
-          this.onStatus('open','Invitations are open.')
+          this.accept?.(this.state)
+          this.accept=this.reject=null
+          this.onStatus('open',this.demoMode?'Joined the shared club.':'Invitations are open.')
         }else if(!this.conn)this._outgoing(peer.connect(id,{label,serialization:'binary',reliable:true}))
       })
       peer.on('disconnected',()=>{
         if(this.closed||this.peer!==peer)return
         if(host){
+          // A broker disconnect releases the public address. Do not let
+          // two host tabs keep independent versions of the shared club.
+          if(this.demoMode)return this._networkError('The shared club lost its host. Rejoin the club.')
           this.ready=false;this._broadcast()
-          this.onStatus('offline','Invitations are offline. Existing calls can continue.')
+          this.onStatus('offline','Invitations are offline. Existing connections can continue.')
           clearTimeout(this.reconnect)
           this.reconnect=setTimeout(()=>{try{if(!this.closed&&peer.disconnected)peer.reconnect()}catch{}},2500)
         }
       })
       peer.on('error',e=>{
         if(this.peer!==peer||this.closed)return
+        if(this.demoMode&&host&&this.opening&&e.type==='unavailable-id')return this._retryDemo(false)
         if(this.opening)this._networkError(e.type==='peer-unavailable'?'That club is unavailable. Ask the host to keep it open.':'Could not reach the club network. Try again.')
       })
       peer.on('close',()=>{
         if(!this.closed&&this.peer===peer)this._networkError(closed)
       })
       this.clock=setInterval(()=>this._heartbeat(),2000)
-    }catch{this._networkError('Invitations need WebRTC and HTTPS or localhost.')}
+    }catch{if(this.opening&&this.attempt===attempt)this._networkError('Invitations need WebRTC and HTTPS or localhost.')}
+  }
+  _retryDemo(host){
+    // Exactly one broker registration wins. Others connect to its owner.
+    // If it leaves before admission, restart the election with jitter.
+    this.opening=false
+    clearTimeout(this.timeout);clearInterval(this.clock)
+    const peer=this.peer
+    this.conn=this.peer=null
+    peer?.destroy()
+    if(this.attempt>=6||Date.now()>=this.deadline)return this.close('Could not join the shared club. Try again.')
+    this.reconnect=setTimeout(()=>{
+      if(!this.closed)this._network(host)
+    },(host?350:70)+Math.random()*240)
   }
   _networkError(message){
     if(this.closed)return
+    if(this.demoMode){
+      if(!this.state&&this.opening)return this._retryDemo(true)
+      return this.close(message)
+    }
     if(this.board){
       this.ready=this.opening=false
       clearTimeout(this.timeout);clearInterval(this.clock);clearTimeout(this.reconnect)
@@ -256,16 +330,16 @@ export class Room {
       try{
         if(!link.id){
           require(m.type==='join','Sign in to the club.')
-          link.id=this.board.add(m.name).id
+          link.id=this.board.admit(m.name,this.demoMode).id
           this._broadcast()
         }else if(m.type==='leave')lost()
         else if(m.type==='action'){
-          if(m.action?.op!=='end')require(bounded(link.controls,48,1000),'Slow down for a moment.')
+          if(m.action?.op!=='disconnect')require(bounded(link.controls,48,1000),'Slow down for a moment.')
           this._action(link.id,m.action)
         }
         else if(m.type==='signal')this._relay(link.id,m.to,m.data)
       }catch(e){
-        wire(conn,{type:'error',message:e.message})
+        wire(conn,{type:'error',message:e.message,connect:m.action?.op==='connect'})
         if(!link.id)setTimeout(lost,350)
       }
     })
@@ -273,17 +347,25 @@ export class Room {
   _outgoing(conn){
     this.conn=conn
     this.last=Date.now()
-    const lost=()=>this.close(closed)
+    const lost=()=>{
+      if(this.closed||this.conn!==conn)return
+      if(this.demoMode&&this.opening)this._retryDemo(true)
+      else this.close(closed)
+    }
     conn.on('close',lost);conn.on('error',lost)
-    conn.on('open',()=>{this._watch(conn,lost);wire(conn,{type:'join',name:this.name})})
+    conn.on('open',()=>{
+      if(this.closed||this.conn!==conn)return
+      this._watch(conn,lost);wire(conn,{type:'join',name:this.name})
+    })
     conn.on('data',raw=>{
-      if(this.closed)return
+      if(this.closed||this.conn!==conn)return
       const m=packet(raw)
       if(!m)return
       this.last=Date.now()
       if(m.type==='state'){
         if(this.state&&this.state.me!==m.state.me)return lost()
-        this._apply(m.state,m.line)
+        if(this.demoMode&&(!m.state?.demo||!m.state.ready||m.state.code!==this.code))return lost()
+        this._apply(m.state,m.line,m.ticket)
         if(this.opening){
           clearTimeout(this.timeout)
           this.opening=false
@@ -292,8 +374,9 @@ export class Room {
           this.onStatus('open','Joined the club.')
         }
       }else if(m.type==='closed')lost()
-      else if(m.type==='signal')this.lines?.signal(m.from,m.data)
+      else if(m.type==='signal'&&this.state?.seats.some(q=>q.id===m.from&&!q.agent))this.lines?.signal(m.from,m.data)
       else if(m.type==='error'){
+        if(m.connect)this.intent=null
         if(!this.state)this.close(m.message)
         else this.onStatus('error',m.message)
       }
@@ -312,10 +395,6 @@ export class Room {
         if(now-link.last>12000)this._remove(link)
         else if(link.id)wire(link.conn,{type:'ping'})
       }
-      for(const q of this.board.seats)if(q.outgoing&&q.expires<=now){
-        this.board.release(q)
-        this._broadcast()
-      }
     }else if(this.state){
       if(now-this.last>12000)this.close('Lost contact with the host.')
       else wire(this.conn,{type:'pong'})
@@ -330,19 +409,21 @@ export class Room {
   _broadcast(){
     if(this.closed)return
     const apply=id=>{
-      const state={...this.board.view(id),code:this.code,ready:this.ready,solo:this.soloMode}
-      return {type:'state',state,line:this.board.find(id).line}
+      const state={...this.board.view(id),code:this.code,ready:this.ready,solo:!!this.soloMode,demo:!!this.demoMode}
+      const {line,ticket}=this.board.find(id)
+      return {type:'state',state,line,ticket}
     }
     for(const link of this.links)if(link.id)wire(link.conn,apply(link.id))
     const m=apply(this.board.host)
-    this._apply(m.state,m.line)
+    this._apply(m.state,m.line,m.ticket)
   }
   _relay(from,to,data){
-    if(!data||typeof data!=='object'||!this.board.find(to)||from===to)return
+    const sender=this.board.find(from),recipient=this.board.find(to)
+    if(!data||typeof data!=='object'||!sender||sender.agent||!recipient||recipient.agent||from===to)return
     if(to===this.board.host)this.lines?.signal(from,data)
     else wire([...this.links].find(l=>l.id===to)?.conn,{type:'signal',from,data})
   }
-  _apply(s,line){
+  _apply(s,line,ticket){
     const prev=this.state
     this.state=s
     if(!this.lines){
@@ -351,15 +432,24 @@ export class Room {
         onData:(id,p)=>this._data(id,p),
         onStatus:(id,state)=>{
           if(['failed','disconnected'].includes(state)&&this.state?.pair===id&&!this.closed){
-            this.hangup()
-            this.onStatus('error','Your private line dropped. Try calling again.')
+            this.disconnect()
+            this.onStatus('error','Your tube dropped. Try connecting again.')
           }
         }})
     }
     const human=s.seats.find(q=>q.id===s.pair&&q.pair===s.me&&!q.agent)
-    if(prev?.pair&&!s.pair)this.consent=null
+    if(prev&&(this.line!==line||prev.pair!==s.pair)){
+      // A live mic may follow exactly one deliberate click by this seat.
+      // A crossed request, a reconnect, or a late permission cannot carry it.
+      const keep=s.pair&&ticket&&this.intent?.ticket===ticket&&this.intent.id===s.pair&&
+        this.intent.mic&&this.intent.mic===this.lines.tracks.audio
+      this.intent=null
+      this.ending=false
+      if(!keep)this.lines.stopMic()
+    }
+    this.line=line
     this.lines.sync(s.seats.filter(q=>!q.agent).map(q=>q.id))
-    if(human&&human.id===this.consent&&line)this.lines.pair(human.id,line)
+    if(human&&line&&!this.ending)this.lines.pair(human.id,line)
     else this.lines.pair(null,null)
     this.onState(s)
   }
@@ -378,38 +468,56 @@ export class Room {
   rename(name){return this._do({op:'rename',name:clean(name)})}
   addBot(portrait){return this._do({op:'add',portrait})}
   removeBot(id){return this._do({op:'remove',id})}
-  space(){return this._do({op:'space'})}
+  space(){
+    clearTimeout(this.adjustments.get('move')?.timer)
+    this.adjustments.delete('move')
+    return this._do({op:'space'})
+  }
   move(angle){
     if(!Number.isFinite(angle))return false
-    this.nextAngle=degrees(angle)
-    if(!this.throttle){
-      this.throttle=setTimeout(()=>{
-        this.throttle=null
-        if(this.nextAngle!=null)this._do({op:'move',angle:this.nextAngle})
-      },65)
-      const a=this.nextAngle;this.nextAngle=null
-      return this._do({op:'move',angle:a})
+    return this._adjust({op:'move',angle:degrees(angle)})
+  }
+  pov(near,far,agents=false){
+    if(!Number.isFinite(near)||!Number.isFinite(far)||typeof agents!=='boolean')return false
+    if(agents&&this.state?.me!==this.state?.host)return false
+    return this._adjust({op:'pov',near:Math.max(0,Math.min(45,near)),far:Math.max(20,Math.min(220,far)),agents})
+  }
+  // Keep the newest slider and drag independently. Sending a final input
+  // after pointer release must not be lost under a stream of move events.
+  _adjust(action){
+    if(!this.state||this.closed)return false
+    const key=action.op,slot=this.adjustments.get(key)
+    if(slot){slot.next=action;return true}
+    const pending={}
+    this.adjustments.set(key,pending)
+    const flush=()=>{
+      const next=pending.next
+      if(!next){this.adjustments.delete(key);return}
+      pending.next=null
+      pending.timer=setTimeout(flush,65)
+      this._do(next)
     }
-    return true
+    pending.timer=setTimeout(flush,65)
+    return this._do(action)
   }
-  call(id){
-    if(this.state?.pair||this.state?.outgoing||this.state?.incoming)return false
-    this.consent=id
-    return this._do({op:'call',id})
+  connect(id){
+    const s=this.state
+    if(!s?.avail||this.intent||id===s.me||!s.seats.some(q=>q.id===id&&q.avail))return false
+    const ticket=roll(20)
+    this.intent={id,ticket,mic:this.lines.tracks.audio}
+    if(this._do({op:'connect',id,ticket}))return true
+    this.intent=null
+    return false
   }
-  answer(yes=true){
-    const id=this.state?.incoming
-    if(!id)return false
-    this.consent=yes?id:null
-    return this._do({op:'answer',id,yes})
+  disconnect(){
+    const id=this.state?.pair
+    if(!id||this.ending)return false
+    this.ending=true
+    this.lines.pair(null,null)
+    this.lines.stopMic()
+    return this._do({op:'disconnect',id,line:this.line})
   }
-  hangup(){
-    this.consent=null
-    this.lines?.pair(null,null)
-    const s=this.state,id=s?.pair||s?.incoming||s?.outgoing
-    return !!id&&this._do({op:'end',id})
-  }
-  toggleMic(){return this.lines?.toggleMic()}
+  toggleMic(){if(!this.ending)return this.lines?.toggleMic()}
   toggleCam(){return this.lines?.toggleCam()}
   _data(from,m){
     if(this.closed||from!==this.state?.pair||!bounded(this.inbox,8,2500))return
@@ -419,8 +527,8 @@ export class Room {
   _private(data){
     if(!data||!this.state?.pair||!this.lines?.line||this.closed)return false
     if(!bounded(this.outbox,8,2500)){this.onStatus('error','Give the line a moment.');return false}
-    // A game prompt may be sent on the very same frame as "Answer".
-    // Hold it only for this exact call while the peer confirms the nonce.
+    // Hold a prompt sent on the same frame as connect only for this tube
+    // while the peer confirms the nonce.
     this.pending.push({line:this.lines.line,data,expires:Date.now()+3000})
     this._flush()
     return true
@@ -443,8 +551,11 @@ export class Room {
   game(value){const m=game(value);return this._private(m&&{type:'game',...m})}
   close(reason){
     if(this.closed)return
+    const notify=!this.demoMode||!!this.state
     this.closed=true
-    clearInterval(this.clock);clearTimeout(this.timeout);clearTimeout(this.throttle);clearTimeout(this.reconnect)
+    clearInterval(this.clock);clearTimeout(this.timeout);clearTimeout(this.reconnect)
+    for(const slot of this.adjustments.values())clearTimeout(slot.timer)
+    this.adjustments.clear()
     clearTimeout(this.retry);this.pending.length=0
     this.lines?.close()
     if(this.conn)wire(this.conn,{type:'leave'})
@@ -453,7 +564,8 @@ export class Room {
     this.conn?.close()
     this.peer?.destroy()
     this.reject?.(Error(reason||closed))
+    this.accept=this.reject=null
     this.state=null
-    if(reason)this.onStatus('closed',reason)
+    if(reason&&notify)this.onStatus('closed',reason)
   }
 }

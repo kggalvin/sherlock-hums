@@ -1,27 +1,25 @@
-import {portrait} from './people.js?v=c936af3646cc'
-import {symbol,symbols,buildBays,engrave} from './panorama.js?v=c936af3646cc'
-export {portrait,symbol,symbols}
-const wrap=a=>((a%360)+360)%360
-const signed=a=>wrap(a+180)-180
-export const symbolAt=angle=>Math.floor(wrap(Number(angle)+22.5)/45)
-export const visibleFrom=(viewer,seat)=>Math.abs(signed(symbolAt(seat)*45-viewer))>=80
-import {Portraits as Cutouts} from './portrait-feed.js?v=c936af3646cc'
+import {Tubes} from './tubes.js?v=a5eaf21e5740'
+import {portrait} from './people.js?v=a5eaf21e5740'
+import {Portraits} from './portrait-feed.js?v=a5eaf21e5740'
+import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,frustum,drawFields,mix} from './panorama.js?v=a5eaf21e5740'
+export {portrait,symbol,symbols,symbolAt}
+export {canSeePanel} from './panorama.js?v=a5eaf21e5740'
+
 const clamp=(v,a,b)=>Math.min(Math.max(v,a),b)
 const px=n=>n.toFixed(2)+'px'
-const unit=a=>({x:Math.sin(a*Math.PI/180),y:-Math.cos(a*Math.PI/180)})
 const place=(el,x,y,w)=>{el.style.left=px(x);el.style.top=px(y);if(w!==undefined)el.style.width=px(w)}
 const make=(type,name,parent)=>{
  const el=document.createElement(type);el.className=name;parent.append(el);return el
 }
-const point=(a,b,n)=>({x:a.x+(b.x-a.x)*n,y:a.y+(b.y-a.y)*n})
-
-// Preserve true seat angles for calls, clues and the participant being
-// dragged. Nudge overlapping paper silhouettes tangentially around them.
+const color=n=>'rgb('+mix(1<<(n-1)).rgb.join(',')+')'
+const numberLabel=q=>seatNumber(q.number)
+// Preserve true seat angles for connections, clues and the participant being
+// dragged. Nudge overlapping portraits tangentially around them.
 function displayAngles(players,me,view){
  const slots=new Map([[me,view]])
  const others=players.filter(q=>q.id!==me)
    .map(q=>({id:q.id,delta:wrap(q.angle-view)})).sort((a,b)=>a.delta-b.delta)
- const spacing=players.length>6?31:players.length>4?34:37
+ const spacing=players.length>6?25:players.length>4?28:30
  let last=0
  for(let i=0;i<others.length;i++){
    const q=others[i]
@@ -31,30 +29,11 @@ function displayAngles(players,me,view){
  return slots
 }
 
-function lead(g,a,b,hot,w,bend){
- const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)
- if(d<6)return
- const x=dy/d,y=-dx/d
- const start=point(a,b,Math.min(.35,bend/d))
- const p=new Path2D();p.moveTo(start.x,start.y)
- const coils=hot?Math.max(3,Math.round(d/12)):0
- for(let j=0;j<coils;j++){
-   const t=(j+.16)/coils,r=Math.min(5,w*.007)
-   const u=point(start,b,t),v=point(start,b,t+.7/coils)
-   p.bezierCurveTo(u.x+x*r*2,u.y+y*r*2,v.x-x*r*2,v.y-y*r*2,v.x,v.y)
- }
- p.lineTo(b.x,b.y)
- g.lineCap='round'
- for(const [thick,col] of (hot?[[8,'#140a1ecd'],[5.5,'#db3320'],[2,'#ff9364']]:[[4,'#08090bc9'],[2,'#b58e55b0']])){
-   g.lineWidth=thick*clamp(w/700,.55,1.12);g.strokeStyle=col;g.stroke(p)
- }
-}
-
 export class Stage {
  slots=new Map()
  constructor(root,callbacks={}){
    this.root=root;this.cb=callbacks
-   this.cuts=new Cutouts((id,state)=>{
+   this.cuts=new Portraits((id,state)=>{
      const slot=this.slots.get(id)
      if(!slot)return
      slot.el.dataset.camera=state
@@ -63,10 +42,18 @@ export class Stage {
    this.scene=make('div','hcScene',root)
    this.top=make('canvas','hcField',this.scene)
    this.wall=make('div','hcRoom',this.scene)
-   this.panels=buildBays(this.wall)
-   make('div','hcRail',this.wall)
-   make('div','hcTexture',this.scene)
+
+   this.panels=symbols.map((name,k)=>{
+     const panel=make('div','hcBay',this.wall)
+     const emblem=make('div','hcSigil',panel)
+     emblem.setAttribute('role','img')
+     return {panel,k,name,emblem}
+   })
+   this.rail=make('div','hcRail',this.wall)
+   this.empty=make('p','hcEmpty',this.wall)
+   this.empty.textContent='Move or widen your view to see another seat.'
    this.cords=make('canvas','hcCords',root)
+   this.tubes=new Tubes(this.cords,callbacks.voice)
    this.layer=make('div','hcLayer',root)
    this.keys=make('div','hcKeys',root)
    this.keys.setAttribute('role','group')
@@ -84,7 +71,7 @@ export class Stage {
    bind('pointerdown',this.down);bind('pointermove',this.drag)
    for(const name of ['pointerup','pointercancel','lostpointercapture'])bind(name,this.up)
    bind('keydown',this.keyboard)
-   this.resize=new ResizeObserver(()=>this.arrange(true));this.resize.observe(root)
+   this.resize=new ResizeObserver(()=>this.arrange());this.resize.observe(root)
  }
  keyboard(e){
    if(!this.s||!e.target.closest('.hcSeat,.hcArrow'))return
@@ -96,7 +83,7 @@ export class Stage {
    return wrap(Math.atan2(e.clientX-r.left-r.width/2,r.top+r.height/2-e.clientY)*180/Math.PI)
  }
  down(e){
-   if(!this.s||!e.isPrimary||e.button!==0||e.target.closest('#switchboard,.hcKeys'))return
+   if(!this.s||!e.isPrimary||e.button!==0||e.target.closest('.hcKeys,#roomMode'))return
    const node=e.target.closest('.hcSeat')
    if(!this.across&&node?.dataset.seat!==this.s.me)return
    const target=node||this.scene
@@ -110,7 +97,7 @@ export class Stage {
    const diff=e.clientX-ptr.start
    if(this.across&&!ptr.moved&&Math.abs(diff)<5)return
    ptr.moved=true
-   ptr.last=this.across?ptr.angle-diff*246/this.root.clientWidth:this.bearing(e)+ptr.delta
+   ptr.last=this.across?ptr.angle-diff*(this.span*2)/this.root.clientWidth:this.bearing(e)+ptr.delta
    this.move(ptr.last,false)
  }
  up(e){
@@ -147,6 +134,10 @@ export class Stage {
      if(e.detail&&performance.now()<this.cancelClick)return
      if(this.s.me!==q.id)this.cb.onSelect?.(q.id)
    })
+   if(!q.bot&&q.id!==this.s.me&&this.cb.personIcon){
+     const badge=make('span','hcPerson',name)
+     badge.innerHTML=this.cb.personIcon
+   }
    const slot={el,bust,art,video,camera,name,number,who}
    this.slots.set(q.id,slot)
    return slot
@@ -179,10 +170,15 @@ export class Stage {
      a.el.classList.toggle('hcSpeaking',!!q.speaking)
      a.el.hidden=this.across&&self
      const avatar=q.avatar??q.portrait??index
-     if(a.avatar!==avatar){a.art.innerHTML=portrait(avatar);a.avatar=avatar;a.el.style.setProperty('--delay',(-.4-avatar*.73)+'s')}
-     a.who.textContent=self?'You':q.name
-     a.number.textContent=q.number||index+1
-     const title=self?'Your chair. Drag or use left and right arrow keys.':(s.pair===q.id?'Connected to ':'Call ')+q.name
+     if(a.avatar!==avatar){a.art.innerHTML=portrait(avatar);a.avatar=avatar}
+     a.who.textContent=self?'YOU':''
+     a.number.textContent=numberLabel(q)
+     a.el.classList.toggle('hcHuman',!self&&!q.bot)
+     a.el.style.setProperty('--ink',color(q.number))
+     this.root.closest('#club')?.style.setProperty('--seat'+q.number,color(q.number))
+     const title=self?numberLabel(q)+' YOU. Drag or use the arrow keys to move.':(s.pair===q.id?'Disconnect from ':q.avail?'Connect to ':'Occupied · ')+numberLabel(q)+(q.bot?' · AI voice':' · Person')
+     a.el.setAttribute('aria-pressed',String(s.pair===q.id))
+     a.el.classList.toggle('hcBusy',!self&&!q.avail&&s.pair!==q.id)
      a.el.title=title;a.el.setAttribute('aria-label',title)
      const track=q.stream?.getVideoTracks().find(t=>t.readyState==='live'&&t.enabled)
      if(a.track!==track){
@@ -196,115 +192,92 @@ export class Stage {
        }
      }
    }
-   this.arrange(true)
+   this.arrange()
  }
- arrange(repaint=false){
+ arrange(){
    const root=this.root
    const w=root.clientWidth,h=root.clientHeight,m=Math.min(w,h)
-   if(!m||!this.s)return
+   if(!m||!this.s||!this.self)return
    const view=this.angle()
-   const across=this.across
-   if(repaint&&!across)engrave(this.top)
-   const W=across?clamp(.255*m,Math.min(124,m*.328),200):clamp(.267*m,Math.min(124,m*.323),248)
-   root.style.setProperty('--board-size',px(W))
-   root.style.setProperty('--board-x',px(w/2))
-   root.style.setProperty('--board-y',px(across?h*.791:h/2))
-   const anchors=new Map(),guides=[]
-   if(across){
-     for(const {panel,k,name,emblem} of this.panels){
-       const rel=signed(k*45-180-view)
-       const show=visibleFrom(view,k*45)
-       const residents=show?this.s.players.filter(p=>p.id!==this.s.me&&symbolAt(p.angle)===k):[]
-       const selected=residents.some(p=>p.id===this.s.selected||p.id===this.s.pair)
-       panel.style.left=(50+100*rel/246)+'%'
-       panel.style.width='calc(18.293% + 1.25px)'
-       if(emblem.hidden===show||!emblem.dataset.ready){
-          emblem.dataset.ready='1'
-          emblem.hidden=!show
-          emblem.innerHTML=show?symbol(k)+'<span class="hcResidents"></span>':''
-          if(show){emblem.setAttribute('aria-label',name);emblem.setAttribute('role','img');emblem.dataset.symbol=name}
-          else{emblem.removeAttribute('aria-label');emblem.removeAttribute('role');delete emblem.dataset.symbol}
-       }
-       emblem.classList.toggle('hcLinked',selected)
-       if(show){
-         const numbers=residents.map(p=>p.number||this.s.players.indexOf(p)+1)
-         emblem.lastChild.textContent=numbers.join(' · ')
-         const behind=residents.length?' behind '+residents.map(p=>p.name).join(', '):''
-         emblem.setAttribute('aria-label',name+behind)
-         emblem.title=name+behind
-       }
-     }
-     const others=this.s.players.filter(q=>q.id!==this.s.me).map(q=>({q,delta:signed(q.angle-view-180)})).sort((a,b)=>a.delta-b.delta)
-     const n=others.length
-     const width=Math.min(w/(n+.22)*1.02,h*.34)
-     const gap=Math.min(width*.96,w/(n+.15))
-     let last=-Infinity
-     others.forEach(({q,delta},i)=>{
-       const x=clamp(.5*w+w*delta/246,Math.max(last+gap,width*.52),w-width*.52-(n-1-i)*gap)
-       last=x
-       const edge=Math.abs(x-w*.5)/w*2
-       const y=h*(.592+edge*edge*.105)
-       this.position(q,x,y-width*.535,width,0,y+3,true)
-       anchors.set(q.id,{x,y:y+14})
-       if((q.id===this.s.selected||q.id===this.s.pair)&&visibleFrom(view,q.angle)){
-         const bx=w*(.5+signed(symbolAt(q.angle)*45-180-view)/246)
-         if(Math.abs(bx-x)>width*.17)guides.push({from:{x:bx,y:.14*h},to:{x,y:y-width*.82}})
-       }
-     })
-   }else{
-     const n=this.s.players.length
-     const display=displayAngles(this.s.players,this.s.me,view)
-     for(const q of this.s.players){
-       const angle=display.get(q.id)
-       const vec=unit(angle)
-       const width=m*(n>6?.195:n>4?.211:.232)
-       const radius=m*.363
+   const players=this.s.players.map(q=>q.id===this.s.me?{...q,angle:view}:q)
+   const anchors=new Map()
+   if(this.across) this.drawAcross(players,view,w,h,m,anchors)
+   else {
+     const n=players.length,radius=m*.37
+     drawFields(this.top,players,radius)
+     const display=displayAngles(players,this.s.me,view)
+     for(const q of players){
+       const angle=display.get(q.id), vec=unit(angle)
+       const width=m*(n>6?.173:n>4?.189:.203)
        const x=w*.5+vec.x*radius,y=h*.5+vec.y*radius
-       const lx=w*.5+vec.x*m*.236,ly=h*.5+vec.y*m*.236
-       this.position(q,x,y,width,angle,ly,false,lx)
+       const lx=w*.5+vec.x*m*.242,ly=h*.5+vec.y*m*.242
+       this.position(q,x,y,width,angle,lx,ly)
        anchors.set(q.id,{x:lx,y:ly})
      }
    }
-   this.wires(w,h,m,W,anchors,guides)
+   this.tubes.set(this.s,anchors,w,h,this.across)
  }
- position(q,x,y,width,angle,ly,across,lx=x){
+ drawAcross(players,view,w,h,m,anchors){
+   const frame=frustum({...this.self,angle:view})
+   this.span=frame.span
+   // Project the same physical chairs and wall landmarks through the
+   // camera frame. A narrow aperture can leave the frame empty.
+   const halfWidth=w*.5
+   const project=a=>halfWidth*(1+frame.project(a))
+   const others=players.filter(q=>q.id!==this.s.me && frame.contains(q.angle))
+   const order=others.sort((a,b)=>frame.relative(a.angle)-frame.relative(b.angle))
+   this.empty.hidden=order.length!==0
+   const panelSize=clamp(m*.074,25,60)
+   for(const {panel,k,name,emblem} of this.panels){
+     const show=frame.contains(k*45)&&symbolAt(view)!==k
+     panel.hidden=emblem.hidden=!show
+     if(!show){
+       if(emblem.dataset.symbol){
+         emblem.removeAttribute('aria-label'); delete emblem.dataset.symbol
+         emblem.removeAttribute('title');emblem.replaceChildren()
+       }
+       continue
+     }
+     const x=clamp(project(k*45),panelSize*.7,w-panelSize*.7)
+     const edge=(x/halfWidth-1)**2
+     place(panel,x,(.128+.048*edge)*h,panelSize)
+     const residents=order.filter(p=>symbolAt(p.angle)===k)
+     if(!emblem.dataset.symbol){
+       emblem.dataset.symbol=name
+       emblem.innerHTML=symbol(k)+'<span class="hcResidents"></span>'
+     }
+     const ids=residents.map(numberLabel).join(' · ')
+     emblem.lastChild.textContent=ids
+     emblem.title=name+(ids?' behind '+ids:'')
+     emblem.setAttribute('aria-label',emblem.title)
+     emblem.classList.toggle('hcLinked',residents.some(p=>p.id===this.s.selected||p.id===this.s.pair))
+   }
+   for(const q of players) this.slots.get(q.id).el.hidden=!order.includes(q)
+   const width=Math.min(w/(order.length+.25),h*.345,w*.405)
+   // Keep the silhouettes legible at the crop edge and for near neighbours.
+   const gap=width*.84
+   let last=-Infinity
+   order.forEach((q,i)=>{
+     const x=clamp(project(q.angle),Math.max(last+gap,width*.51),w-width*.51-(order.length-1-i)*gap)
+     last=x
+     const edge=(x/halfWidth-1)**2
+     const y=h*(.58+edge*.094)
+     this.position(q,x,y-width*.54,width,0,x,y+8)
+     anchors.set(q.id,{x,y:y+8})
+   })
+ }
+ position(q,x,y,width,angle,lx,ly){
    const a=this.slots.get(q.id)
+   a.el.hidden=false
    place(a.el,x,y,width)
    a.el.style.setProperty('--head-angle',angle+'deg')
-   a.el.style.setProperty('--caption-size',px(clamp(Math.min(this.root.clientWidth,this.root.clientHeight)*.0205,10,16)))
    a.el.style.zIndex=q.id===this.s.me?'6':q.id===this.s.selected?'5':'3'
-   place(a.name,width/2+lx-x,width*.5524+ly-y)
- }
- wires(w,h,m,W,anchors,guides){
-   const c=this.cords,dpr=Math.min(2,devicePixelRatio||1)
-   if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
-   const g=c.getContext('2d')
-   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h)
-   for(const {from:a,to:b} of guides){
-     const path=new Path2D()
-     const mid=(a.y+b.y)*.5
-     path.moveTo(a.x,a.y);path.bezierCurveTo(a.x,mid,b.x,mid,b.x,b.y)
-     g.save();g.lineWidth=2;g.strokeStyle='#ffc684'
-     g.shadowColor='#43101f';g.shadowBlur=2
-     g.setLineDash([3,5]);g.stroke(path);g.restore()
-   }
-   const r=this.root.getBoundingClientRect()
-   const active=this.s.pair||this.s.selected
-   const jacks=this.root.querySelectorAll('[data-jack]')
-   for(const jack of jacks){
-     const id=jack.dataset.jack,point=anchors.get(id)
-     if(!point)continue
-     const z=jack.getBoundingClientRect()
-     const socket={x:z.left-r.left+z.width/2,y:z.top-r.top+z.height/2}
-     const hot=active&&(id===this.s.me||id===active)
-     if(this.across&&!hot)continue
-     lead(g,socket,point,hot,m,W*.102)
-   }
+   place(a.name,width/2+lx-x,width*116/210+ly-y)
  }
  close(){
    this.resize.disconnect();this.events.abort();clearTimeout(this.hold)
    for(const key of this.slots.keys())this.discard(key)
-   this.cuts.close()
+   this.tubes.close();this.cuts.close()
    for(const node of [this.scene,this.layer,this.keys,this.cords])node.remove()
    this.s=null
  }

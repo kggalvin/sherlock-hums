@@ -3,529 +3,529 @@ export const cast={
   "Midge": {
     "file": "midge.mp3",
     "lines": {
-      "Midge speaking. Is this the applause department?": [
+      "Hello? Is this the applause department?": [
         0,
-        24384
+        20352
       ],
       "One day I clapped so hard I answered myself.": [
-        24384,
-        47040
+        20352,
+        43008
       ],
       "Show me a face that deserves a standing ovation.": [
-        47040,
-        72384
+        43008,
+        68352
       ],
       "I can’t see behind you. Move your seat a little farther from mine.": [
-        72384,
-        102528
+        68352,
+        98496
       ],
       "That’s the one. Now, what’s behind you?": [
-        102528,
-        121728
+        98496,
+        117696
       ],
       "Try another one. Look just above my head.": [
-        121728,
-        143808
+        117696,
+        139776
       ],
       "We make a good pair. Let’s try another spot.": [
-        143808,
-        165312
+        139776,
+        161280
       ],
       "Take a bow. A silver crescent. Something took a bite out of the night. What’s behind me?": [
-        165312,
-        208320
+        161280,
+        204288
       ],
       "Take a bow. Five sharp points. Make a wish before it falls. What’s behind me?": [
-        208320,
-        248832
+        204288,
+        244800
       ],
       "Take a bow. It has a pupil but it never goes to school. What’s behind me?": [
-        248832,
-        286464
+        244800,
+        282432
       ],
       "Take a bow. It has teeth and turns inside a lock. What’s behind me?": [
-        286464,
-        322176
+        282432,
+        318144
       ],
       "Take a bow. It dances when you light a match. What’s behind me?": [
-        322176,
-        354048
+        318144,
+        350016
       ],
       "Take a bow. Two lobes, one point. It beats under your ribs. What’s behind me?": [
-        354048,
-        392832
+        350016,
+        388800
       ],
       "Take a bow. A little palace of points, fit for a queen’s head. What’s behind me?": [
-        392832,
-        431424
+        388800,
+        427392
       ],
-      "Take a bow. A curling line. Follow it in and you get dizzy. What’s behind me?": [
-        431424,
-        472320
+      "Take a bow. A curling line. Follow it to the center. What’s behind me?": [
+        427392,
+        463488
       ]
     },
-    "revision": "bb00e9a1733d"
+    "revision": "a193cb8891ac"
   },
   "Hector": {
     "file": "hector.mp3",
     "lines": {
-      "Hector here. I have sealed the other end of the wire.": [
+      "We can speak freely. I have sealed the other end of the wire.": [
         0,
-        27840
+        31872
       ],
       "I suspect someone has been polishing the shadows.": [
-        27840,
-        55872
+        31872,
+        59904
       ],
       "Look innocent. Now try the other eyebrow.": [
-        55872,
-        81600
+        59904,
+        85632
       ],
       "I can’t see behind you. Move your seat a little farther from mine.": [
-        81600,
-        115008
+        85632,
+        119040
       ],
       "That’s the one. Now, what’s behind you?": [
-        115008,
-        137664
+        119040,
+        141696
       ],
       "Try another one. Look just above my head.": [
-        137664,
-        162816
+        141696,
+        166848
       ],
       "We make a good pair. Let’s try another spot.": [
-        162816,
-        187392
+        166848,
+        191424
       ],
       "Evidence. A silver crescent. Something took a bite out of the night. What’s behind me?": [
-        187392,
-        231936
+        191424,
+        235968
       ],
       "Evidence. Five sharp points. Make a wish before it falls. What’s behind me?": [
-        231936,
-        274176
+        235968,
+        278208
       ],
       "Evidence. It has a pupil but it never goes to school. What’s behind me?": [
-        274176,
-        313728
+        278208,
+        317760
       ],
       "Evidence. It has teeth and turns inside a lock. What’s behind me?": [
-        313728,
-        351168
+        317760,
+        355200
       ],
       "Evidence. It dances when you light a match. What’s behind me?": [
-        351168,
-        383616
+        355200,
+        387648
       ],
       "Evidence. Two lobes, one point. It beats under your ribs. What’s behind me?": [
-        383616,
-        424512
+        387648,
+        428544
       ],
       "Evidence. A little palace of points, fit for a queen’s head. What’s behind me?": [
-        424512,
-        464256
+        428544,
+        468288
       ],
-      "Evidence. A curling line. Follow it in and you get dizzy. What’s behind me?": [
-        464256,
-        505536
+      "Evidence. A curling line. Follow it to the center. What’s behind me?": [
+        468288,
+        506688
       ]
     },
-    "revision": "9efcd6ff0d59"
+    "revision": "3729bafb0448"
   },
   "Pixel": {
     "file": "pixel.mp3",
     "lines": {
-      "Pixel online. You sound almost three dimensional.": [
+      "What a clear line. You sound almost three dimensional.": [
         0,
-        23232
+        23040
       ],
       "I collect the little squares that fall off bad connections.": [
-        23232,
-        49344
+        23040,
+        49152
       ],
       "Freeze for a moment. I want to remember you at this resolution.": [
-        49344,
-        78528
+        49152,
+        78336
       ],
       "I can’t see behind you. Move your seat a little farther from mine.": [
-        78528,
-        107520
+        78336,
+        107328
       ],
       "That’s the one. Now, what’s behind you?": [
-        107520,
-        124224
+        107328,
+        124032
       ],
       "Try another one. Look just above my head.": [
-        124224,
-        144000
+        124032,
+        143808
       ],
       "We make a good pair. Let’s try another spot.": [
-        144000,
-        163776
+        143808,
+        163584
       ],
       "Zoom in. A silver crescent. Something took a bite out of the night. What’s behind me?": [
-        163776,
-        202752
+        163584,
+        202560
       ],
       "Zoom in. Five sharp points. Make a wish before it falls. What’s behind me?": [
-        202752,
-        237504
+        202560,
+        237312
       ],
       "Zoom in. It has a pupil but it never goes to school. What’s behind me?": [
-        237504,
-        272448
+        237312,
+        272256
       ],
       "Zoom in. It has teeth and turns inside a lock. What’s behind me?": [
-        272448,
-        303936
+        272256,
+        303744
       ],
       "Zoom in. It dances when you light a match. What’s behind me?": [
-        303936,
-        331584
+        303744,
+        331392
       ],
       "Zoom in. Two lobes, one point. It beats under your ribs. What’s behind me?": [
-        331584,
-        366144
+        331392,
+        365952
       ],
       "Zoom in. A little palace of points, fit for a queen’s head. What’s behind me?": [
-        366144,
-        400896
+        365952,
+        400704
       ],
-      "Zoom in. A curling line. Follow it in and you get dizzy. What’s behind me?": [
-        400896,
-        435840
+      "Zoom in. A curling line. Follow it to the center. What’s behind me?": [
+        400704,
+        432384
       ]
     },
-    "revision": "702f5c9493bc"
+    "revision": "d61bb8193222"
   },
   "Lulu": {
     "file": "lulu.mp3",
     "lines": {
-      "Lulu here. We have the whole balcony to ourselves.": [
+      "Come closer. We have the whole balcony to ourselves.": [
         0,
-        24768
+        25344
       ],
       "I used to sing the high notes for a flock of chandeliers.": [
-        24768,
-        49536
+        25344,
+        50112
       ],
       "Give me the smallest possible opera. One breath.": [
-        49536,
-        74496
+        50112,
+        75072
       ],
       "I can’t see behind you. Move your seat a little farther from mine.": [
-        74496,
-        104640
+        75072,
+        105216
       ],
       "That’s the one. Now, what’s behind you?": [
-        104640,
-        122112
+        105216,
+        122688
       ],
       "Try another one. Look just above my head.": [
-        122112,
-        143040
+        122688,
+        143616
       ],
       "We make a good pair. Let’s try another spot.": [
-        143040,
-        164928
+        143616,
+        165504
       ],
       "Picture this. A silver crescent. Something took a bite out of the night. What’s behind me?": [
-        164928,
-        205632
+        165504,
+        206208
       ],
       "Picture this. Five sharp points. Make a wish before it falls. What’s behind me?": [
-        205632,
-        243264
+        206208,
+        243840
       ],
       "Picture this. It has a pupil but it never goes to school. What’s behind me?": [
-        243264,
-        277440
+        243840,
+        278016
       ],
       "Picture this. It has teeth and turns inside a lock. What’s behind me?": [
-        277440,
-        309696
+        278016,
+        310272
       ],
       "Picture this. It dances when you light a match. What’s behind me?": [
-        309696,
-        338688
+        310272,
+        339264
       ],
       "Picture this. Two lobes, one point. It beats under your ribs. What’s behind me?": [
-        338688,
-        374400
+        339264,
+        374976
       ],
       "Picture this. A little palace of points, fit for a queen’s head. What’s behind me?": [
-        374400,
-        409536
+        374976,
+        410112
       ],
-      "Picture this. A curling line. Follow it in and you get dizzy. What’s behind me?": [
-        409536,
-        443712
+      "Picture this. A curling line. Follow it to the center. What’s behind me?": [
+        410112,
+        442368
       ]
     },
-    "revision": "b96144cf2623"
+    "revision": "e360fec8edf4"
   },
   "Dizzy": {
     "file": "dizzy.mp3",
     "lines": {
-      "Dizzy here. Is the room still spinning on your end?": [
+      "Is the room still spinning on your end?": [
         0,
-        25536
+        17664
       ],
       "I went out for a walk and came back as a revolving door.": [
-        25536,
-        56448
+        17664,
+        48576
       ],
       "Can you turn your head without taking the room with you?": [
-        56448,
-        80640
+        48576,
+        72768
       ],
       "I can’t see behind you. Move your seat a little farther from mine.": [
-        80640,
-        113472
+        72768,
+        105600
       ],
       "That’s the one. Now, what’s behind you?": [
-        113472,
-        132864
+        105600,
+        124992
       ],
       "Try another one. Look just above my head.": [
-        132864,
-        156288
+        124992,
+        148416
       ],
       "We make a good pair. Let’s try another spot.": [
-        156288,
-        180480
+        148416,
+        172608
       ],
       "Hold tight. A silver crescent. Something took a bite out of the night. What’s behind me?": [
-        180480,
-        224832
+        172608,
+        216960
       ],
       "Hold tight. Five sharp points. Make a wish before it falls. What’s behind me?": [
-        224832,
-        269184
+        216960,
+        261312
       ],
       "Hold tight. It has a pupil but it never goes to school. What’s behind me?": [
-        269184,
-        309504
+        261312,
+        301632
       ],
       "Hold tight. It has teeth and turns inside a lock. What’s behind me?": [
-        309504,
-        348672
+        301632,
+        340800
       ],
       "Hold tight. It dances when you light a match. What’s behind me?": [
-        348672,
-        383232
+        340800,
+        375360
       ],
       "Hold tight. Two lobes, one point. It beats under your ribs. What’s behind me?": [
-        383232,
-        425280
+        375360,
+        417408
       ],
       "Hold tight. A little palace of points, fit for a queen’s head. What’s behind me?": [
-        425280,
-        468288
+        417408,
+        460416
       ],
-      "Hold tight. A curling line. Follow it in and you get dizzy. What’s behind me?": [
-        468288,
-        511104
+      "Hold tight. A curling line. Follow it to the center. What’s behind me?": [
+        460416,
+        497280
       ]
     },
-    "revision": "529287a6a423"
+    "revision": "e305cf45f4a9"
   },
   "Moss": {
     "file": "moss.mp3",
     "lines": {
-      "Moss here. Lean in. The carpet is listening.": [
+      "Lean in. The carpet is listening.": [
         0,
-        23616
+        17664
       ],
       "Under this table there is a very small forest.": [
-        23616,
-        46080
+        17664,
+        40128
       ],
       "Hold still for three seconds. See what grows.": [
-        46080,
-        70272
+        40128,
+        64320
       ],
       "I can’t see behind you. Move your seat a little farther from mine.": [
-        70272,
-        100608
+        64320,
+        94656
       ],
       "That’s the one. Now, what’s behind you?": [
-        100608,
-        119232
+        94656,
+        113280
       ],
       "Try another one. Look just above my head.": [
-        119232,
-        141888
+        113280,
+        135936
       ],
       "We make a good pair. Let’s try another spot.": [
-        141888,
-        164544
+        135936,
+        158592
       ],
       "Listen closely. A silver crescent. Something took a bite out of the night. What’s behind me?": [
-        164544,
-        208512
+        158592,
+        202560
       ],
       "Listen closely. Five sharp points. Make a wish before it falls. What’s behind me?": [
-        208512,
-        250560
+        202560,
+        244608
       ],
       "Listen closely. It has a pupil but it never goes to school. What’s behind me?": [
-        250560,
-        288384
+        244608,
+        282432
       ],
       "Listen closely. It has teeth and turns inside a lock. What’s behind me?": [
-        288384,
-        324288
+        282432,
+        318336
       ],
       "Listen closely. It dances when you light a match. What’s behind me?": [
-        324288,
-        357696
+        318336,
+        351744
       ],
       "Listen closely. Two lobes, one point. It beats under your ribs. What’s behind me?": [
-        357696,
-        396864
+        351744,
+        390912
       ],
       "Listen closely. A little palace of points, fit for a queen’s head. What’s behind me?": [
-        396864,
-        436416
+        390912,
+        430464
       ],
-      "Listen closely. A curling line. Follow it in and you get dizzy. What’s behind me?": [
-        436416,
-        476736
+      "Listen closely. A curling line. Follow it to the center. What’s behind me?": [
+        430464,
+        465600
       ]
     },
-    "revision": "a84901b95fd9"
+    "revision": "35502addff64"
   },
   "Moth": {
     "file": "moth.mp3",
     "lines": {
-      "Moth speaking. You found my favourite light.": [
+      "There you are. You found my favourite light.": [
         0,
-        21888
+        20544
       ],
       "Up close, every window is an invitation.": [
-        21888,
-        43008
+        20544,
+        41664
       ],
       "Wave to me as if we met in a dream.": [
-        43008,
-        61824
+        41664,
+        60480
       ],
       "I can’t see behind you. Move your seat a little farther from mine.": [
-        61824,
-        91008
+        60480,
+        89664
       ],
       "That’s the one. Now, what’s behind you?": [
-        91008,
-        109824
+        89664,
+        108480
       ],
       "Try another one. Look just above my head.": [
-        109824,
-        132480
+        108480,
+        131136
       ],
       "We make a good pair. Let’s try another spot.": [
-        132480,
-        154176
+        131136,
+        152832
       ],
       "In the light. A silver crescent. Something took a bite out of the night. What’s behind me?": [
-        154176,
-        195456
+        152832,
+        194112
       ],
       "In the light. Five sharp points. Make a wish before it falls. What’s behind me?": [
-        195456,
-        234048
+        194112,
+        232704
       ],
       "In the light. It has a pupil but it never goes to school. What’s behind me?": [
-        234048,
-        268992
+        232704,
+        267648
       ],
       "In the light. It has teeth and turns inside a lock. What’s behind me?": [
-        268992,
-        302016
+        267648,
+        300672
       ],
       "In the light. It dances when you light a match. What’s behind me?": [
-        302016,
-        331584
+        300672,
+        330240
       ],
       "In the light. Two lobes, one point. It beats under your ribs. What’s behind me?": [
-        331584,
-        367488
+        330240,
+        366144
       ],
       "In the light. A little palace of points, fit for a queen’s head. What’s behind me?": [
-        367488,
-        403776
+        366144,
+        402432
       ],
-      "In the light. A curling line. Follow it in and you get dizzy. What’s behind me?": [
-        403776,
-        441408
+      "In the light. A curling line. Follow it to the center. What’s behind me?": [
+        402432,
+        436608
       ]
     },
-    "revision": "45cdf157b0f8"
+    "revision": "bea9ef8739eb"
   },
   "Coil": {
     "file": "coil.mp3",
     "lines": {
-      "Coil here. I was just thinking of you. Tomorrow.": [
+      "I was just thinking of you. Tomorrow.": [
         0,
-        21504
+        16896
       ],
       "The last person on this line was my own echo.": [
-        21504,
-        43968
+        16896,
+        39360
       ],
       "Draw a circle in the air. Can you find the beginning?": [
-        43968,
-        68544
+        39360,
+        63936
       ],
       "I can’t see behind you. Move your seat a little farther from mine.": [
-        68544,
-        99072
+        63936,
+        94464
       ],
       "That’s the one. Now, what’s behind you?": [
-        99072,
-        115776
+        94464,
+        111168
       ],
       "Try another one. Look just above my head.": [
-        115776,
-        137280
+        111168,
+        132672
       ],
       "We make a good pair. Let’s try another spot.": [
-        137280,
-        158016
+        132672,
+        153408
       ],
       "Here it comes. A silver crescent. Something took a bite out of the night. What’s behind me?": [
-        158016,
-        199296
+        153408,
+        194688
       ],
       "Here it comes. Five sharp points. Make a wish before it falls. What’s behind me?": [
-        199296,
-        238464
+        194688,
+        233856
       ],
       "Here it comes. It has a pupil but it never goes to school. What’s behind me?": [
-        238464,
-        275328
+        233856,
+        270720
       ],
       "Here it comes. It has teeth and turns inside a lock. What’s behind me?": [
-        275328,
-        310272
+        270720,
+        305664
       ],
       "Here it comes. It dances when you light a match. What’s behind me?": [
-        310272,
-        339456
+        305664,
+        334848
       ],
       "Here it comes. Two lobes, one point. It beats under your ribs. What’s behind me?": [
-        339456,
-        377856
+        334848,
+        373248
       ],
       "Here it comes. A little palace of points, fit for a queen’s head. What’s behind me?": [
-        377856,
-        416256
+        373248,
+        411648
       ],
-      "Here it comes. A curling line. Follow it in and you get dizzy. What’s behind me?": [
-        416256,
-        453696
+      "Here it comes. A curling line. Follow it to the center. What’s behind me?": [
+        411648,
+        445824
       ]
     },
-    "revision": "217767c306cf"
+    "revision": "f0d59098b62c"
   }
 }

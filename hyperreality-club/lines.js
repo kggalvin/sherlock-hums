@@ -21,7 +21,7 @@ export class Lines {
     this.partner = this.line = null
     this.local = window.MediaStream ? new MediaStream() : null
     this.tracks = {audio: null, video: null}
-    this.waiting = new Set()
+    this.waiting = new Map()
     this.closed = false
     this.error = ''
     queueMicrotask(() => { if (!this.closed) this._localStatus() })
@@ -34,6 +34,14 @@ export class Lines {
 
   toggleMic() { return this._toggle('audio') }
   toggleCam() { return this._toggle('video') }
+
+  // Browser prompts cannot be dismissed programmatically. Invalidate the
+  // request now and stop any track it returns, even after a new tube opens.
+  stopMic() {
+    if (!this.waiting.delete('audio') && !this.tracks.audio) return
+    this._release('audio')
+    this._changed()
+  }
 
   _release(kind) {
     const track = this.tracks[kind]
@@ -61,7 +69,8 @@ export class Lines {
       this._localStatus()
       return
     }
-    this.waiting.add(kind)
+    const request = {}
+    this.waiting.set(kind, request)
     this._localStatus()
     try {
       if (kind === 'video' && !window.HTMLCanvasElement?.prototype.captureStream) {
@@ -71,7 +80,7 @@ export class Lines {
       const constraints = kind === 'audio' ? {echoCancellation: true, noiseSuppression: true} :
         {facingMode: 'user', width: {ideal: 352}, height: {ideal: 288}, frameRate: {ideal: 12, max: 17}}
       const capture = await navigator.mediaDevices.getUserMedia({[kind]: constraints})
-      if (this.closed) {
+      if (this.closed || this.waiting.get(kind) !== request) {
         capture.getTracks().forEach(t => t.stop())
         return
       }
@@ -80,7 +89,7 @@ export class Lines {
       if (kind === 'video') {
         // No raw camera frame is ever sent, even while the effect loads.
         this.camera = raw
-        const {portraitFeed} = await import('./portrait-feed.js?v=c936af3646cc')
+        const {portraitFeed} = await import('./portrait-feed.js?v=a5eaf21e5740')
         if (this.closed || raw.readyState !== 'live') { this._release(kind); return }
         this.feed = portraitFeed(raw)
         track = this.feed.track
@@ -96,12 +105,15 @@ export class Lines {
       track.addEventListener('ended', ended, {once:true})
       if (raw !== track) raw.addEventListener('ended', ended, {once:true})
     } catch (err) {
+      if (this.closed || this.waiting.get(kind) !== request) return
       this._release(kind)
       this.error = label + (err.name === 'NotAllowedError' ? ' blocked. Allow it in your browser to join with media.' :
         err.name === 'NotFoundError' ? ' not found.' : ' unavailable. Check your device and try again.')
     } finally {
-      this.waiting.delete(kind)
-      if (!this.closed) this._changed()
+      if (this.waiting.get(kind) === request) {
+        this.waiting.delete(kind)
+        if (!this.closed) this._changed()
+      }
     }
   }
 
@@ -198,7 +210,7 @@ export class Lines {
     this._send(p, 'media', {rev: ++p.sentRevision, cam: !!this.tracks.video})
   }
 
-  // The authority chooses a fresh nonce for each answered human call. Both
+  // The authority chooses a fresh nonce for each human connection. Both
   // endpoints must confirm that same nonce on their own direct data channel.
   pair(id, line) {
     if (id === this.partner && line === this.line) return
@@ -382,8 +394,10 @@ export class Lines {
   close() {
     this.closed = true
     this.partner = this.line = null
+    this.waiting.clear()
     for (const p of this.peers.values()) this._drop(p)
     for (const kind of kinds) this._release(kind)
     this.onStream(this.selfId, null)
+    this._localStatus()
   }
 }

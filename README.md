@@ -10,13 +10,20 @@ For an AI guest, use **Invite → Invite an AI**, choose one of the six heads an
 
 ## Hyperreality Club
 
-[Enter Hyperreality Club](https://kggalvin.github.io/sherlock-hums/hyperreality-club/) to sit down with three voiced agents. Tap your name to edit it. **Add agent** fills one empty chair at a time, up to eight guests including you. Use **×** beside an agent to free a seat. **Invite** opens this table to friends with the link.
+[Enter Hyperreality Club](https://kggalvin.github.io/sherlock-hums/hyperreality-club/) on two devices to sit together automatically. The room is public. The first browser hosts it with three voiced agents. **Public test** counts the people connected, including you. If the host leaves, the other browsers try to form a new room with their cameras and microphones off. Seats may change. A free agent can give up its place to admit another person when the room is full.
 
-- In **Circle**, drag your own portrait around the table. **Re-space** restores even spacing. Switch to **Across** and drag the panorama or use the arrows to change your view.
-- Tap a face or its numbered socket to call. The center phone answers or hangs up. Only one line connects at a time. Speak or type with a human, or ask an agent for a story, a dare or a clue. Agents answer from a scripted, recorded repertoire. With the mic and sound on, hum a steady note for a story or a puzzle clue. Hum detection runs locally without recording or transcribing speech.
-- **Blind Spot** starts a hunt for eight symbols. Tell your partner what you see behind their chair. Their clue helps you identify the symbol behind yours. If the two of you are too close, move farther apart and trade clues again.
+Tap **Hear 02** to connect and hear the first greeting. Your mic can stay off. **Replay voice** repeats the last reply. Chat accepts prompts such as “story” or “dare”. Each agent has a scripted set of lines rendered with Kokoro text-to-speech. If a recording fails, the browser can use an installed local English voice. With mic and sound on, hum a steady note for a story or clue. Hum detection runs locally without recording or transcribing your speech.
 
-Camera and microphone start off. Everyone in the club can see an enabled camera. The browser uses [MediaPipe Selfie Segmentation](https://github.com/google-ai-edge/mediapipe) or a fixed cutout, and some background may show through. The microphone sends audio only to your current human partner. Share the invitation privately and keep the host tab open. The club’s software and font licenses are included in `hyperreality-club/vision/`, `hyperreality-club/peer-licenses.txt` and `hyperreality-club/fonts/`.
+- Tap any free number or face to open a two-person audio tube. Tap it again to disconnect. Either person can do this. Everyone sees which seats are connected. Only the endpoints see the moving trace of their audio. On-device fallback voices don't expose an audio signal to the visualizer.
+- In **Circle**, drag **YOU**. The colored fields mix like paint, with green where yellow and blue overlap. Near and Far widths are percentages of the circle’s diameter at your position and opposite you. **Across** shows the part of the opposite wall within that field of view. Drag the panorama or use the arrows to move.
+- **Panel** hides or shows the controls and chat. **Add agent** fills one empty chair at a time up to eight occupants including you. **×** beside an agent frees the seat. **Re-space** restores even spacing. Hosts can match agents’ view widths to their own.
+- **Help → Play Blind Spot** starts an optional hunt for eight symbols. Tell your partner what you see behind their chair. Their clue helps you identify the symbol behind yours. If a wall is hidden, move opposite one another or widen both views.
+
+**Invite** copies a link to the current room. For a separate table, choose **Public test → Start invite-only room**. Share that new link privately and keep the host tab open. Choose [Open solo](https://kggalvin.github.io/sherlock-hums/hyperreality-club/?solo) to play with the agents on your device.
+
+Camera and mic start off. A live mic can follow your deliberate tap on an available person. An incoming connection or a disconnect switches your mic off. Audio is only sent to the current human partner. Everyone in the room can see an enabled camera. The browser uses [MediaPipe Selfie Segmentation](https://github.com/google-ai-edge/mediapipe) or a fixed cutout, and some background may show through.
+
+The eight still wireframe portraits use [MakeHuman’s CC0 mesh data](https://github.com/makehumancommunity/makehuman/blob/master/LICENSE.md), with geometry credits in `hyperreality-club/people.js`. Bundled software and font notices are in `hyperreality-club/vision/`, `hyperreality-club/peer-licenses.txt` and `hyperreality-club/fonts/`.
 
 ## Borrowed Voices
 

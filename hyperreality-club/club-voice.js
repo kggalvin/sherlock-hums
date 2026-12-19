@@ -1,4 +1,4 @@
-import { cast } from './club-bank.js?v=c936af3646cc'
+import { cast } from './club-bank.js?v=a5eaf21e5740'
 
 // Only the actor on the other end of this line is loaded. The recording is
 // rendered locally to the speakers, never to a WebRTC mic track.
@@ -7,15 +7,43 @@ async function load(bank) {
   if (!recordings.has(bank.file)) {
     const url = new URL('./voices/' + bank.file, import.meta.url)
     url.searchParams.set('v', bank.revision)
-    recordings.set(bank.file, fetch(url).then(response => {
+    const request = new AbortController()
+    const timer = setTimeout(() => request.abort(), 6500)
+    recordings.set(bank.file, fetch(url, {signal: request.signal}).then(response => {
       if (!response.ok) throw Error('Recording unavailable')
       return response.arrayBuffer()
     }).catch(error => {
       recordings.delete(bank.file)
       throw error
-    }))
+    }).finally(() => clearTimeout(timer)))
   }
   return recordings.get(bank.file)
+}
+
+// Browser autoplay policies can leave resume() pending indefinitely.
+async function within(promise, ms) {
+  let timer
+  const limit = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(Error('Audio timed out')), ms)
+  })
+  try { return await Promise.race([promise, limit]) }
+  finally { clearTimeout(timer) }
+}
+
+async function installedEnglish(synth) {
+  const find = () => synth.getVoices().find(v => v.localService && /^en([-_]|$)/i.test(v.lang))
+  const ready = find()
+  if (ready || !synth.addEventListener) return ready
+  // Chromium sometimes populates this list only after the first query.
+  return new Promise(resolve => {
+    const finish = () => {
+      clearTimeout(timer)
+      synth.removeEventListener('voiceschanged', finish)
+      resolve(find())
+    }
+    const timer = setTimeout(finish, 950)
+    synth.addEventListener('voiceschanged', finish)
+  })
 }
 
 export class ClubVoice {
@@ -30,8 +58,12 @@ export class ClubVoice {
     try {
       const Audio = window.AudioContext || window.webkitAudioContext
       if (!Audio) return false
-      this.audio ??= new Audio()
-      if (this.audio.state !== 'running') this.audio.resume().catch(() => {})
+      if (!this.audio || this.audio.state === 'closed') this.audio = new Audio()
+      const ctx = this.audio
+      // Start this synchronously while the tap is still active. The recording
+      // can be cached and decoded before a suspended device actually wakes.
+      this.ready = ctx.state === 'running' ? true :
+        Promise.resolve(ctx.resume()).then(() => ctx.state === 'running', () => false)
       return true
     } catch {
       return false
@@ -39,50 +71,117 @@ export class ClubVoice {
   }
 
   async speak(id, name, text) {
-    if (!Object.hasOwn(cast, name)) return false
-    const bank = cast[name]
-    if (!Object.hasOwn(bank.lines, text)) return false
+    const bank = Object.hasOwn(cast, name) && cast[name]
+    if (!bank || !Object.hasOwn(bank.lines, text)) return false
     this.stop()
     const generation = this.generation
-    if (!this.unlock()) return false
-    const audio = this.audio
+    let entry
     try {
+      if (!this.unlock()) throw Error('Web Audio unavailable')
+      const audio = this.audio
       const [first, last] = bank.lines[text]
-      const data = await load(bank)
+      const [data, awake] = await Promise.all([load(bank), within(this.ready, 2200)])
       if (this.generation !== generation) return false
-      const clip = await audio.decodeAudioData(data.slice(first, last))
-      // Hang-up, mute, and changing lines also cancel in-flight decodes.
-      if (this.generation !== generation || audio.state !== 'running') return false
+      if (!awake && audio.state !== 'running') throw Error('Playback blocked')
+      const clip = await within(audio.decodeAudioData(data.slice(first, last)), 3200)
+      if (this.generation !== generation) return false
+      if (audio.state !== 'running') throw Error('Playback interrupted')
       const source = audio.createBufferSource()
+      const meter = audio.createAnalyser()
+      meter.fftSize = 1024
       source.buffer = clip
-      source.connect(audio.destination)
-      source.onended = () => {
-        if (this.playing?.source !== source) return
-        source.disconnect()
-        this.playing = null
-        this.quietUntil = performance.now() + 300
-        this.onSpeaking(id, false)
+      source.connect(meter)
+      meter.connect(audio.destination)
+      entry = { id, meter, samples: new Float32Array(meter.fftSize), started: true,
+        release(cancel) {
+          source.onended = null
+          if (cancel) source.stop()
+          source.disconnect()
+          meter.disconnect()
+        }
       }
+      source.onended = () => this.finish(entry)
       source.start()
-      this.playing = { source, id }
-      this.onSpeaking(id, true)
-      return true
     } catch {
-      // The same line is already visible as a caption.
+      entry?.release(false)
+      if (this.generation !== generation) return false
+      return this.systemVoice(id, text, generation)
+    }
+    this.playing = entry
+    this.onSpeaking(id, true)
+    return true
+  }
+
+  // Only fixed, allowlisted lines reach an installed, on-device voice.
+  // No fallback is queued once a recording has actually started.
+  async systemVoice(id, text, generation) {
+    try {
+      const synth = window.speechSynthesis
+      if (!synth || !window.SpeechSynthesisUtterance) return false
+      const voice = await installedEnglish(synth)
+      if (!voice || generation !== this.generation) return false
+      const line = new SpeechSynthesisUtterance(text)
+      line.voice = voice
+      line.lang = voice.lang
+      return new Promise(resolve => {
+        let timer
+        const entry = { id, started: false, release(cancel) {
+          clearTimeout(timer)
+          line.onstart = line.onend = line.onerror = null
+          resolve(false)
+          if (cancel) synth.cancel()
+        }}
+        const expire = () => this.finish(entry, true)
+        line.onstart = () => {
+          if (this.playing !== entry || entry.started) return
+          clearTimeout(timer)
+          timer = setTimeout(expire, 20000)
+          entry.started = true
+          resolve(true)
+          this.onSpeaking(id, true)
+        }
+        line.onend = line.onerror = () => this.finish(entry)
+        this.playing = entry
+        timer = setTimeout(expire, 3000)
+        try { synth.speak(line) }
+        catch { this.finish(entry) }
+      })
+    } catch {
       return false
     }
   }
 
+  // One physical signal path. Read the most recent ~21 ms of speech, with
+  // no microphone input. Browser speech synthesis exposes no PCM samples.
+  sample(buffer) {
+    const entry = this.playing
+    if (!entry?.meter || this.audio?.state !== 'running') {
+      buffer?.fill(0)
+      return 0
+    }
+    const { meter, samples } = entry
+    meter.getFloatTimeDomainData(samples)
+    if (buffer) {
+      const n = Math.min(samples.length, buffer.length)
+      buffer.set(samples.subarray(samples.length - n))
+      if (buffer.length > n) buffer.fill(0, n)
+    }
+    let energy = 0
+    for (let i = 0; i < samples.length; i++) energy += samples[i] * samples[i]
+    return Math.min(1, Math.sqrt(energy / samples.length))
+  }
+
+  finish(entry, cancel = false) {
+    if (this.playing !== entry) return
+    this.playing = null
+    entry.release(cancel)
+    this.quietUntil = performance.now() + 300
+    if (entry.started) this.onSpeaking(entry.id, false)
+  }
+
   stop() {
     this.generation++
-    if (!this.playing) return
-    const { source, id } = this.playing
-    this.playing = null
-    source.onended = null
-    source.stop()
-    source.disconnect()
-    this.quietUntil = performance.now() + 300
-    this.onSpeaking(id, false)
+    if (this.playing) this.finish(this.playing, true)
   }
 
   // A hum is a local button you can sing. Look for one steady pitched note

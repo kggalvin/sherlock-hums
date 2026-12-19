@@ -1,12 +1,12 @@
-import {call,disconnect} from './transport.js?v=c936af3646cc'
-import {Voices,greetings} from './voices.js?v=c936af3646cc'
-import {Mesh} from './mesh.js?v=c936af3646cc'
-import {portrait,bureau} from './art.js?v=c936af3646cc'
-import {Choir} from './choir.js?v=c936af3646cc'
-import {Ritual} from './ritual.js?v=c936af3646cc'
-import {ShoulderCast,partnerPortrait} from './shoulder-art.js?v=c936af3646cc'
-import qr from './qr.js?v=c936af3646cc'
-import {$,esc,icon,btn,line,rules,guest,formatName,shoulderName,jamName,programme,publicShoulder,renderBoard,renderFile} from './ui.js?v=c936af3646cc'
+import {call,disconnect} from './transport.js?v=a5eaf21e5740'
+import {Voices,greetings} from './voices.js?v=a5eaf21e5740'
+import {Mesh} from './mesh.js?v=a5eaf21e5740'
+import {portrait,bureau} from './art.js?v=a5eaf21e5740'
+import {Choir} from './choir.js?v=a5eaf21e5740'
+import {Ritual} from './ritual.js?v=a5eaf21e5740'
+import {ShoulderCast,partnerPortrait} from './shoulder-art.js?v=a5eaf21e5740'
+import qr from './qr.js?v=a5eaf21e5740'
+import {$,esc,icon,btn,line,rules,guest,formatName,shoulderName,jamName,programme,publicShoulder,renderBoard,renderFile} from './ui.js?v=a5eaf21e5740'
 const query=new URLSearchParams(location.hash.slice(1)),stage=query.get('tv')
 const roomKey='sherlock-pages-seat-v1:'+new URL('.',location.href).pathname, choir=new Choir(), screens=new Map(), peers=new Map()
 const screenKey=stage||crypto.getRandomValues(new Uint32Array(3)).join('')
@@ -203,7 +203,7 @@ function syncJam(){
  if(!active){closeJam();return}
  if(jam){jam.update(s);return}
  if(loadingJam)return
- const pending=loadingJam=import('./jam-player.js?v=c936af3646cc')
+ const pending=loadingJam=import('./jam-player.js?v=a5eaf21e5740')
  pending.then(({JamPlayer})=>{
    if(loadingJam!==pending)return
    jam=new JamPlayer({stage,refresh:refreshAudio,command,toast})
@@ -437,8 +437,8 @@ function update({state,messages}){
 
 function signin(op,code=''){
  const join=op==='join'
- modal(op,join?'Join the call':'Host a game','<form id="signin">'+
-  (join?'<label>Room code<input id="room" required autocomplete="off" value="'+esc(code)+'" placeholder="ABCD 2345" maxlength="11" autocapitalize="characters"></label>':'')+
+ modal(op,join?'Join Sherlock Hums':'Host Sherlock Hums','<form id="signin">'+
+  (join?'<p class="micro">Have a Hyperreality Club code? <a href="./hyperreality-club/?enter">Join the Club ↗</a></p><label>Sherlock Hums code<input id="room" required autocomplete="off" value="'+esc(code)+'" placeholder="ABCD 2345" maxlength="11" autocapitalize="characters"></label>':'')+
   '<label>Screen name<input id="name" required autocomplete="off" placeholder="Your detective name" maxlength="24"></label>'+
   '<ol><li>Make things up. Pass any prompt, for any reason.</li><li>Play to the camera or use text. Ask before recording anyone.</li><li>The agents can spotlight you. Only you can turn on your mic and camera.</li></ol>'+
   (join?'<p class="micro">The host’s browser runs the room. Join people you trust and leave personal details out.</p>':'<p class="micro">This tab runs the room. Keep it open and awake. Reloading or closing it ends the show for everyone.</p>')+
