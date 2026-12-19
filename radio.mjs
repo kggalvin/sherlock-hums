@@ -1,4 +1,4 @@
-import * as cast from './standins.mjs?v=63378a5c2887'
+import * as cast from './standins.mjs?v=0b4720bde6ed'
 // Pirate Choir. The baton moves between callers, listeners and defectors.
 // Players draw contours with their hands or voice. No pitch recognition.
 const names=['Staircase','Waterfall','Cat’s cradle','Heartbeat']

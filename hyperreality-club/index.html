@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#ffffff">
 <title>Hyperreality Club</title>
 <link rel="icon" href="./club.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./club.css?v=63378a5c2887">
-<link rel="stylesheet" href="./stage.css?v=63378a5c2887">
+<link rel="stylesheet" href="./club.css?v=0b4720bde6ed">
+<link rel="stylesheet" href="./stage.css?v=0b4720bde6ed">
 </head>
 <body>
 <div id="waiting" hidden>
@@ -68,7 +68,7 @@
      <input id="far" type="range" min="20" max="220" value="75" step="1" aria-describedby="units">
     </div>
    </div>
-   <span id="units" class="sr">Widths are percentages of the circle’s diameter, measured at your seat and at the far side.</span>
+   <span id="units" class="sr">Widths are percentages of the circle’s diameter, measured behind your head and at the far side.</span>
    <label id="agentLink"><input type="checkbox" id="syncAgents"> Match agents to my view width</label>
   </div>
   <section id="seating">
@@ -93,6 +93,15 @@
     <div id="game" hidden></div>
    </div>
   </section>
+  <details id="settings">
+   <summary>Settings</summary>
+   <fieldset>
+    <legend>Audio connections</legend>
+    <label><input type="radio" name="links" checked>One at a time</label>
+    <label><input type="radio" name="links" disabled>Multiple · coming later</label>
+   </fieldset>
+   <label><input type="checkbox" id="mono">Black-and-white cameras</label>
+  </details>
   <div id="deskFoot"><a href="../">← Sherlock Hums</a><button data-do="help">Help</button></div>
  </aside>
 </main>
@@ -104,6 +113,6 @@
 </dialog>
 <div id="notice" role="status" hidden></div>
 <noscript>Please turn on JavaScript to enter Hyperreality Club.</noscript>
-<script type="module" src="./club.js?v=63378a5c2887"></script>
+<script type="module" src="./club.js?v=0b4720bde6ed"></script>
 </body>
 </html>

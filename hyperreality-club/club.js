@@ -1,7 +1,7 @@
-import {Room} from './room.js?v=63378a5c2887'
-import {Stage,symbol,symbols,symbolAt,canSeePanel} from './stage.js?v=63378a5c2887'
-import {ClubVoice} from './club-voice.js?v=63378a5c2887'
-import {linesFor,reply} from './agents.js?v=63378a5c2887'
+import {Room} from './room.js?v=0b4720bde6ed'
+import {Stage,symbol,symbols,symbolAt,canSeePanel} from './stage.js?v=0b4720bde6ed'
+import {ClubVoice} from './club-voice.js?v=0b4720bde6ed'
+import {linesFor,reply} from './agents.js?v=0b4720bde6ed'
 
 const $=id=>document.getElementById(id)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
@@ -188,11 +188,11 @@ function setReceiver(){
  })
  if(!audible||(!q?.agent&&(!source||!el.paused)))$('listen').hidden=true
 }
+$('mono').onchange=()=>$('stage').classList.toggle('monochrome',$('mono').checked)
 function toggleTube(id){
  const q=get(id)
  if(!q||id===s.me)return
  if(s.pair===id)return room.disconnect()
- if(s.pair)return notice('Tap '+label(partner())+' to disconnect first.')
  if(!q.avail)return notice(label(q)+' is already connected.')
  if(audible)voice.unlock()
  room.connect(id)
@@ -442,9 +442,9 @@ function signin(code=''){
 }
 function help(){
  modal('help','Hyperreality Club',
-  '<h3>Audio tubes</h3><p>Tap a free number or face to connect. Tap it again to disconnect. Each tube carries one pair’s audio and chat. Either person can detach at any time.</p>'+
+  '<h3>Audio connections</h3><p>Tap a free number or face to connect or switch partners. Tap your partner again to disconnect. An active mic stays on when you switch and turns off when you disconnect. Only you and your partner see the line pulse with sound.</p>'+
   '<h3>Voices</h3><p>Tap Hear to connect to an agent. Type “story” or “dare” for a spoken reply. With your mic on, hum a steady note for a story or clue. The agents use scripted speech. Hum detection stays on your device and doesn’t transcribe speech.</p>'+
-  '<h3>Point of view</h3><p>Drag YOU in Circle or drag the view in Across. The arrow keys work too. Near and Far set the width at your seat and opposite you, as percentages of the circle’s diameter. Hosts can drag agents in Circle. To see two overlap, drag one onto another and look Across. Re-space restores even spacing.</p>'+
+  '<h3>Point of view</h3><p>Drag YOU in Circle or drag the view in Across. The arrow keys work too. Near and Far set the width behind your head and opposite you, as percentages of the circle’s diameter. Hosts can drag agents in Circle. To see two overlap, drag one onto another and look Across. Re-space restores even spacing.</p>'+
   '<h3>Camera and mic</h3><p>Everyone sees your camera cutout. Parts of your background may show. Only your current human partner can hear your mic. A new incoming connection starts with your mic off.</p>'+
   '<h3>Blind Spot</h3><p>Trade clues about the symbols behind you. Move opposite your partner or widen both views. Match agent widths to yours to see each other more easily.</p>'+
   btn('Play Blind Spot','challenge','btn gold'))

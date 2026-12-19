@@ -1,7 +1,7 @@
 // Only the host tab maintains the roster. PeerJS introduces control channels.
 // Camera tracks, connected tubes, text and game moves go directly between seats.
-import {Lines} from './lines.js?v=63378a5c2887'
-import {agentNames} from './agents.js?v=63378a5c2887'
+import {Lines} from './lines.js?v=0b4720bde6ed'
+import {agentNames} from './agents.js?v=0b4720bde6ed'
 
 const iceServers=[{urls:'stun:stun.l.google.com:19302'}]
 const label='hyperreality-club-v2'
@@ -110,8 +110,11 @@ export class Roster {
     switch(a.op){
       case 'connect':
         require(other&&other!==me,emptySeat)
-        require(free(me),'Disconnect your tube first.')
+        // A switch is valid for the exact tube the user saw. Check the new
+        // seat before releasing the old one and publish only the final pair.
+        require((a.previous??null)===me.line,'Your connection changed. Try again.')
         require(free(other),'That seat is busy.')
+        if(me.pair)this.release(me)
         me.pair=other.id;other.pair=id
         me.line=other.line=roll(20)
         // Only the initiator gets the acknowledgement of their local click.
@@ -119,7 +122,7 @@ export class Roster {
         me.ticket=typeof a.ticket==='string'&&a.ticket.length===20?a.ticket:null
         break
       case 'disconnect':
-        require(me.pair&&me.pair===a.id&&me.line===a.line,'That tube already disconnected.')
+        require(me.pair&&me.pair===a.id&&me.line===a.line,'That connection already ended.')
         this.release(me)
         break
       case 'move':
@@ -249,7 +252,7 @@ export class Room {
     const ms=this.demoMode?Math.min(this.deadline-Date.now(),host?5000:7500):16000
     this.timeout=setTimeout(()=>this._networkError('The host or signalling service is unavailable. Please try again.'),ms)
     try{
-      const [{Peer},id]=await Promise.all([import('./peer.js?v=63378a5c2887'),peerAddress(this.code)])
+      const [{Peer},id]=await Promise.all([import('./peer.js?v=0b4720bde6ed'),peerAddress(this.code)])
       if(this.closed||!this.opening||attempt!==this.attempt)return
       const options={secure:true,debug:0,config:{iceServers}}
       const peer=this.peer=host?new Peer(id,options):new Peer(options)
@@ -345,7 +348,9 @@ export class Room {
         }
         else if(m.type==='signal')this._relay(link.id,m.to,m.data)
       }catch(e){
-        wire(conn,{type:'error',message:e.message,connect:m.action?.op==='connect'})
+        const connect=m.action?.op==='connect'
+        const ticket=connect&&typeof m.action.ticket==='string'?m.action.ticket.slice(0,20):undefined
+        wire(conn,{type:'error',message:e.message,connect,ticket})
         if(!link.id)setTimeout(lost,350)
       }
     })
@@ -382,7 +387,7 @@ export class Room {
       }else if(m.type==='closed')lost()
       else if(m.type==='signal'&&this.state?.seats.some(q=>q.id===m.from&&!q.agent))this.lines?.signal(m.from,m.data)
       else if(m.type==='error'){
-        if(m.connect)this.intent=null
+        if(m.connect)this._rejected(m.ticket)
         if(!this.state)this.close(m.message)
         else this.onStatus('error',m.message)
       }
@@ -439,25 +444,40 @@ export class Room {
         onStatus:(id,state)=>{
           if(['failed','disconnected'].includes(state)&&this.state?.pair===id&&!this.closed){
             this.disconnect()
-            this.onStatus('error','Your tube dropped. Try connecting again.')
+            this.onStatus('error','Your connection dropped. Try connecting again.')
           }
         }})
     }
-    const human=s.seats.find(q=>q.id===s.pair&&q.pair===s.me&&!q.agent)
+    let cancel=false
     if(prev&&(this.line!==line||prev.pair!==s.pair)){
       // A live mic may follow exactly one deliberate click by this seat.
       // A crossed request, a reconnect, or a late permission cannot carry it.
-      const keep=s.pair&&ticket&&this.intent?.ticket===ticket&&this.intent.id===s.pair&&
-        this.intent.mic&&this.intent.mic===this.lines.tracks.audio
+      const clicked=s.pair&&ticket&&this.intent?.ticket===ticket&&this.intent.id===s.pair
+      cancel=!!(clicked&&this.ending)
+      const keep=clicked&&!cancel&&this.intent.mic&&this.intent.mic===this.lines.tracks.audio
       this.intent=null
-      this.ending=false
+      this.ending=cancel
       if(!keep)this.lines.stopMic()
     }
     this.line=line
     this.lines.sync(s.seats.filter(q=>!q.agent).map(q=>q.id))
-    if(human&&line&&!this.ending)this.lines.pair(human.id,line)
-    else this.lines.pair(null,null)
+    this._route()
     this.onState(s)
+    if(cancel)this._do({op:'disconnect',id:s.pair,line})
+  }
+  _route(){
+    const s=this.state
+    const human=s.seats.find(q=>q.id===s.pair&&q.pair===s.me&&!q.agent)
+    if(human&&this.line&&!this.ending&&!this.intent)this.lines.pair(human.id,this.line)
+    else this.lines.pair(null,null)
+  }
+  _rejected(ticket){
+    if(!this.intent||(ticket&&ticket!==this.intent.ticket))return
+    this.intent=null
+    // If the target was taken during the round trip, our original tube
+    // survived. Resume it unless the user also pressed disconnect.
+    if(this.ending)this._do({op:'disconnect',id:this.state.pair,line:this.line})
+    else this._route()
   }
   _action(id,a){
     this.board.act(id,a)
@@ -519,11 +539,14 @@ export class Room {
   }
   connect(id){
     const s=this.state
-    if(!s?.avail||this.intent||id===s.me||!s.seats.some(q=>q.id===id&&q.avail))return false
+    if(!s||this.ending||this.intent||id===s.me||!s.seats.some(q=>q.id===id&&q.avail))return false
     const ticket=roll(20)
     this.intent={id,ticket,mic:this.lines.tracks.audio}
-    if(this._do({op:'connect',id,ticket}))return true
-    this.intent=null
+    // Stop the old sender immediately, retaining the local capture only.
+    // An intervening snapshot cannot restart it while the switch is pending.
+    if(s.pair)this.lines.pair(null,null)
+    if(this._do({op:'connect',id,ticket,previous:this.line}))return true
+    this._rejected(ticket)
     return false
   }
   disconnect(){
@@ -532,6 +555,7 @@ export class Room {
     this.ending=true
     this.lines.pair(null,null)
     this.lines.stopMic()
+    if(this.intent)return true // Disconnect whichever tube the host confirms.
     return this._do({op:'disconnect',id,line:this.line})
   }
   toggleMic(){if(!this.ending)return this.lines?.toggleMic()}

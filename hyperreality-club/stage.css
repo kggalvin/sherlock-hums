@@ -9,7 +9,8 @@
 #stage[data-stage=circle] .hcSeat:is(.hcOwn,.hcCanMove){cursor:grab;touch-action:none}
 .clubBust{position:absolute;inset:0;transform:rotate(var(--head-angle));pointer-events:auto}
 .hcMask,.hcMask svg,.hcCamera{position:absolute;display:block;inset:0;width:100%;height:100%}
-.hcCamera{display:none;object-fit:contain;object-position:center bottom;filter:grayscale(1)}
+.hcCamera{display:none;object-fit:contain;object-position:center bottom}
+#stage.monochrome .hcCamera{filter:grayscale(1)}
 .hcSeat:is([data-camera="active"],[data-camera="fallback"]) .hcMask{display:none}
 .hcSeat:is([data-camera="active"],[data-camera="fallback"]) .hcCamera{display:block}
 .hcOwn .hcCamera{transform:scaleX(-1)}

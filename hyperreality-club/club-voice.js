@@ -1,4 +1,4 @@
-import { cast } from './club-bank.js?v=63378a5c2887'
+import { cast } from './club-bank.js?v=0b4720bde6ed'
 
 // Only the actor on the other end of this line is loaded. The recording is
 // rendered locally to the speakers, never to a WebRTC mic track.

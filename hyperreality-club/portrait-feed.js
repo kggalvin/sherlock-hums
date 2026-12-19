@@ -1,4 +1,4 @@
-import { Cutouts } from './cutout.js?v=63378a5c2887'
+import { Cutouts } from './cutout.js?v=0b4720bde6ed'
 
 // WebRTC video codecs drop alpha. Send two synchronized squares on one track.
 // Left is the isolated portrait against black, right is the grayscale matte.

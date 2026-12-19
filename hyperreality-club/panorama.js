@@ -1,5 +1,5 @@
 // Angles are clockwise from twelve. Lengths in plan are in circle radii.
-// near and far are percentages of the diameter at the two tangent lines.
+// Near and Far are percentages of the diameter at the near plane and opposite seat.
 export const wrap = a => ((a % 360) + 360) % 360
 export const signed = a => wrap(a + 180) - 180
 const deg = Math.PI / 180
@@ -7,29 +7,37 @@ export const symbolAt = angle => Math.floor(wrap(angle + 22.5) / 45)
 export const seatNumber = n => String(n)
 export const unit = a => ({ x:Math.sin(a * deg), y:-Math.cos(a * deg) })
 
+// Leave the tips inside the viewport, including the two vertical seats.
+export const trackRadius=.335
+const extension=.15/trackRadius
+
 // The very same edge functions drive the overhead projection and the
 // intersection of the viewing rays with the opposite wall.
 export function frustum({angle, near=0, far=75}) {
   const eye = unit(angle)
   const a = near / 100, b = far / 100
-  const halfWidth = depth => a + (b - a) * depth / 2
+  // Move the near plane behind the head. A ray is tangent to the track
+  // at halfWidth(0)*b = 1. Stay just inside that limit for wide lenses.
+  const maxReach=b>1?2*(1-a*b)/(b*b-1):Infinity
+  const reach=Math.min(extension,.9975*maxReach)
+  const halfWidth = depth => a + (b - a) * (depth + reach) / (2 + reach)
   const depth = p => 1 - p.x * eye.x - p.y * eye.y
   const offset = p => p.x * eye.y - p.y * eye.x
   // For a wall point d degrees from the opposite chair, depth=1+cos(d),
   // offset=sin(d). Solve offset=halfWidth(depth) using t=tan(d/2).
   // The first solution bounds the far arc. A wide near edge may also
   // intersect the wall beside the viewer; that arc is behind the frame.
-  const span = 2 * Math.atan(b / (1 + Math.sqrt(Math.max(0,1-a*b)))) / deg
+  const span = 2 * Math.atan(b / (1 + Math.sqrt(Math.max(0,1-halfWidth(0)*b)))) / deg
   const relative = bearing => signed(bearing - angle - 180)
   return {
-    eye, depth, halfWidth, offset, span, relative,
+    eye, depth, halfWidth, offset, span, relative, reach,
     contains: bearing => Math.abs(relative(bearing)) <= span + 1e-6,
     // Horizontal coordinate in the forward frame, -1 at left to +1 at right.
     project: bearing => {
       const angle = relative(bearing)*deg
       return Math.sin(angle)/halfWidth(1 + Math.cos(angle))
     },
-    sides: [depth, p=>halfWidth(depth(p))-offset(p), p=>halfWidth(depth(p))+offset(p)]
+    sides: [p=>depth(p)+reach, p=>halfWidth(depth(p))-offset(p), p=>halfWidth(depth(p))+offset(p)]
   }
 }
 export function canSeePanel(viewer, guest) {
@@ -37,34 +45,32 @@ export function canSeePanel(viewer, guest) {
   const bay = symbolAt(guest.angle)
   return bay !== symbolAt(viewer.angle) && frame.contains(guest.angle) && frame.contains(bay*45)
 }
-// Equal parts on a painter's colour wheel. The primaries red, yellow and
-// blue are 120 degrees apart. Their midpoints are orange, green and violet.
-// Computing a colour from a *set* makes it independent of painting order.
-const pigments = [120,240,0,206,282,56,332,158]
-const wheel = [
-  [255,63,69], [255,101,47], [255,151,25], [255,192,13],
-  [255,220,6], [156,216,32], [42,197,92], [33,195,183],
-  [48,121,255], [111,86,242], [175,76,223], [244,73,158]
+// Coloured lights. Add energies per channel in linear space, then
+// compress the highlights and balance white against the full cast.
+// Unlike source-over painting, the result is independent of drawing order.
+const lights=[
+  [255,202,3],[36,103,255],[255,36,78],[0,206,160],
+  [159,65,255],[255,106,16],[0,185,253],[249,49,166]
 ]
-const mixes = new Map()
-export function mix(mask) {
-  if (mixes.has(mask)) return mixes.get(mask)
-  let x=0, y=0, n=0
-  pigments.forEach((h,i)=>{
-    if (mask & (1<<i)) { x+=Math.cos(h*deg); y+=Math.sin(h*deg); n++ }
+const powers=lights.map(c=>c.map(v=>(v/255)**2))
+const energy=Array.from({length:256},(_,mask)=>[0,1,2].map(k=>
+  powers.reduce((sum,p,i)=>sum+((mask&(1<<i))?p[k]:0),0)))
+const white={rgb:[255,255,255],fill:'white'}
+const mixes=new Map()
+const expose=x=>-Math.expm1(-2*x)
+export function mix(mask,all=255) {
+  if(!mask)return white
+  if(!(all&(all-1)))all=255 // A lone light retains its colour.
+  if(mask===all)return white
+  const key=(all<<8)|mask
+  if(mixes.has(key))return mixes.get(key)
+  const rgb=energy[mask].map((v,k)=>{
+    const total=energy[all][k]
+    const ratio=total?expose(v)/expose(total):0
+    return Math.round(255*(.16+.84*Math.sqrt(ratio)))
   })
-  if (!n) return {fill:'white',rgb:[255,255,255]}
-  const hue = wrap(Math.atan2(y,x)/deg)/30
-  const k = Math.floor(hue)%12, t=hue-Math.floor(hue)
-  const strength = Math.min(1, Math.hypot(x,y) / Math.sqrt(n*.53))
-  const alpha = 1 - .58**n
-  const rgb = wheel[k].map((c,i)=>{
-    const value = c + t*(wheel[(k+1)%12][i]-c)
-    return Math.round(value*strength + (1-strength)*[125,130,140][i])
-  })
-  const onWhite = rgb.map(c=>Math.round(c*alpha + (1-alpha)*255))
-  const color = {rgb,fill:'rgb('+onWhite.join(',')+')'}
-  mixes.set(mask,color)
+  const color={rgb,fill:'rgb('+rgb.join(',')+')'}
+  mixes.set(key,color)
   return color
 }
 
@@ -89,7 +95,9 @@ function clip(poly, side) {
 export function drawFields(canvas,players,radius) {
   const w=canvas.clientWidth, h=canvas.clientHeight
   const dpr=Math.min(2,window.devicePixelRatio||1)
-  const stamp=[w,h,dpr,radius,...players.flatMap(p=>[p.angle,p.near,p.far])].join('/')
+  const seats=[...players].sort((a,b)=>a.number-b.number)
+  const all=(1<<seats.length)-1
+  const stamp=[w,h,dpr,radius,...seats.flatMap(p=>[p.angle,p.near,p.far])].join('/')
   if(canvas.dataset.frame===stamp || !w || !h) return
   canvas.dataset.frame=stamp
   if(canvas.width!==Math.round(w*dpr)) canvas.width=Math.round(w*dpr)
@@ -101,7 +109,7 @@ export function drawFields(canvas,players,radius) {
   g.setTransform(dpr*radius,0,0,dpr*radius,canvas.width/2,canvas.height/2)
   const X=(w/2+1)/radius, Y=(h/2+1)/radius
   const polys=[[{x:-X,y:-Y},{x:X,y:-Y},{x:X,y:Y},{x:-X,y:Y}]]
-  for (const [i,seat] of players.entries()) {
+  for (const [i,seat] of seats.entries()) {
     const {sides}=frustum(seat), bit=1<<i
     for (let j=0;j<bit;j++) {
       const poly=polys[bit+j]=sides.reduce(clip,polys[j])
@@ -110,13 +118,30 @@ export function drawFields(canvas,players,radius) {
       g.moveTo(poly[0].x,poly[0].y)
       for(let p=1;p<poly.length;p++)g.lineTo(poly[p].x,poly[p].y)
       g.closePath()
-      g.fillStyle=mix(bit+j).fill
+      g.fillStyle=mix(bit+j,all).fill
       g.fill()
     }
   }
-  g.lineWidth=1/radius
-  g.strokeStyle='rgba(33,33,33,.62)'
-  g.beginPath();g.arc(0,0,1,0,2*Math.PI);g.stroke()
+  // Mark the tip itself even when a second beam crosses it at full white.
+  for(const [i,seat] of seats.entries()){
+    const {reach,halfWidth}=frustum(seat)
+    const length=Math.min(.21,reach)
+    const a=halfWidth(-reach),b=halfWidth(length-reach)
+    if(length<=0)continue
+    g.save()
+    g.globalAlpha=Math.max(0,1-a/.2)
+    g.rotate(seat.angle*deg)
+    g.translate(0,-1-reach)
+    const color=lights[i].join(',')
+    const tip=g.createLinearGradient(0,0,0,length)
+    tip.addColorStop(0,'rgb('+color+')')
+    tip.addColorStop(1,'rgba('+color+',0)')
+    g.fillStyle=tip
+    g.beginPath()
+    g.moveTo(-a,0);g.lineTo(a,0);g.lineTo(b,length);g.lineTo(-b,length);g.closePath()
+    g.fill()
+    g.restore()
+  }
 }
 
 export const symbols=['Moon','Star','Eye','Key','Flame','Heart','Crown','Spiral']

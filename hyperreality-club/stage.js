@@ -1,10 +1,10 @@
-import {interior,drawRoom} from './interior.js?v=63378a5c2887'
-import {Tubes} from './tubes.js?v=63378a5c2887'
-import {portrait} from './people.js?v=63378a5c2887'
-import {Portraits} from './portrait-feed.js?v=63378a5c2887'
-import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,drawFields,mix} from './panorama.js?v=63378a5c2887'
+import {interior,drawRoom} from './interior.js?v=0b4720bde6ed'
+import {Tubes} from './tubes.js?v=0b4720bde6ed'
+import {portrait} from './people.js?v=0b4720bde6ed'
+import {Portraits} from './portrait-feed.js?v=0b4720bde6ed'
+import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,drawFields,mix,trackRadius} from './panorama.js?v=0b4720bde6ed'
 export {portrait,symbol,symbols,symbolAt}
-export {canSeePanel} from './panorama.js?v=63378a5c2887'
+export {canSeePanel} from './panorama.js?v=0b4720bde6ed'
 
 const clamp=(v,a,b)=>Math.min(Math.max(v,a),b)
 const px=n=>n.toFixed(2)+'px'
@@ -246,14 +246,14 @@ export class Stage {
    const anchors=new Map()
    if(this.across) this.drawAcross(players,view,w,h,m,anchors)
    else {
-     const n=players.length,radius=m*.37
+     const n=players.length,radius=m*trackRadius
      drawFields(this.top,players,radius)
      const tags=tagAngles(players,m)
      for(const q of players){
        const angle=q.angle,vec=unit(angle),tag=unit(tags.get(q.id))
        const width=m*(n>6?.173:n>4?.189:.203)
        const x=w*.5+vec.x*radius,y=h*.5+vec.y*radius
-       const lx=w*.5+tag.x*m*.242,ly=h*.5+tag.y*m*.242
+       const lx=w*.5+tag.x*m*.207,ly=h*.5+tag.y*m*.207
        this.position(q,x,y,width,angle,lx,ly)
        anchors.set(q.id,{x:lx,y:ly})
      }
