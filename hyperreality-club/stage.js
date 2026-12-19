@@ -1,10 +1,10 @@
-import {interior,drawRoom} from './interior.js?v=37bb0104f97a'
-import {Tubes,connectionsFor} from './tubes.js?v=37bb0104f97a'
-import {portrait} from './people.js?v=37bb0104f97a'
-import {Portraits} from './portrait-feed.js?v=37bb0104f97a'
-import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,drawFields,mix,circleLayout,halfPortraitHeight} from './panorama.js?v=37bb0104f97a'
+import {interior,drawRoom} from './interior.js?v=bd86732b8cc9'
+import {Tubes,connectionsFor} from './tubes.js?v=bd86732b8cc9'
+import {portrait} from './people.js?v=bd86732b8cc9'
+import {Portraits} from './portrait-feed.js?v=bd86732b8cc9'
+import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,drawFields,mix,agentColor,circleLayout,halfPortraitHeight} from './panorama.js?v=bd86732b8cc9'
 export {portrait,symbol,symbols,symbolAt}
-export {canSeePanel} from './panorama.js?v=37bb0104f97a'
+export {canSeePanel} from './panorama.js?v=bd86732b8cc9'
 
 const clamp=(v,a,b)=>Math.min(Math.max(v,a),b)
 const px=n=>n.toFixed(2)+'px'
@@ -191,7 +191,12 @@ export class Stage {
      a.el.classList.toggle('hcSpeaking',!!q.speaking)
      a.el.hidden=this.across&&self
      const avatar=q.avatar??q.portrait??index
-     if(a.avatar!==avatar){a.art.innerHTML=portrait(avatar);a.avatar=avatar}
+     const tint=q.bot ? agentColor(q.number,s.agentTint) : null
+     const artKey=avatar+'/'+(tint?.join(',')||'')
+     if(a.artKey!==artKey){
+       a.art.innerHTML=portrait(avatar,undefined,tint)
+       a.artKey=artKey
+     }
      a.who.textContent=self?'YOU':''
      a.number.textContent=numberLabel(q)
      a.el.classList.toggle('hcHuman',!self&&!q.bot)

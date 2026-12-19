@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#ffffff">
 <title>Hyperreality Club</title>
 <link rel="icon" href="./club.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./club.css?v=37bb0104f97a">
-<link rel="stylesheet" href="./stage.css?v=37bb0104f97a">
+<link rel="stylesheet" href="./club.css?v=bd86732b8cc9">
+<link rel="stylesheet" href="./stage.css?v=bd86732b8cc9">
 </head>
 <body>
 <div id="waiting" hidden>
@@ -89,6 +89,14 @@
      <input id="light" type="range" min="-100" max="100" value="0" step="1">
     </div>
    </div>
+   <div class="blendRow" id="tintRow">
+    <label for="agentTint">Agent tint</label>
+    <select id="agentTint">
+     <option value="assigned">Assigned</option>
+     <option value="opposite">Opposite</option>
+     <option value="white">White</option>
+    </select>
+   </div>
   </div>
   <section id="seating">
    <div class="deskTop"><h2 id="roomLabel">Seats</h2><button id="audioMode" data-do="audioMode" title="Audio settings" hidden></button><button id="roomCode" data-do="invite" hidden></button></div>
@@ -147,6 +155,6 @@
 </dialog>
 <div id="notice" role="status" hidden></div>
 <noscript>Please turn on JavaScript to enter Hyperreality Club.</noscript>
-<script type="module" src="./club.js?v=37bb0104f97a"></script>
+<script type="module" src="./club.js?v=bd86732b8cc9"></script>
 </body>
 </html>

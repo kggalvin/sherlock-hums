@@ -103,7 +103,7 @@ export function bust(index=0,control={}){
 // Orthographic software projection. Keep a depth value at each sample so
 // neither the back of the skull nor the internal mouth geometry prints
 // through. Shade triangles, but draw only the edges of the original quads.
-function project({points,faces,eyes,pose}){
+function project({points,faces,eyes,pose},tint){
  const D=3,W=210*D,H=232*D,scale=68*D
  const originX=W*.5,originY=81*D
  const depth=new Float32Array(W*H).fill(-1000)
@@ -189,17 +189,27 @@ function project({points,faces,eyes,pose}){
    const cliff=z-Math.min(depth[k-1],depth[k+1],depth[k-W],depth[k+W])
    const shade=cliff>7?63:pixels[k]
    const i=k*4
-   image.data[i]=image.data[i+1]=image.data[i+2]=shade
-   image.data[i+3]=255
+   // Reveal a colored backing through the light facets. Keep the dark mesh opaque.
+   const reveal=tint ? .46*smooth((shade-110)/110) : 0
+   if(reveal){
+     const backing=reveal*.85
+     const alpha=1-reveal+backing
+     for(let c=0;c<3;c++)image.data[i+c]=shade*(1-reveal+backing*tint[c]/255)/alpha
+     image.data[i+3]=255*alpha
+   }else{
+     image.data[i]=image.data[i+1]=image.data[i+2]=shade
+     image.data[i+3]=255
+   }
  }
  ctx.putImageData(image,0,0)
  return canvas.toDataURL('image/png')
 }
 const cache=new Map()
-export function portrait(index=0,control){
- const key=(index>>>0)%8
+export function portrait(index=0,control,tint=null){
+ const id=(index>>>0)%8
+ const key=id+'/'+(tint?.join(',')||'')
  if(!control&&cache.has(key))return cache.get(key)
- const data=project(bust(key,control))
+ const data=project(bust(id,control),tint)
  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 232" aria-hidden="true"><image width="210" height="232" href="${data}"/></svg>`
  if(!control)cache.set(key,svg)
  return svg

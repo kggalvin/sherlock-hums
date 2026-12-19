@@ -1,9 +1,9 @@
-import {Room} from './room.js?v=37bb0104f97a'
-import {Stage,symbol,symbols,symbolAt,canSeePanel} from './stage.js?v=37bb0104f97a'
-import {ClubVoice} from './club-voice.js?v=37bb0104f97a'
-import {SpeechInput} from './speech-input.js?v=37bb0104f97a'
-import {Conversation} from './conversation.js?v=37bb0104f97a'
-import {linesFor,reply} from './agents.js?v=37bb0104f97a'
+import {Room} from './room.js?v=bd86732b8cc9'
+import {Stage,symbol,symbols,symbolAt,canSeePanel} from './stage.js?v=bd86732b8cc9'
+import {ClubVoice} from './club-voice.js?v=bd86732b8cc9'
+import {SpeechInput} from './speech-input.js?v=bd86732b8cc9'
+import {Conversation} from './conversation.js?v=bd86732b8cc9'
+import {linesFor,reply} from './agents.js?v=bd86732b8cc9'
 
 const $=id=>document.getElementById(id)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
@@ -138,7 +138,7 @@ const paletteKey='hyperreality.circle.colors.v1'
 function colorControls(){
  const light=$('light').valueAsNumber
  $('lightValue').textContent=(light>0?'+':'')+light+'%'
- try{localStorage.setItem(paletteKey,JSON.stringify({blend:$('blend').value,light}))}catch{}
+ try{localStorage.setItem(paletteKey,JSON.stringify({blend:$('blend').value,light,agentTint:$('agentTint').value}))}catch{}
  paintTable()
 }
 try{
@@ -147,10 +147,11 @@ try{
    $('blend').value=saved.blend
    if(Number.isFinite(saved.light))$('light').value=saved.light
  }
+ if(saved&&[...$('agentTint').options].some(o=>o.value===saved.agentTint))$('agentTint').value=saved.agentTint
 }catch{}
-$('blend').onchange=$('light').oninput=colorControls
+$('agentTint').onchange=$('blend').onchange=$('light').oninput=colorControls
 $('resetColors').onclick=()=>{
- $('blend').value='balanced';$('light').value=0;colorControls()
+ $('blend').value='balanced';$('light').value=0;$('agentTint').value='assigned';colorControls()
 }
 colorControls()
 function dragHint(){
@@ -198,7 +199,7 @@ function createStage(){
 }
 function paintTable(){
  if(!s||!stage)return
- stage.set({mode,blend:$('blend').value,light:$('light').valueAsNumber,
+ stage.set({mode,blend:$('blend').value,light:$('light').valueAsNumber,agentTint:$('agentTint').value,
    host:host(),game:!!puzzle,me:s.me,pair:s.pair,selected:s.pair,players:s.seats.map(q=>({
    ...projected(q),name:label(q)+(q.id===s.me?' YOU':''),
    avatar:q.portrait,bot:q.agent,stream:streams.get(q.id)||null,
@@ -666,7 +667,7 @@ function help(){
   '<h3>Voices</h3><p>Tap Hear, turn on your mic and wait for Listening. Say “tell me a story” or “give me a dare,” then pause. English speech recognition runs on your device while connected to an agent. Switch it off in Settings. You can also type, or hum one steady note for a story or clue.</p>'+
   '<p>Ask something else and the agent improvises with a small local AI. It can make things up. Its short conversation memory clears when you disconnect from it. Models download on first use. See Settings for sizes and controls.</p>'+
   '<h3>Point of view</h3><p>Drag YOU in Circle or drag the view in Across. The arrow keys work too. The thin circle marks the seat track. Near sets the width at the bottom of your portrait and Far sets it at the opposite portrait. Both use the distance between those points as 100%. Hosts can drag agents in Circle. To see two overlap, drag one onto another and look Across. Re-space restores even spacing.</p>'+
-  '<h3>Circle colors</h3><p>Balanced blends the seat colors as you move. Additive mixes light, Subtractive mixes paints and Multiply stacks tinted layers. Overlap light has the strongest effect where everyone’s view intersects. These settings are yours alone.</p>'+
+  '<h3>Circle colors</h3><p>Balanced blends the seat colors as you move. Additive mixes light, Subtractive mixes paints and Multiply stacks tinted layers. Overlap light has the strongest effect where everyone’s view intersects.</p><p>Agent tint puts each seat’s assigned color or its opposite under the white mesh. Choose White for plain wireframes. These settings are yours alone.</p>'+
   '<h3>Camera and mic</h3><p>Everyone sees your camera cutout. Parts of your background may show. Closing your last connection switches your mic off. Headphones help keep other voices out of your mic.</p>'+
   '<h3>Blind Spot</h3><p>Trade clues about the symbols behind you. Move opposite your partner or widen both views. Match agent widths to yours to see each other more easily.</p>'+
   btn('Play Blind Spot','challenge','btn gold'))

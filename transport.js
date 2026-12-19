@@ -1,7 +1,7 @@
 // GitHub Pages edition. One game lives in the host tab. Brokers only introduce
 // browsers. Room requests and media signalling travel over ordered data channels.
-import {handle} from './service.mjs?v=37bb0104f97a'
-import {memoryStore} from './storage.mjs?v=37bb0104f97a'
+import {handle} from './service.mjs?v=bd86732b8cc9'
+import {memoryStore} from './storage.mjs?v=bd86732b8cc9'
 
 const label='sherlock-hums-v1'
 const allowed=new Set(['join','resume','sync','send','leave','say','mask','note','invoke',
@@ -28,7 +28,7 @@ async function makePeer(s,id){
     timer=setTimeout(()=>reject(lost()),6500)
   })
   try{
-    const {Peer}=await Promise.race([import('./peer.js?v=37bb0104f97a'),timeout])
+    const {Peer}=await Promise.race([import('./peer.js?v=bd86732b8cc9'),timeout])
     if(current!==s)throw expired()
     const options={secure:true,debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}}
     return id?new Peer(id,options):new Peer(options)
