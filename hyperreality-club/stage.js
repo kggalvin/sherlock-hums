@@ -1,10 +1,10 @@
-import {interior,drawRoom} from './interior.js?v=6dbe55b07a92'
-import {Tubes,connectionsFor} from './tubes.js?v=6dbe55b07a92'
-import {portrait} from './people.js?v=6dbe55b07a92'
-import {Portraits} from './portrait-feed.js?v=6dbe55b07a92'
-import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,drawFields,mix,trackRadius} from './panorama.js?v=6dbe55b07a92'
+import {interior,drawRoom} from './interior.js?v=86dbeaa31c09'
+import {Tubes,connectionsFor} from './tubes.js?v=86dbeaa31c09'
+import {portrait} from './people.js?v=86dbeaa31c09'
+import {Portraits} from './portrait-feed.js?v=86dbeaa31c09'
+import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,drawFields,mix,trackRadius} from './panorama.js?v=86dbeaa31c09'
 export {portrait,symbol,symbols,symbolAt}
-export {canSeePanel} from './panorama.js?v=6dbe55b07a92'
+export {canSeePanel} from './panorama.js?v=86dbeaa31c09'
 
 const clamp=(v,a,b)=>Math.min(Math.max(v,a),b)
 const px=n=>n.toFixed(2)+'px'
@@ -188,7 +188,7 @@ export class Stage {
      a.el.classList.toggle('hcOwn',self)
      a.el.classList.toggle('hcCanMove',!!(s.host&&q.bot))
      a.el.classList.toggle('hcHot',connected)
-     a.el.classList.toggle('hcSpeaking',!!q.speaking&&(!q.bot||focused))
+     a.el.classList.toggle('hcSpeaking',!!q.speaking)
      a.el.hidden=this.across&&self
      const avatar=q.avatar??q.portrait??index
      if(a.avatar!==avatar){a.art.innerHTML=portrait(avatar);a.avatar=avatar}

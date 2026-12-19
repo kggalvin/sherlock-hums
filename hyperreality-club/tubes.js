@@ -78,7 +78,7 @@ class Channel {
   sample(mic,voice){
     if(this.send)this.outgoing.push(mic)
     if(this.agent){
-      if(voice?.sample&&(!voice.playing||voice.playing.id===this.agent))voice.sample(this.incoming.raw)
+      if(voice?.sample&&(!voice.playing||voice.playing.id===this.agent))voice.sample(this.incoming.raw,this.agent)
       else this.incoming.raw.fill(0)
     }else this.remote.sample(this.incoming.raw)
     this.incoming.push()
@@ -213,7 +213,8 @@ export class Tubes {
     for(const q of seats){
       const ch=this.channels.get(q.id)??new Channel()
       this.channels.set(q.id,ch)
-      ch.set(ctx,q,sending(q),q.bot&&q.id===s.pair?q.id:null,micChanged)
+      const agent=q.bot&&(q.id===s.pair||this.voice?.ensemble?.has(q.id))
+      ch.set(ctx,q,sending(q),agent?q.id:null,micChanged)
       const b=anchors.get(q.id)
       if(!b)continue
       // Fan several Across connections out of the bottom of the view.

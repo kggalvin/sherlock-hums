@@ -1,4 +1,4 @@
-import {create,add,view,change,tick,check,Fault,text} from './engine.mjs?v=6dbe55b07a92'
+import {create,add,view,change,tick,check,Fault,text} from './engine.mjs?v=86dbeaa31c09'
 const alphabet='ABCDEFHJKMNPQRSTUVWXYZ23456789'
 const newCode=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(n=>alphabet[n%alphabet.length]).join('')
 const reply=(obj,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})

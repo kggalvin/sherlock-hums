@@ -1,9 +1,9 @@
-import {Room} from './room.js?v=6dbe55b07a92'
-import {Stage,symbol,symbols,symbolAt,canSeePanel} from './stage.js?v=6dbe55b07a92'
-import {ClubVoice} from './club-voice.js?v=6dbe55b07a92'
-import {SpeechInput} from './speech-input.js?v=6dbe55b07a92'
-import {Conversation} from './conversation.js?v=6dbe55b07a92'
-import {linesFor,reply} from './agents.js?v=6dbe55b07a92'
+import {Room} from './room.js?v=86dbeaa31c09'
+import {Stage,symbol,symbols,symbolAt,canSeePanel} from './stage.js?v=86dbeaa31c09'
+import {ClubVoice} from './club-voice.js?v=86dbeaa31c09'
+import {SpeechInput} from './speech-input.js?v=86dbeaa31c09'
+import {Conversation} from './conversation.js?v=86dbeaa31c09'
+import {linesFor,reply} from './agents.js?v=86dbeaa31c09'
 
 const $=id=>document.getElementById(id)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
@@ -40,6 +40,7 @@ const label=q=>String(number(q))
 const seat=q=>'Seat '+label(q)
 const voice=new ClubVoice({
  onSpeaking:(id,on)=>{speaking=on?id:null;watchSpeech();paintTable()},
+ onMix:()=>{if(s){watchSpeech();mixer();paintTable()}},
  onHum:id=>{
   const q=partner()
   if(!q?.agent||q.id!==id||!hears(id)||!local.mic||!room.sendsTo(id))return
@@ -58,7 +59,7 @@ function watchSpeech(){
  const q=partner()
  const mic=q?.agent&&local.mic&&room.sendsTo(q.id)&&$('transcribe').checked&&!document.hidden&&
    !room.intent&&!room.ending&&streams.get(s.me)?.getAudioTracks().find(t=>t.readyState==='live')
- if(!mic||voicing||speaking||question){
+ if(!mic||voicing||speaking||question||voice.ensemble.size){
    ear.stop()
    agentStatus(question?.status||(voicing&&!speaking?voiceStatus:''))
    return
@@ -201,7 +202,8 @@ function paintTable(){
    host:host(),game:!!puzzle,me:s.me,pair:s.pair,selected:s.pair,players:s.seats.map(q=>({
    ...projected(q),name:label(q)+(q.id===s.me?' YOU':''),
    avatar:q.portrait,bot:q.agent,stream:streams.get(q.id)||null,
-   sendMic:!!local.mic&&room.sendsTo(q.id),speaking:q.id===speaking,muted:true,number:number(q)
+   sendMic:!!local.mic&&room.sendsTo(q.id)&&(!q.agent||!voice.ensemble.size),
+   speaking:q.id===speaking||!!voice.ensemble.get(q.id)?.source,muted:true,number:number(q)
  }))})
 }
 function freeGuest(){
@@ -290,6 +292,9 @@ for(const id of ['single','multiple'])$(id).onchange=()=>{
  room.setMultiple(id==='multiple')
  syncSettings()
 }
+function audibleAgents(){
+ return s.connections.map(get).filter(q=>q.agent&&hears(q.id))
+}
 function mixer(){
  const ids=s.connections
  $('mixer').hidden=!s.multiple||!ids.length
@@ -310,7 +315,11 @@ function mixer(){
  markup($('routes'),columns+rows)
  const routes=ids.filter(id=>room.sendsTo(id)&&(!get(id)?.agent||s.pair===id)).map(id=>label(get(id)))
  const hint=local.mic?(routes.length?'Mic to '+routes.join(', ')+'. ':'No mic destinations. '):'Mic off. '
- $('mixHint').textContent=hint+(ids.some(id=>get(id)?.agent)?'Only the selected agent responds.':'Choose a number for private chat.')
+ const checking=voice.ensemble.size>0
+ $('mixHint').textContent=checking?'Playing agent greetings on this device.':hint+
+   (ids.some(id=>get(id)?.agent)?'Only the selected agent responds.':'Choose a number for private chat.')
+ $('checkVoices').hidden=!checking&&audibleAgents().length<2
+ $('checkVoices').textContent=checking?'Stop voices':'Hear agents together'
 }
 $('mono').onchange=()=>$('stage').classList.toggle('monochrome',$('mono').checked)
 function toggleTube(id){
@@ -357,7 +366,7 @@ function switchThread(previous){
      history:conversation.history,lastSpeech,puzzle,chatter})
  }
  question=null;conversation.reset();voiceStatus=''
- silence()
+ if(!voice.ensemble.size)silence()
  voiceBlocked=false
  const saved=threads.get(s.pair)
  threads.delete(s.pair)
@@ -423,6 +432,13 @@ function update(state){
  const previous=s
  s=state
  const changed=previous?.pair!==s.pair
+ const keepMuted=previous?.multiple&&!s.multiple&&muted.has(s.pair)
+ if(keepMuted){
+   audible=false
+   silence()
+   renderControls()
+ }
+ for(const id of voice.ensemble.keys())if(!s.multiple||!s.connections.includes(id))voice.dropVoice(id)
  for(const id of streams.keys())if(!get(id))streams.delete(id)
  for(const id of threads.keys())if(!s.connections.includes(id))threads.delete(id)
  for(const id of muted)if(!s.multiple||!s.connections.includes(id))muted.delete(id)
@@ -439,7 +455,8 @@ function update(state){
    else if(!s.multiple)notice('Connected to '+label(partner())+'. Tap the same number to disconnect.')
  }
  if(previous&&previous.multiple!==s.multiple){
-   if(!host()||!s.multiple)notice(s.multiple?'Multiple connections enabled. Tap seats to add or remove lines.':'One connection at a time. The newest compatible pairs stayed connected.')
+   if(keepMuted)notice('One connection at a time. Sound is off to keep this seat muted.')
+   else if(!host()||!s.multiple)notice(s.multiple?'Multiple connections enabled. Tap seats to add or remove lines.':'One connection at a time. The newest compatible pairs stayed connected.')
  }else if(s.multiple&&previous){
    const added=s.connections.find(id=>!previous.connections.includes(id)&&!room.sendsTo(id))
    if(added)notice('Connected to '+label(get(added))+'. Your mic is off for this seat. Use Send to share it.')
@@ -645,7 +662,7 @@ function help(){
  modal('help','Hyperreality Club',
   '<h3>Audio connections</h3><p>Tap a number or face to connect. Tap it again to disconnect. In One at a time, choosing a new seat switches partners. The host can select Multiple in Settings to let everyone keep several lines open.</p>'+
   '<p>In Multiple, use Send to choose who hears your mic and Hear to choose who you hear. The top controls affect every line. If someone connects while your mic is live, Send starts off for that person. Connections are direct. Two people linked to you need their own connection to hear each other.</p>'+
-  '<p>Under Connections, choose a chat number to type privately or play Blind Spot. Only the selected agent listens for your speech. All human seats with Send enabled can still hear you when your mic is on.</p>'+
+  '<p>Under Connections, choose a chat number to type privately or play Blind Spot. When you have two or more agents, try Hear agents together for a local sound check. Only the selected agent listens for your speech. All human seats with Send enabled can still hear you when your mic is on.</p>'+
   '<h3>Voices</h3><p>Tap Hear, turn on your mic and wait for Listening. Say “tell me a story” or “give me a dare,” then pause. English speech recognition runs on your device while connected to an agent. Switch it off in Settings. You can also type, or hum one steady note for a story or clue.</p>'+
   '<p>Ask something else and the agent improvises with a small local AI. It can make things up. Its short conversation memory clears when you disconnect from it. Models download on first use. See Settings for sizes and controls.</p>'+
   '<h3>Point of view</h3><p>Drag YOU in Circle or drag the view in Across. The arrow keys work too. Near and Far set the width behind your head and opposite you, as percentages of the circle’s diameter. Hosts can drag agents in Circle. To see two overlap, drag one onto another and look Across. Re-space restores even spacing.</p>'+
@@ -771,13 +788,23 @@ document.addEventListener('click',async e=>{
    return
  }
  if(k==='focus')return room.focus(el.dataset.id)
+ if(k==='checkVoices'){
+   if(voice.ensemble.size)return silence()
+   const seats=audibleAgents().map(q=>({id:q.id,name:q.name,text:linesFor(q.name).hello}))
+   if(seats.length<2)return
+   const token=++speechRequest
+   voicing=false
+   if(!await voice.soundCheck(seats)&&token===speechRequest)notice('Couldn’t play these voices. Check sound and try again.')
+   return
+ }
  if(k==='shareMic')return room.shareMic(el.dataset.id,!room.sendsTo(el.dataset.id))
  if(k==='receive'){
    const id=el.dataset.id
    if(muted.has(id)){muted.delete(id);voice.unlock()}
    else {
      muted.add(id)
-     if(id===s.pair&&get(id)?.agent){silence();voiceBlocked=false}
+     if(voice.ensemble.size)voice.dropVoice(id)
+     else if(id===s.pair&&get(id)?.agent){silence();voiceBlocked=false}
    }
    setReceiver();link();return
  }
@@ -790,7 +817,7 @@ document.addEventListener('click',async e=>{
    audible=k==='sound'?!audible:true
    if(!audible)silence()
    else voice.unlock()
-   renderControls();setReceiver();paintTable()
+   renderControls();link();setReceiver();paintTable()
    if(!audible)return
    if(k==='hear'&&!s.pair)return toggleTube(s.seats.find(q=>q.agent&&q.avail)?.id)
    return speakLast()

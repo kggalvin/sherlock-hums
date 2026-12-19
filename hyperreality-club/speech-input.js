@@ -3,7 +3,7 @@
 const worklets = new WeakMap()
 function prepare(ctx) {
   if (!worklets.has(ctx)) {
-    const ready = ctx.audioWorklet.addModule(new URL('./microphone.js?v=6dbe55b07a92', import.meta.url))
+    const ready = ctx.audioWorklet.addModule(new URL('./microphone.js?v=86dbeaa31c09', import.meta.url))
     worklets.set(ctx, ready.catch(error => { worklets.delete(ctx); throw error }))
   }
   return worklets.get(ctx)
