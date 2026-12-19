@@ -1,6 +1,6 @@
 'use strict'
 // Private to this worker. No remote API and no storage of inputs or outputs.
-importScripts('./ort.js?v=801105e22ab8')
+importScripts('./ort.js?v=6dbe55b07a92')
 async function bytes(name){
  const r=await fetch(new URL(name,self.location.href))
  if(!r.ok)throw Error('Missing speech asset: '+name)

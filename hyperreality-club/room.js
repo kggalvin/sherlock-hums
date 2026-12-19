@@ -1,10 +1,10 @@
 // Only the host tab maintains the roster. PeerJS introduces control channels.
-// Camera tracks, connected tubes, text and game moves go directly between seats.
-import {Lines} from './lines.js?v=801105e22ab8'
-import {agentNames} from './agents.js?v=801105e22ab8'
+// Camera tracks, audio, text and game moves go directly between seats.
+import {Lines} from './lines.js?v=6dbe55b07a92'
+import {agentNames} from './agents.js?v=6dbe55b07a92'
 
 const iceServers=[{urls:'stun:stun.l.google.com:19302'}]
-const label='hyperreality-club-v2'
+const label='hyperreality-club-v3'
 const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const roll=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>chars[b%32]).join('')
 const clean=(s,n=24)=>typeof s==='string'?s.replace(/[<>\p{Cc}\p{Cf}]/gu,' ').replace(/\s+/g,' ').trim().slice(0,n):''
@@ -12,8 +12,14 @@ const require=(ok,message)=>{if(!ok)throw Error(message)}
 const degrees=n=>((Math.round(n*10)/10%360)+360)%360
 const inRange=(n,min,max)=>Number.isFinite(n)&&n>=min&&n<=max
 const noop=()=>{}
-const free=s=>!!s&&!s.pair
-const reset=s=>{s.pair=s.line=s.ticket=null}
+const free=s=>!!s&&!s.links.size
+// The most recent edge also supplies the legacy single-partner view.
+function latest(seat){
+  const [id,edge]=[...seat.links].at(-1)||[]
+  seat.pair=id??null
+  seat.line=edge?.line??null
+  seat.ticket=edge?.ticket??null
+}
 const emptySeat='That seat is no longer here.'
 const closed='This club has closed. Ask the host for a new link.'
 
@@ -40,6 +46,9 @@ export class Roster {
   constructor(name,count=0){
     this.seats=[]
     this.serial=0
+    this.multiple=false
+    this.revision=0
+    this.sequence=0
     this.syncAgents=false
     this.host=this.add(name).id
     for(let i=0;i<Math.min(7,count);i++)this.bot()
@@ -71,14 +80,15 @@ export class Roster {
       const host=this.find(this.host)
       seat.near=host.near;seat.far=host.far
     }
-    reset(seat)
+    seat.links=new Map()
+    latest(seat)
     this.seats.push(seat)
     if(!this.manual)distribute(this.seats)
     return seat
   }
   admit(name,demo=false){
     if(!demo)return this.add(name)
-    // Keep occupied tubes intact. Only a free agent can yield its seat.
+    // Keep occupied connections intact. Only a free agent can yield its seat.
     if(this.seats.length>=8){
       const spare=this.seats.findLast(q=>q.agent&&free(q))
       require(spare,'The shared club is full. Try again when a seat opens.')
@@ -92,10 +102,32 @@ export class Roster {
     require(options.includes(pick),'Choose an available agent.')
     return this.add(agentNames[pick],pick)
   }
+  unlink(seat,id){
+    const other=this.find(id)
+    seat.links.delete(id)
+    other.links.delete(seat.id)
+    latest(seat);latest(other)
+  }
   release(seat){
-    const other=this.find(seat.pair)
-    if(other)reset(other)
-    reset(seat)
+    for(const id of seat.links.keys())this.unlink(seat,id)
+  }
+  setMultiple(enabled){
+    require(typeof enabled==='boolean','Choose a valid audio mode.')
+    if(enabled===this.multiple)return
+    this.multiple=enabled
+    this.revision++
+    if(enabled)return
+    // Keep the newest compatible pairs. Never create a new route as a
+    // side effect of changing modes, even for a fully connected room.
+    const edges=[]
+    for(const seat of this.seats)for(const [id,edge] of seat.links){
+      if(seat.id<id)edges.push({seat,id,order:edge.order})
+    }
+    const kept=new Set()
+    for(const {seat,id} of edges.sort((a,b)=>b.order-a.order)){
+      if(kept.has(seat.id)||kept.has(id))this.unlink(seat,id)
+      else {kept.add(seat.id);kept.add(id)}
+    }
   }
   remove(seat){
     this.release(seat)
@@ -108,22 +140,28 @@ export class Roster {
     const host=()=>require(id===this.host,'Only the host can do that.')
     const other=this.find(a.id)
     switch(a.op){
-      case 'connect':
-        require(other&&other!==me,emptySeat)
-        // A switch is valid for the exact tube the user saw. Check the new
-        // seat before releasing the old one and publish only the final pair.
-        require((a.previous??null)===me.line,'Your connection changed. Try again.')
-        require(free(other),'That seat is busy.')
-        if(me.pair)this.release(me)
-        me.pair=other.id;other.pair=id
-        me.line=other.line=roll(20)
-        // Only the initiator gets the acknowledgement of their local click.
-        // Neither this receipt nor the private line is in the shared roster.
-        me.ticket=typeof a.ticket==='string'&&a.ticket.length===20?a.ticket:null
+      case 'mode':
+        host();this.setMultiple(a.multiple)
         break
+      case 'connect': {
+        require(other&&other!==me,emptySeat)
+        require((a.revision??0)===this.revision,'Audio mode changed. Try again.')
+        require(!me.links.has(other.id),'Already connected.')
+        if(!this.multiple){
+          require((a.previous??null)===me.line,'Your connection changed. Try again.')
+          require(free(other),'That seat is busy.')
+          this.release(me)
+        }
+        const ticket=typeof a.ticket==='string'&&a.ticket.length===20?a.ticket:null
+        const line=roll(20),order=++this.sequence
+        me.links.set(other.id,{line,ticket,order})
+        other.links.set(me.id,{line,ticket:null,order})
+        latest(me);latest(other)
+        break
+      }
       case 'disconnect':
-        require(me.pair&&me.pair===a.id&&me.line===a.line,'That connection already ended.')
-        this.release(me)
+        require(me.links.has(a.id)&&me.links.get(a.id).line===a.line,'That connection already ended.')
+        this.unlink(me,a.id)
         break
       case 'move':
         require(Number.isFinite(a.angle),'Choose a position on the ring.')
@@ -157,8 +195,10 @@ export class Roster {
   view(id){
     const me=this.find(id)
     return {host:this.host,me:id,pair:me.pair,avail:free(me),syncAgents:this.syncAgents,
+      multiple:this.multiple,revision:this.revision,connections:[...me.links.keys()],
       seats:this.seats.map(q=>({id:q.id,name:q.name,agent:q.agent,portrait:q.portrait,angle:q.angle,
-        near:q.near,far:q.far,pair:q.pair,avail:free(q)}))}
+        near:q.near,far:q.far,pair:q.pair,connections:[...q.links.keys()],
+        avail:this.multiple?q!==me&&!me.links.has(q.id):free(q)}))}
   }
 }
 
@@ -199,6 +239,9 @@ export class Room {
     this.links=new Set()
     this.inbox=[];this.outbox=[]
     this.pending=[]
+    this.channels=new Map()
+    this.openingLines=new Map()
+    this.closingLines=new Map()
     this.adjustments=new Map()
     this.attempt=0
     this.closed=false;this.ready=false
@@ -252,7 +295,7 @@ export class Room {
     const ms=this.demoMode?Math.min(this.deadline-Date.now(),host?5000:7500):16000
     this.timeout=setTimeout(()=>this._networkError('The host or signalling service is unavailable. Please try again.'),ms)
     try{
-      const [{Peer},id]=await Promise.all([import('./peer.js?v=801105e22ab8'),peerAddress(this.code)])
+      const [{Peer},id]=await Promise.all([import('./peer.js?v=6dbe55b07a92'),peerAddress(this.code)])
       if(this.closed||!this.opening||attempt!==this.attempt)return
       const options={secure:true,debug:0,config:{iceServers}}
       const peer=this.peer=host?new Peer(id,options):new Peer(options)
@@ -350,7 +393,8 @@ export class Room {
       }catch(e){
         const connect=m.action?.op==='connect'
         const ticket=connect&&typeof m.action.ticket==='string'?m.action.ticket.slice(0,20):undefined
-        wire(conn,{type:'error',message:e.message,connect,ticket})
+        const disconnect=m.action?.op==='disconnect'?m.action.id:undefined
+        wire(conn,{type:'error',message:e.message,connect,ticket,disconnect})
         if(!link.id)setTimeout(lost,350)
       }
     })
@@ -376,7 +420,7 @@ export class Room {
       if(m.type==='state'){
         if(this.state&&this.state.me!==m.state.me)return lost()
         if(this.demoMode&&(!m.state?.demo||!m.state.ready||m.state.code!==this.code))return lost()
-        this._apply(m.state,m.line,m.ticket)
+        this._apply(m.state,m.line,m.ticket,m.channels)
         if(this.opening){
           clearTimeout(this.timeout)
           this.opening=false
@@ -388,6 +432,7 @@ export class Room {
       else if(m.type==='signal'&&this.state?.seats.some(q=>q.id===m.from&&!q.agent))this.lines?.signal(m.from,m.data)
       else if(m.type==='error'){
         if(m.connect)this._rejected(m.ticket)
+        if(m.disconnect&&this.closingLines.delete(m.disconnect))this._route()
         if(!this.state)this.close(m.message)
         else this.onStatus('error',m.message)
       }
@@ -421,12 +466,15 @@ export class Room {
     if(this.closed)return
     const apply=id=>{
       const state={...this.board.view(id),code:this.code,ready:this.ready,solo:!!this.soloMode,demo:!!this.demoMode}
-      const {line,ticket}=this.board.find(id)
-      return {type:'state',state,line,ticket}
+      // Only the two endpoints receive their edge token. The roster
+      // exposes numbers and connections, never another pair's receipts.
+      const {line,ticket,links}=this.board.find(id)
+      const channels=this.board.multiple?[...links].map(([id,{line,ticket}])=>({id,line,ticket})):undefined
+      return {type:'state',state,line,ticket,channels}
     }
     for(const link of this.links)if(link.id)wire(link.conn,apply(link.id))
     const m=apply(this.board.host)
-    this._apply(m.state,m.line,m.ticket)
+    this._apply(m.state,m.line,m.ticket,m.channels)
   }
   _relay(from,to,data){
     const sender=this.board.find(from),recipient=this.board.find(to)
@@ -434,7 +482,7 @@ export class Room {
     if(to===this.board.host)this.lines?.signal(from,data)
     else wire([...this.links].find(l=>l.id===to)?.conn,{type:'signal',from,data})
   }
-  _apply(s,line,ticket){
+  _apply(s,line,ticket,channels){
     const prev=this.state
     this.state=s
     if(!this.lines){
@@ -442,22 +490,55 @@ export class Room {
         send:(to,data)=>this.board?this._relay(s.me,to,data):wire(this.conn,{type:'signal',to,data}),
         onData:(id,p)=>this._data(id,p),
         onStatus:(id,state)=>{
-          if(['failed','disconnected'].includes(state)&&this.state?.pair===id&&!this.closed){
-            this.disconnect()
+          if(['failed','disconnected'].includes(state)&&this.channels.has(id)&&!this.closed){
+            this.disconnect(id)
             this.onStatus('error','Your connection dropped. Try connecting again.')
           }
         }})
     }
     let cancel=false
-    if(prev&&(this.line!==line||prev.pair!==s.pair)){
-      // A live mic may follow exactly one deliberate click by this seat.
-      // A crossed request, a reconnect, or a late permission cannot carry it.
-      const clicked=s.pair&&ticket&&this.intent?.ticket===ticket&&this.intent.id===s.pair
-      cancel=!!(clicked&&this.ending)
-      const keep=clicked&&!cancel&&this.intent.mic&&this.intent.mic===this.lines.tracks.audio
-      this.intent=null
-      this.ending=cancel
-      if(!keep)this.lines.stopMic()
+    const changedMode=prev&&prev.multiple!==s.multiple
+    if(changedMode){
+      this.intent=null;this.ending=false;this.openingLines.clear()
+    }
+    if(s.multiple){
+      const next=new Map()
+      let focus=prev?.pair
+      const mic=this.lines.tracks.audio
+      const armed=!!mic||this.lines.waiting?.has('audio')
+      for(const {id,line,ticket} of channels){
+        const old=this.channels.get(id)
+        if(old?.line===line){next.set(id,old);continue}
+        const request=this.openingLines.get(id)
+        const clicked=!!(ticket&&request?.ticket===ticket)
+        if(clicked){focus=id;this.openingLines.delete(id)}
+        // A newly arriving person never acquires an already open mic.
+        // A pending permission can only apply to seats present at the tap.
+        const sendMic=!armed||!!(clicked&&mic&&request.mic===mic)
+        next.set(id,{line,sendMic})
+      }
+      if(this.channels.size&&!next.size)this.lines.stopMic()
+      this.channels=next
+      if(!next.has(focus))focus=s.connections.at(-1)??null
+      s.pair=focus
+      line=next.get(focus)?.line??null
+    }else{
+      if(changedMode){
+        // A muted incoming link must not become audible on downgrading.
+        const kept=this.channels.get(s.pair)
+        if(!kept?.sendMic||kept.line!==line||this.closingLines.has(s.pair))this.lines.stopMic()
+      }else if(prev&&(this.line!==line||prev.pair!==s.pair)){
+        const clicked=s.pair&&ticket&&this.intent?.ticket===ticket&&this.intent.id===s.pair
+        cancel=!!(clicked&&this.ending)
+        const keep=clicked&&!cancel&&this.intent.mic&&this.intent.mic===this.lines.tracks.audio
+        this.intent=null
+        this.ending=cancel
+        if(!keep)this.lines.stopMic()
+      }
+      this.channels=new Map(s.pair?[[s.pair,{line,sendMic:true}]]:[])
+    }
+    for(const [id,nonce] of this.closingLines){
+      if(this.channels.get(id)?.line!==nonce)this.closingLines.delete(id)
     }
     this.line=line
     this.lines.sync(s.seats.filter(q=>!q.agent).map(q=>q.id))
@@ -467,11 +548,43 @@ export class Room {
   }
   _route(){
     const s=this.state
-    const human=s.seats.find(q=>q.id===s.pair&&q.pair===s.me&&!q.agent)
-    if(human&&this.line&&!this.ending&&!this.intent)this.lines.pair(human.id,this.line)
-    else this.lines.pair(null,null)
+    if(!s.multiple){
+      const human=s.seats.find(q=>q.id===s.pair&&q.pair===s.me&&!q.agent)
+      if(human&&this.line&&!this.ending&&!this.intent&&!this.closingLines.has(human.id))this.lines.pair(human.id,this.line)
+      else this.lines.pair(null,null)
+      return
+    }
+    const routes=new Map()
+    for(const q of s.seats){
+      if(!q.agent&&q.connections.includes(s.me)&&this.channels.has(q.id)&&!this.closingLines.has(q.id)){
+        routes.set(q.id,this.channels.get(q.id))
+      }
+    }
+    this.lines.route(routes)
   }
+  // These two choices belong to this browser. Changing the chat target
+  // never renegotiates audio, and nobody else can turn on our mic.
+  focus(id){
+    if(!this.state?.multiple||!this.channels.has(id)||this.closingLines.has(id))return
+    this.line=this.channels.get(id).line
+    this.state={...this.state,pair:id}
+    this.onState(this.state)
+  }
+  shareMic(id,enabled){
+    const route=this.channels.get(id)
+    if(!route||!this.state?.multiple||this.closingLines.has(id))return
+    route.sendMic=enabled===true
+    this._route()
+    this.onState(this.state)
+  }
+  sendsTo(id){
+    return !!this.channels.get(id)?.sendMic&&!this.closingLines.has(id)
+  }
+  setMultiple(multiple){return this._do({op:'mode',multiple})}
   _rejected(ticket){
+    for(const [id,request] of this.openingLines){
+      if(request.ticket===ticket){this.openingLines.delete(id);return}
+    }
     if(!this.intent||(ticket&&ticket!==this.intent.ticket))return
     this.intent=null
     // If the target was taken during the round trip, our original tube
@@ -541,17 +654,35 @@ export class Room {
     const s=this.state
     if(!s||this.ending||this.intent||id===s.me||!s.seats.some(q=>q.id===id&&q.avail))return false
     const ticket=roll(20)
+    if(s.multiple){
+      if(this.openingLines.has(id)||this.channels.has(id))return false
+      this.openingLines.set(id,{ticket,mic:this.lines.tracks.audio})
+      if(this._do({op:'connect',id,ticket,revision:s.revision}))return true
+      this.openingLines.delete(id)
+      return false
+    }
     this.intent={id,ticket,mic:this.lines.tracks.audio}
     // Stop the old sender immediately, retaining the local capture only.
     // An intervening snapshot cannot restart it while the switch is pending.
     if(s.pair)this.lines.pair(null,null)
-    if(this._do({op:'connect',id,ticket,previous:this.line}))return true
+    if(this._do({op:'connect',id,ticket,previous:this.line,revision:s.revision}))return true
     this._rejected(ticket)
     return false
   }
-  disconnect(){
-    const id=this.state?.pair
-    if(!id||this.ending)return false
+  disconnect(id=this.state?.pair){
+    if(!id||this.ending||this.closingLines.has(id))return false
+    if(this.state.multiple){
+      const edge=this.channels.get(id)
+      if(!edge)return false
+      this.closingLines.set(id,edge.line)
+      this._route()
+      if(this.channels.size===this.closingLines.size)this.lines.stopMic()
+      if(this._do({op:'disconnect',id,line:edge.line}))return true
+      this.closingLines.delete(id)
+      this._route()
+      return false
+    }
+    if(id!==this.state.pair)return false
     this.ending=true
     this.lines.pair(null,null)
     this.lines.stopMic()
@@ -561,32 +692,33 @@ export class Room {
   toggleMic(){if(!this.ending)return this.lines?.toggleMic()}
   toggleCam(){return this.lines?.toggleCam()}
   _data(from,m){
-    if(this.closed||from!==this.state?.pair||!bounded(this.inbox,8,2500))return
+    if(this.closed||this.closingLines.has(from)||!this.channels.has(from)||
+      this.channels.get(from).line!==m.line||!bounded(this.inbox,8,2500))return
     if(m.type==='say'&&clean(m.text,240))this.onMessage({from,text:clean(m.text,240)})
     if(m.type==='game'&&game(m))this.onGame({from,...game(m)})
   }
   _private(data){
-    if(!data||!this.state?.pair||!this.lines?.line||this.closed)return false
+    const id=this.state?.pair
+    if(!data||!id||!this.line||this.closed||this.ending||this.intent||
+      this.closingLines.has(id)||!this.lines.routes.has(id))return false
     if(!bounded(this.outbox,8,2500)){this.onStatus('error','Give the line a moment.');return false}
-    // Hold a prompt sent on the same frame as connect only for this tube
-    // while the peer confirms the nonce.
-    this.pending.push({line:this.lines.line,data,expires:Date.now()+3000})
+    // Keep the original destination and nonce, even if focus changes.
+    this.pending.push({id,line:this.line,data,expires:Date.now()+3000})
     this._flush()
     return true
   }
   _flush(){
     clearTimeout(this.retry)
-    while(this.pending.length&&!this.closed){
-      const first=this.pending[0]
-      if(first.line===this.lines.line){
-        if(first.expires<Date.now())this.onStatus('error','That message did not reach the other line. Try again.')
-        else if(!this.lines.send(first.data)){
-          this.retry=setTimeout(()=>this._flush(),60)
-          return
-        }
+    if(this.closed)return
+    this.pending=this.pending.filter(({id,line,data,expires})=>{
+      if(this.lines.routes.get(id)?.line!==line)return false
+      if(expires<Date.now()){
+        this.onStatus('error','That message did not reach the other line. Try again.')
+        return false
       }
-      this.pending.shift()
-    }
+      return !this.lines.send(data,id)
+    })
+    if(this.pending.length)this.retry=setTimeout(()=>this._flush(),60)
   }
   send(value){const text=clean(value,240);return this._private(text&&{type:'say',text})}
   game(value){const m=game(value);return this._private(m&&{type:'game',...m})}

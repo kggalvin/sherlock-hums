@@ -1,9 +1,9 @@
-import {Room} from './room.js?v=801105e22ab8'
-import {Stage,symbol,symbols,symbolAt,canSeePanel} from './stage.js?v=801105e22ab8'
-import {ClubVoice} from './club-voice.js?v=801105e22ab8'
-import {SpeechInput} from './speech-input.js?v=801105e22ab8'
-import {Conversation} from './conversation.js?v=801105e22ab8'
-import {linesFor,reply} from './agents.js?v=801105e22ab8'
+import {Room} from './room.js?v=6dbe55b07a92'
+import {Stage,symbol,symbols,symbolAt,canSeePanel} from './stage.js?v=6dbe55b07a92'
+import {ClubVoice} from './club-voice.js?v=6dbe55b07a92'
+import {SpeechInput} from './speech-input.js?v=6dbe55b07a92'
+import {Conversation} from './conversation.js?v=6dbe55b07a92'
+import {linesFor,reply} from './agents.js?v=6dbe55b07a92'
 
 const $=id=>document.getElementById(id)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
@@ -42,7 +42,7 @@ const voice=new ClubVoice({
  onSpeaking:(id,on)=>{speaking=on?id:null;watchSpeech();paintTable()},
  onHum:id=>{
   const q=partner()
-  if(!q?.agent||q.id!==id||!audible||!local.mic)return
+  if(!q?.agent||q.id!==id||!hears(id)||!local.mic||!room.sendsTo(id))return
   if(puzzle&&canSee(q))actor(linesFor(q.name)['hint'+symbolAt(mySeat().angle)])
   else actor(linesFor(q.name).story)
  }
@@ -51,12 +51,12 @@ const conversation=new Conversation()
 let resumeTimer,voicing=false,question=null,voiceStatus=''
 const agentStatus=text=>{if($('agentState').textContent!==text)$('agentState').textContent=text}
 const ear=new SpeechInput(agentStatus,(id,text)=>{
- if(partner()?.agent&&s.pair===id&&local.mic&&!room.intent&&!room.ending)submitText(text)
+ if(partner()?.agent&&s.pair===id&&local.mic&&room.sendsTo(id)&&!room.intent&&!room.ending)submitText(text)
 })
 function watchSpeech(){
  clearTimeout(resumeTimer)
  const q=partner()
- const mic=q?.agent&&local.mic&&$('transcribe').checked&&!document.hidden&&
+ const mic=q?.agent&&local.mic&&room.sendsTo(q.id)&&$('transcribe').checked&&!document.hidden&&
    !room.intent&&!room.ending&&streams.get(s.me)?.getAudioTracks().find(t=>t.readyState==='live')
  if(!mic||voicing||speaking||question){
    ear.stop()
@@ -70,6 +70,7 @@ function watchSpeech(){
 $('transcribe').onchange=watchSpeech
 $('improvise').onchange=()=>{
  if(!$('improvise').checked){
+   for(const thread of threads.values())thread.history=[]
    question=null
    conversation.close()
    watchSpeech()
@@ -79,7 +80,7 @@ document.addEventListener('visibilitychange',watchSpeech)
 function watchHum(){
  watchSpeech()
  const q=partner()
- if(q?.agent&&local.mic&&audible)voice.listen(q.id,streams.get(s.me))
+ if(q?.agent&&local.mic&&room.sendsTo(q.id)&&hears(q.id))voice.listen(q.id,streams.get(s.me))
  else voice.listen(null)
 }
 function notice(message){
@@ -200,7 +201,7 @@ function paintTable(){
    host:host(),game:!!puzzle,me:s.me,pair:s.pair,selected:s.pair,players:s.seats.map(q=>({
    ...projected(q),name:label(q)+(q.id===s.me?' YOU':''),
    avatar:q.portrait,bot:q.agent,stream:streams.get(q.id)||null,
-   speaking:q.id===speaking,muted:true,number:number(q)
+   sendMic:!!local.mic&&room.sendsTo(q.id),speaking:q.id===speaking,muted:true,number:number(q)
  }))})
 }
 function freeGuest(){
@@ -221,39 +222,107 @@ function directory(){
  $('add').lastChild.textContent=$('add').disabled?'Full · 8/8':'Add agent'
  $('roomLabel').textContent='Seats · '+s.seats.length+' / 8'
  markup($('directory'),s.seats.map(q=>{
-  const own=q.id===s.me,live=q.id===s.pair,busy=!q.avail&&!live
+  const own=q.id===s.me,live=s.connections.includes(q.id),busy=!q.avail&&!live
   const title=own?label(q)+' YOU':(live?'Disconnect from ':busy?'Occupied · ':'Connect to ')+label(q)+(q.agent?' · AI voice':' · Person')
   return '<div class="guest'+(own?' own':'')+'"><button class="guestLink" data-do="tube" data-id="'+esc(q.id)+'" aria-label="'+title+'" title="'+title+'" aria-pressed="'+live+'" '+(own||busy?'disabled':'')+'><span class="num">'+label(q)+(own?' YOU':q.agent?'':icon('human'))+'</span></button>'+
     (q.agent&&a?'<button class="remove" data-do="remove" data-id="'+esc(q.id)+'" aria-label="Remove '+seat(q)+'" title="Remove '+seat(q)+'">×</button>':'')+'</div>'
  }).join(''))
 }
+// Video elements are always muted. A direct audio stream has exactly one
+// playback element, independent of which conversation is in the chat panel.
+const receivers=new Map(),muted=new Set(),threads=new Map()
+let voiceBlocked=false
+const hears=id=>audible&&!muted.has(id)
+function removeReceiver(id){
+ const el=receivers.get(id)
+ el.muted=true;el.pause();el.srcObject=null
+ delete el.dataset.peer
+ if(el!==$('receiver'))el.remove()
+ receivers.delete(id)
+}
+function listenButton(){
+ $('listen').hidden=!audible||!(voiceBlocked||[...receivers.values()].some(el=>!el.muted&&el.blocked))
+}
 function setReceiver(){
  watchHum()
- // Stage video elements are always muted. Only this one device can ever
- // receive a speaker stream and the old one is detached before a new connection.
- const el=$('receiver'),q=partner()
- const stream=q&&!q.agent&&q.pair===s.me?streams.get(q.id):null
- const source=stream?.getAudioTracks().some(t=>t.readyState==='live')?stream:null
- el.muted=!audible||!source
- if(el.srcObject!==source){el.pause();el.srcObject=source}
- if(audible&&source&&el.paused)el.play().then(()=>{
-   if(el.srcObject===source)$('listen').hidden=true
- }).catch(()=>{
-   if(el.srcObject===source&&audible)$('listen').hidden=false
- })
- if(!audible||(!q?.agent&&(!source||!el.paused)))$('listen').hidden=true
+ const wanted=new Map()
+ for(const id of s?.connections||[]){
+   const stream=streams.get(id)
+   if(!get(id)?.agent&&!room.closingLines.has(id)&&stream?.getAudioTracks().some(t=>t.readyState==='live')){
+     wanted.set(id,stream)
+   }
+ }
+ for(const id of receivers.keys())if(!wanted.has(id))removeReceiver(id)
+ for(const [id,stream] of wanted){
+   let el=receivers.get(id)
+   if(!el){
+     el=$('receiver')
+     if(el.dataset.peer){
+       el=document.createElement('audio');el.autoplay=true;el.setAttribute('playsinline','')
+       document.body.append(el)
+     }
+     el.dataset.peer=id
+     el.blocked=false
+     receivers.set(id,el)
+   }
+   el.muted=!hears(id)
+   if(el.srcObject!==stream){el.pause();el.srcObject=stream}
+   if(!el.muted&&el.paused)el.play().then(()=>{
+     if(el.srcObject===stream){el.blocked=false;listenButton()}
+   }).catch(()=>{
+     if(el.srcObject===stream){el.blocked=true;listenButton()}
+   })
+ }
+ listenButton()
+}
+function syncSettings(){
+ $('multiple').checked=!!s.multiple
+ $('single').checked=!s.multiple
+ $('single').disabled=$('multiple').disabled=!host()
+ $('modeInfo').textContent=!host()?'The host sets the audio mode for the room.':
+   s.multiple?'Everyone can connect to several seats. Switching back keeps the newest pairs that fit.':
+   'Switch partners with one tap. Choose Multiple to let everyone keep several lines open.'
+ $('audioMode').hidden=!s.multiple&&!host()
+ $('audioMode').textContent=s.multiple?'Multiple':'One at a time'
+}
+for(const id of ['single','multiple'])$(id).onchange=()=>{
+ if(!s||!host())return
+ room.setMultiple(id==='multiple')
+ syncSettings()
+}
+function mixer(){
+ const ids=s.connections
+ $('mixer').hidden=!s.multiple||!ids.length
+ if($('mixer').hidden){markup($('routes'),'');return}
+ $('mixCount').textContent='Connections · '+ids.length
+ $('endAll').hidden=ids.length<2
+ const columns='<small>Chat</small><small>Send</small><small>Hear</small><small></small>'
+ const rows=s.seats.filter(q=>ids.includes(q.id)).map(q=>{
+   const n=label(q),live=s.pair===q.id
+   const attrs=' data-id="'+esc(q.id)+'" data-seat="'+n+'" '
+   const gate=(op,shape,value,title)=>'<button class="gate" data-do="'+op+'"'+attrs+' aria-label="'+title+'" title="'+title+'" aria-pressed="'+value+'">'+icon(shape)+'</button>'
+   const title='Chat with '+seat(q)+(q.agent?' · AI voice':'')+(threads.get(q.id)?.unread?' · New message':'')
+   return '<button data-do="focus"'+attrs+' class="'+(threads.get(q.id)?.unread?'unread':'')+'" style="--paint:var(--seat'+n+')" aria-label="'+title+'" title="'+title+'" aria-pressed="'+live+'">'+n+(q.agent?'':icon('human'))+'</button>'+
+    gate('shareMic','mic',room.sendsTo(q.id),'Send my mic to '+n+(q.agent?' when selected':''))+
+    gate('receive','sound',!muted.has(q.id),'Hear '+n)+
+    '<button data-do="tube"'+attrs+' aria-label="Disconnect from '+n+'" title="Disconnect from '+n+'">×</button>'
+ }).join('')
+ markup($('routes'),columns+rows)
+ const routes=ids.filter(id=>room.sendsTo(id)&&(!get(id)?.agent||s.pair===id)).map(id=>label(get(id)))
+ const hint=local.mic?(routes.length?'Mic to '+routes.join(', ')+'. ':'No mic destinations. '):'Mic off. '
+ $('mixHint').textContent=hint+(ids.some(id=>get(id)?.agent)?'Only the selected agent responds.':'Choose a number for private chat.')
 }
 $('mono').onchange=()=>$('stage').classList.toggle('monochrome',$('mono').checked)
 function toggleTube(id){
  const q=get(id)
  if(!q||id===s.me)return
- if(s.pair===id){room.disconnect();watchSpeech();return}
+ if(s.connections.includes(id)){room.disconnect(id);setReceiver();return}
  if(!q.avail)return notice(label(q)+' is already connected.')
  if(audible)voice.unlock()
  room.connect(id)
  watchSpeech()
 }
-function say(sender,line){
+function messageRow(sender,line){
  const row=document.createElement('p'),label=document.createElement('b')
  if(sender!=='YOU'){
    label.dataset.partner=''
@@ -261,10 +330,45 @@ function say(sender,line){
  }
  label.textContent=sender+'　'
  row.append(label,document.createTextNode(line))
+ return row
+}
+function say(sender,line){
  const log=$('messages')
- log.append(row)
+ log.append(messageRow(sender,line))
  if(log.children.length>32)log.firstChild.remove()
  log.scrollTop=log.scrollHeight
+}
+function incoming(from,text){
+ const q=get(from)
+ if(!q||!s.connections.includes(from))return
+ if(from===s.pair)return say(label(q),text)
+ const saved=threads.get(from)||{rows:[]}
+ saved.rows.push(messageRow(label(q),text))
+ if(saved.rows.length>32)saved.rows.shift()
+ saved.unread=true
+ threads.set(from,saved)
+ mixer()
+}
+// A draft, message history and AI memory belong to one connection. Closing
+// the edge discards them. Switching chat tabs leaves the audio routes intact.
+function switchThread(previous){
+ if(previous?.pair&&s.connections.includes(previous.pair)){
+   threads.set(previous.pair,{rows:[...$('messages').children],draft:$('message').value,
+     history:conversation.history,lastSpeech,puzzle,chatter})
+ }
+ question=null;conversation.reset();voiceStatus=''
+ silence()
+ voiceBlocked=false
+ const saved=threads.get(s.pair)
+ threads.delete(s.pair)
+ $('messages').replaceChildren(...(saved?.rows||[]))
+ $('message').value=saved?.draft||''
+ conversation.history=saved?.history||[]
+ lastSpeech=saved?.lastSpeech||null
+ puzzle=saved?.puzzle||null
+ chatter=saved?.chatter||0
+ $('messages').scrollTop=$('messages').scrollHeight
+ return !!saved
 }
 function silence(){
  speechRequest++
@@ -274,15 +378,15 @@ function silence(){
 }
 async function speakLast(){
  const q=partner()
- if(!q?.agent||!audible||!lastSpeech)return
+ if(!q?.agent||!hears(q.id)||!lastSpeech)return
  const token=++speechRequest
  voicing=true
  watchSpeech()
- $('listen').hidden=true
+ voiceBlocked=false;listenButton()
  const played=await voice.speak(q.id,q.name,lastSpeech)
  if(token===speechRequest){voicing=false;watchSpeech()}
  if(!played&&token===speechRequest&&audible&&s?.pair===q.id){
-   $('listen').hidden=false
+   voiceBlocked=true;listenButton()
    notice('Voice playback failed. Check your sound and tap Enable sound to retry.')
  }
 }
@@ -294,16 +398,19 @@ function actor(text,generated=false){
  voiceStatus=generated?(voice.voiceReady?'Preparing voice…':'Loading local voice · 18 MB…'):''
  say(label(q),text)
  lastSpeech=text
- if(audible)speakLast()
+ if(hears(q.id))speakLast()
  else watchSpeech()
 }
 function link(){
+ syncSettings()
+ mixer()
  const q=partner()
+ $('idle').textContent=s.multiple?'Tap numbers to connect to several seats.':'Select a number to connect.'
  const agent=q||s.seats.find(t=>t.avail&&t.agent)
  $('idle').hidden=!!q
  $('talk').hidden=!q
  $('detach').hidden=!q
- $('hear').hidden=!agent?.agent
+ $('hear').hidden=!agent?.agent||muted.has(q?.id)
  $('hear').lastElementChild.textContent=q?'Replay voice':agent?'Hear '+label(agent):''
  $('connection').textContent=q?'Chat · '+label(q):'Chat'
  if(q){
@@ -317,20 +424,25 @@ function update(state){
  s=state
  const changed=previous?.pair!==s.pair
  for(const id of streams.keys())if(!get(id))streams.delete(id)
- if(changed){
-   question=null;conversation.reset();voiceStatus=''
-   silence();lastSpeech=null;puzzle=null;chatter=0
-   $('listen').hidden=true;$('sidebar').classList.remove('unread')
-   $('messages').replaceChildren();$('message').value=''
- }else if(s.pair&&previous.seats.findIndex(q=>q.id===s.pair)!==number(partner())-1){
+ for(const id of threads.keys())if(!s.connections.includes(id))threads.delete(id)
+ for(const id of muted)if(!s.multiple||!s.connections.includes(id))muted.delete(id)
+ const restored=changed&&switchThread(previous)
+ if(s.pair&&(changed||previous.seats.findIndex(q=>q.id===s.pair)!==number(partner())-1)){
    for(const el of $('messages').querySelectorAll('[data-partner]'))el.textContent=label(partner())+'　'
  }
+ if(!s.connections.length)$('sidebar').classList.remove('unread')
  dragHint();syncPov();directory();link();setReceiver();paintTable()
  if(changed&&partner()){
-   showTable()
+   if(!s.multiple)showTable()
    if(playOnConnect)beginGame()
-   else if(partner().agent)actor(linesFor(partner().name).hello)
-   else notice('Connected to '+label(partner())+'. Tap the same number to disconnect.')
+   else if(partner().agent&&!restored)actor(linesFor(partner().name).hello)
+   else if(!s.multiple)notice('Connected to '+label(partner())+'. Tap the same number to disconnect.')
+ }
+ if(previous&&previous.multiple!==s.multiple){
+   if(!host()||!s.multiple)notice(s.multiple?'Multiple connections enabled. Tap seats to add or remove lines.':'One connection at a time. The newest compatible pairs stayed connected.')
+ }else if(s.multiple&&previous){
+   const added=s.connections.find(id=>!previous.connections.includes(id)&&!room.sendsTo(id))
+   if(added)notice('Connected to '+label(get(added))+'. Your mic is off for this seat. Use Send to share it.')
  }
  if(changed)playOnConnect=false
  refreshGame()
@@ -339,9 +451,9 @@ function update(state){
 function createRoom(){
  const r=new Room({
   onState:value=>{if(room===r)update(value)},
-  onLocal:info=>{if(room!==r)return;local=info;watchHum();renderControls();if(s)link();if(info.error)notice(info.error)},
+  onLocal:info=>{if(room!==r)return;local=info;watchHum();renderControls();if(s){link();paintTable()}if(info.error)notice(info.error)},
   onStream:(id,stream)=>{if(room!==r)return;if(stream)streams.set(id,stream);else streams.delete(id);setReceiver();paintTable()},
-  onMessage:({from,text})=>{if(room===r&&from===s?.pair)say(label(partner()),text)},
+  onMessage:({from,text})=>{if(room===r)incoming(from,text)},
   onGame:move=>{if(room===r)receiveGame(move)},
   onStatus:(type,message)=>{
    if(room!==r)return
@@ -381,12 +493,12 @@ function beginGame(){
  showTable()
 }
 function receiveGame({from,kind,pick}){
- if(from!==s?.pair||partner().agent)return
+ if(get(from)?.agent)return
  if(kind==='ask'){
-   say(label(partner()),'Want to play Blind Spot? Tell me what’s behind me.')
+   incoming(from,'Want to play Blind Spot? Tell me what’s behind me.')
    if(!puzzle)notice('Open Help to join Blind Spot.')
- }else if(kind==='clue')say(label(partner()),'I see '+symbols[pick]+' behind you.')
- else if(kind==='guess')say(label(partner()),'I think I have '+symbols[pick]+' behind me.')
+ }else if(kind==='clue')incoming(from,'I see '+symbols[pick]+' behind you.')
+ else if(kind==='guess')incoming(from,'I think I have '+symbols[pick]+' behind me.')
 }
 function choose(pick){
  const q=partner()
@@ -492,7 +604,7 @@ function inviteState(){
  if(!s||!share)return
  const url=new URL('./',location.href)
  if(!s.demo)url.hash='join='+s.code
- const full=s.seats.length>=8&&(!s.demo||!s.seats.some(q=>q.agent&&q.avail))
+ const full=s.seats.length>=8&&(!s.demo||!s.seats.some(q=>q.agent&&!q.connections.length))
  const details=s.demo?'':'<label>Club code <strong>'+esc(s.code)+'</strong></label>'
  markup(share,(full?'<p class="warning">All eight seats are occupied.</p>':'')+
   (s.ready?details+'<input id="inviteLink" readonly aria-label="Club invitation" value="'+esc(url.href)+'">'+btn('Copy invitation','copy','btn gold'):
@@ -500,7 +612,7 @@ function inviteState(){
 }
 function signin(code=''){
  modal('join','Join a club','<form id="admission"><label>Club code<input id="joinCode" required maxlength="12" autocomplete="off" value="'+esc(code)+'" autocapitalize="characters"></label>'+
-  '<p>You’ll get a seat number. Camera and mic start off. Camera is visible to the room. Audio connects one pair at a time.</p>'+
+  '<p>You’ll get a seat number. Camera and mic start off. Camera is visible to the room. Only connected seats exchange audio.</p>'+
   '<button class="btn gold" type="submit">Join club</button></form>'+
   '<div class="inline" id="expired" hidden>'+btn('Join public test room','reset','btn')+btn('Open solo','solo','subtle')+'</div>')
  if(code)$('admission').querySelector('button').focus()
@@ -531,12 +643,14 @@ function signin(code=''){
 }
 function help(){
  modal('help','Hyperreality Club',
-  '<h3>Audio connections</h3><p>Tap a free number or face to connect or switch partners. Tap your partner again to disconnect. An active mic stays on when you switch and turns off when you disconnect. Only you and your partner see the line pulse with sound.</p>'+
+  '<h3>Audio connections</h3><p>Tap a number or face to connect. Tap it again to disconnect. In One at a time, choosing a new seat switches partners. The host can select Multiple in Settings to let everyone keep several lines open.</p>'+
+  '<p>In Multiple, use Send to choose who hears your mic and Hear to choose who you hear. The top controls affect every line. If someone connects while your mic is live, Send starts off for that person. Connections are direct. Two people linked to you need their own connection to hear each other.</p>'+
+  '<p>Under Connections, choose a chat number to type privately or play Blind Spot. Only the selected agent listens for your speech. All human seats with Send enabled can still hear you when your mic is on.</p>'+
   '<h3>Voices</h3><p>Tap Hear, turn on your mic and wait for Listening. Say “tell me a story” or “give me a dare,” then pause. English speech recognition runs on your device while connected to an agent. Switch it off in Settings. You can also type, or hum one steady note for a story or clue.</p>'+
-  '<p>Ask something else and the agent improvises with a small local AI. It can make things up. Its short conversation memory clears when you change partners. Models download on first use. See Settings for sizes and controls.</p>'+
+  '<p>Ask something else and the agent improvises with a small local AI. It can make things up. Its short conversation memory clears when you disconnect from it. Models download on first use. See Settings for sizes and controls.</p>'+
   '<h3>Point of view</h3><p>Drag YOU in Circle or drag the view in Across. The arrow keys work too. Near and Far set the width behind your head and opposite you, as percentages of the circle’s diameter. Hosts can drag agents in Circle. To see two overlap, drag one onto another and look Across. Re-space restores even spacing.</p>'+
   '<h3>Circle colors</h3><p>Balanced blends the seat colors as you move. Additive mixes light, Subtractive mixes paints and Multiply stacks tinted layers. Overlap light has the strongest effect where everyone’s view intersects. These settings are yours alone.</p>'+
-  '<h3>Camera and mic</h3><p>Everyone sees your camera cutout. Parts of your background may show. Only your current human partner can hear your mic. A new incoming connection starts with your mic off.</p>'+
+  '<h3>Camera and mic</h3><p>Everyone sees your camera cutout. Parts of your background may show. Closing your last connection switches your mic off. Headphones help keep other voices out of your mic.</p>'+
   '<h3>Blind Spot</h3><p>Trade clues about the symbols behind you. Move opposite your partner or widen both views. Match agent widths to yours to see each other more easily.</p>'+
   btn('Play Blind Spot','challenge','btn gold'))
 }
@@ -549,7 +663,8 @@ function cleanup(){
  clearTimeout(resumeTimer);ear.close();voicing=false
  question=null;conversation.close();agentStatus('')
  voice.close()
- $('receiver').pause();$('receiver').srcObject=null
+ for(const id of receivers.keys())removeReceiver(id)
+ muted.clear();threads.clear();voiceBlocked=false
  old?.close()
  stage?.close();stage=null
  streams.clear();tally.clear()
@@ -644,7 +759,28 @@ document.addEventListener('click',async e=>{
  if(k==='add')return room.addBot()
  if(k==='space'){stage.local=null;return room.space()}
  if(k==='tube')return toggleTube(el.dataset.id)
- if(k==='end')return room.disconnect()
+ if(k==='audioMode'){
+   $('settings').open=true
+   $('settings').scrollIntoView({block:'nearest'})
+   return
+ }
+ if(k==='end')return toggleTube(s.pair)
+ if(k==='endAll'){
+   for(const id of s.connections)room.disconnect(id)
+   setReceiver()
+   return
+ }
+ if(k==='focus')return room.focus(el.dataset.id)
+ if(k==='shareMic')return room.shareMic(el.dataset.id,!room.sendsTo(el.dataset.id))
+ if(k==='receive'){
+   const id=el.dataset.id
+   if(muted.has(id)){muted.delete(id);voice.unlock()}
+   else {
+     muted.add(id)
+     if(id===s.pair&&get(id)?.agent){silence();voiceBlocked=false}
+   }
+   setReceiver();link();return
+ }
  if(k==='mic'){voice.unlock();return room.toggleMic()}
  if(k==='cam'){
    if(!local.cam)notice(s.demo?'Everyone in the public room can see your camera cutout. Some background may show.':$('cam').title)

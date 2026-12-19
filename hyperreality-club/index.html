@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#ffffff">
 <title>Hyperreality Club</title>
 <link rel="icon" href="./club.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./club.css?v=801105e22ab8">
-<link rel="stylesheet" href="./stage.css?v=801105e22ab8">
+<link rel="stylesheet" href="./club.css?v=6dbe55b07a92">
+<link rel="stylesheet" href="./stage.css?v=6dbe55b07a92">
 </head>
 <body>
 <div id="waiting" hidden>
@@ -91,7 +91,7 @@
    </div>
   </div>
   <section id="seating">
-   <div class="deskTop"><h2 id="roomLabel">Seats</h2><button id="roomCode" data-do="invite" hidden></button></div>
+   <div class="deskTop"><h2 id="roomLabel">Seats</h2><button id="audioMode" data-do="audioMode" title="Audio settings" hidden></button><button id="roomCode" data-do="invite" hidden></button></div>
    <div id="directory" aria-label="Seats"></div>
    <div class="management">
     <button id="add" data-do="add"><span data-icon="plus"></span>Add agent</button>
@@ -99,6 +99,14 @@
    </div>
   </section>
   <section id="line" aria-label="Chat">
+   <section id="mixer" hidden aria-label="My audio connections">
+    <div class="sectionTitle">
+     <h2 id="mixCount">Connections</h2>
+     <button id="endAll" data-do="endAll" hidden>Disconnect all</button>
+    </div>
+    <div id="routes"></div>
+    <p id="mixHint"></p>
+   </section>
    <div class="linkbar"><h2 id="connection" aria-live="polite">Chat</h2>
     <button id="hear" class="btn" data-do="hear" hidden><span data-icon="sound"></span><span>Replay voice</span></button>
    </div>
@@ -117,8 +125,9 @@
    <summary>Settings</summary>
    <fieldset>
     <legend>Audio connections</legend>
-    <label><input type="radio" name="links" checked>One at a time</label>
-    <label><input type="radio" name="links" disabled>Multiple · coming later</label>
+    <label><input type="radio" id="single" name="links" checked>One at a time</label>
+    <label><input type="radio" id="multiple" name="links">Multiple</label>
+    <p id="modeInfo">The host sets the audio mode for the room.</p>
    </fieldset>
    <label><input type="checkbox" id="mono">Black-and-white cameras</label>
    <label><input type="checkbox" id="transcribe" checked>Talk to agents in English</label>
@@ -137,6 +146,6 @@
 </dialog>
 <div id="notice" role="status" hidden></div>
 <noscript>Please turn on JavaScript to enter Hyperreality Club.</noscript>
-<script type="module" src="./club.js?v=801105e22ab8"></script>
+<script type="module" src="./club.js?v=6dbe55b07a92"></script>
 </body>
 </html>

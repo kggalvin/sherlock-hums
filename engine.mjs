@@ -1,10 +1,10 @@
 // The Bureau never receives media. It responds to player choices, reactions and elapsed time.
-import * as cast from './standins.mjs?v=801105e22ab8'
-import * as radio from './radio.mjs?v=801105e22ab8'
-import * as show from './takeover.mjs?v=801105e22ab8'
-import * as shoulder from './shoulder.mjs?v=801105e22ab8'
-import * as jam from './jam.mjs?v=801105e22ab8'
-import {cases} from './cases.mjs?v=801105e22ab8'
+import * as cast from './standins.mjs?v=6dbe55b07a92'
+import * as radio from './radio.mjs?v=6dbe55b07a92'
+import * as show from './takeover.mjs?v=6dbe55b07a92'
+import * as shoulder from './shoulder.mjs?v=6dbe55b07a92'
+import * as jam from './jam.mjs?v=6dbe55b07a92'
+import {cases} from './cases.mjs?v=6dbe55b07a92'
 
 // These programmes share turn tokens, timers and per-seat projections.
 const programmes=new Map(Object.entries({show,radio,shoulder,jam}))

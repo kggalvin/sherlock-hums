@@ -17,6 +17,7 @@ export class Lines {
   constructor({selfId, iceServers = [], send, onStream = noop, onStatus = noop, onLocal = noop, onData = noop}) {
     Object.assign(this, {selfId, iceServers, signalTo:send, onStream, onStatus, onLocal, onData})
     this.peers = new Map()
+    this.routes = new Map()
     this.audioQueue = Promise.resolve()
     this.partner = this.line = null
     this.local = window.MediaStream ? new MediaStream() : null
@@ -89,7 +90,7 @@ export class Lines {
       if (kind === 'video') {
         // No raw camera frame is ever sent, even while the effect loads.
         this.camera = raw
-        const {portraitFeed} = await import('./portrait-feed.js?v=801105e22ab8')
+        const {portraitFeed} = await import('./portrait-feed.js?v=6dbe55b07a92')
         if (this.closed || raw.readyState !== 'live') { this._release(kind); return }
         this.feed = portraitFeed(raw)
         track = this.feed.track
@@ -162,6 +163,7 @@ export class Lines {
   _drop(p, report = true) {
     this._mute(p)
     this.peers.delete(p.id)
+    if (report && this.routes.delete(p.id)) this._single()
     clearTimeout(p.timer)
     if (p.pc) {
       p.pc.onicecandidate = p.pc.onconnectionstatechange = p.pc.ontrack = null
@@ -197,9 +199,9 @@ export class Lines {
   }
 
   _show(p) {
-    if (!this._active(p)) return
+    if (!this._active(p) || !p.incoming) return
     present(p.incoming, [p.enabled.video && p.received.video,
-      this._paired(p) && p.heard === this.line && p.received.audio], s => this.onStream(p.id, s))
+      this._paired(p) && p.heard === p.confirmed && p.received.audio], s => this.onStream(p.id, s))
   }
 
   // Camera transport is always independent. Never attach the capture mic to
@@ -213,33 +215,59 @@ export class Lines {
   // The authority chooses a fresh nonce for each human connection. Both
   // endpoints must confirm that same nonce on their own direct data channel.
   pair(id, line) {
-    if (id === this.partner && line === this.line) return
-    this.partner = id
-    this.line = line
-    for (const p of this.peers.values()) this._mute(p)
+    this.route(new Map(id && line ? [[id,{line,sendMic:true}]] : []))
+  }
+
+  _single() {
+    this.partner = this.routes.size === 1 ? this.routes.keys().next().value : null
+    this.line = this.routes.get(this.partner)?.line ?? null
+  }
+
+  route(routes) {
+    if (this.closed) return
+    const previous = this.routes, next = new Map()
+    // Copy the caller's policy. Only a literal true grants a microphone
+    // sender, and a route may receive or exchange text without that grant.
+    if (routes instanceof Map) for (const [id, policy] of routes) {
+      if (!id || id === this.selfId || typeof policy?.line !== 'string' || !policy.line) continue
+      next.set(id, {line:policy.line, sendMic:policy.sendMic === true})
+    }
+    this.routes = next
+    this._single()
+    // Revoke all old senders synchronously before enabling any new ones.
+    // A change on one route leaves every unrelated sender and stream alone.
     for (const p of this.peers.values()) {
-      if (p.dc?.readyState === 'open') this._introduce(p)
-      this._show(p)
+      const route = next.get(p.id)
+      if (!route?.sendMic || route.line !== previous.get(p.id)?.line) this._mute(p)
+    }
+    for (const p of this.peers.values()) {
+      const route = next.get(p.id), old = previous.get(p.id)
+      if (old?.line !== route?.line) {
+        p.heard = null
+        if (p.confirmed !== route?.line) p.confirmed = null
+        this._introduce(p)
+        this._show(p)
+      } else if (old?.sendMic === route?.sendMic) continue
       this._listen(p)
     }
   }
 
   _paired(p) {
-    return this._active(p) && p.id === this.partner && !!this.line &&
-      p.confirmed === this.line && p.dc?.readyState === 'open' && p.pc.connectionState === 'connected'
+    return this._active(p) && !!p.confirmed && this.routes.get(p.id)?.line === p.confirmed &&
+      p.dc?.readyState === 'open' && p.pc?.connectionState === 'connected'
   }
 
   _introduce(p) {
-    if (p.dc?.readyState === 'open') {
-      try { p.dc.send(JSON.stringify({type:'line', line:p.id === this.partner ? this.line : null})) } catch {}
+    if (this._active(p) && p.dc?.readyState === 'open') {
+      try { p.dc.send(JSON.stringify({type:'line', line:this.routes.get(p.id)?.line ?? null})) } catch {}
     }
   }
 
-  send(data) {
-    const p = this.peers.get(this.partner)
+  send(data, id = this.partner) {
+    const p = this.peers.get(id)
     if (!p || !this._paired(p) || p.dc.bufferedAmount > 16384) return false
     try {
-      p.dc.send(JSON.stringify({...data,line:this.line}))
+      p.dc.send(JSON.stringify({...data,line:p.confirmed}))
       return true
     } catch { return false }
   }
@@ -249,12 +277,18 @@ export class Lines {
     let packet
     try { packet = JSON.parse(raw) } catch { return }
     if (packet?.type === 'line') {
-      p.confirmed = typeof packet.line === 'string' ? packet.line : null
+      const line = typeof packet.line === 'string' && packet.line ? packet.line : null
+      if (line === p.confirmed) return
+      p.heard = null
+      p.confirmed = line
+      // An offer can precede its roster update. Echo only a newly matched
+      // line to acknowledge a peer resuming after a rejected switch.
+      if (line && line === this.routes.get(p.id)?.line) this._introduce(p)
       this._show(p)
       this._listen(p)
-    } else if (this._paired(p) && packet?.line === this.line) {
+    } else if (this._paired(p) && packet?.line === p.confirmed) {
       if (packet.type === 'mic') {
-        p.heard = packet.on ? this.line : null
+        p.heard = packet.on === true ? p.confirmed : null
         this._show(p)
       } else this.onData(p.id, packet)
     }
@@ -273,11 +307,12 @@ export class Lines {
   }
 
   _listen(p) {
-    const mic = this._paired(p) && this.tracks.audio?.readyState === 'live' ? this.tracks.audio : null
+    const mic = this._paired(p) && this.routes.get(p.id).sendMic &&
+      this.tracks.audio?.readyState === 'live' ? this.tracks.audio : null
     if (p.out && p.original === mic) return
     this._mute(p)
     if (!mic) {
-      if (this._paired(p)) this.send({type:'mic',on:false})
+      if (this._paired(p)) this.send({type:'mic',on:false}, p.id)
       return
     }
     const tx = p.pc.getTransceivers().find(t => t.receiver.track.kind === 'audio')?.sender
@@ -288,7 +323,7 @@ export class Lines {
     this.audioQueue = this.audioQueue.then(async () => {
       if (clone !== p.out || !this._paired(p)) return
       await tx.replaceTrack(clone)
-      if (clone === p.out && this._paired(p)) this.send({type:'mic',on:true})
+      if (clone === p.out && this._paired(p)) this.send({type:'mic',on:true}, p.id)
     }).catch(() => {
       if (clone !== p.out) return
       this._mute(p)
@@ -393,6 +428,7 @@ export class Lines {
 
   close() {
     this.closed = true
+    this.routes.clear()
     this.partner = this.line = null
     this.waiting.clear()
     for (const p of this.peers.values()) this._drop(p)

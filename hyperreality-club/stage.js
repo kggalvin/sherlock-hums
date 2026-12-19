@@ -1,10 +1,10 @@
-import {interior,drawRoom} from './interior.js?v=801105e22ab8'
-import {Tubes} from './tubes.js?v=801105e22ab8'
-import {portrait} from './people.js?v=801105e22ab8'
-import {Portraits} from './portrait-feed.js?v=801105e22ab8'
-import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,drawFields,mix,trackRadius} from './panorama.js?v=801105e22ab8'
+import {interior,drawRoom} from './interior.js?v=6dbe55b07a92'
+import {Tubes,connectionsFor} from './tubes.js?v=6dbe55b07a92'
+import {portrait} from './people.js?v=6dbe55b07a92'
+import {Portraits} from './portrait-feed.js?v=6dbe55b07a92'
+import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,drawFields,mix,trackRadius} from './panorama.js?v=6dbe55b07a92'
 export {portrait,symbol,symbols,symbolAt}
-export {canSeePanel} from './panorama.js?v=801105e22ab8'
+export {canSeePanel} from './panorama.js?v=6dbe55b07a92'
 
 const clamp=(v,a,b)=>Math.min(Math.max(v,a),b)
 const px=n=>n.toFixed(2)+'px'
@@ -172,6 +172,7 @@ export class Stage {
    this.across=s.mode==='across'
    this.root.dataset.stage=s.mode
    this.self=s.players.find(q=>q.id===s.me)
+   this.connected=new Set(connectionsFor(this.self,s.pair))
    this.wall.hidden=this.keys.hidden=!this.across
    this.top.hidden=this.across
    if(entering&&!this.across)for(const {emblem} of this.panels){
@@ -182,10 +183,12 @@ export class Stage {
    for(const [index,q] of s.players.entries()){
      const a=this.slots.get(q.id)||this.add(q)
      const self=q.id===s.me
+     const connected=!self&&this.connected.has(q.id)
+     const focused=connected&&s.pair===q.id
      a.el.classList.toggle('hcOwn',self)
      a.el.classList.toggle('hcCanMove',!!(s.host&&q.bot))
-     a.el.classList.toggle('hcHot',q.id===s.selected||q.id===s.pair)
-     a.el.classList.toggle('hcSpeaking',!!q.speaking)
+     a.el.classList.toggle('hcHot',connected)
+     a.el.classList.toggle('hcSpeaking',!!q.speaking&&(!q.bot||focused))
      a.el.hidden=this.across&&self
      const avatar=q.avatar??q.portrait??index
      if(a.avatar!==avatar){a.art.innerHTML=portrait(avatar);a.avatar=avatar}
@@ -194,9 +197,10 @@ export class Stage {
      a.el.classList.toggle('hcHuman',!self&&!q.bot)
      a.el.style.setProperty('--ink',color(q.number))
      this.root.closest('#club')?.style.setProperty('--seat'+q.number,color(q.number))
-     const title=self?numberLabel(q)+' YOU. Drag or use the arrow keys to move.':(s.pair===q.id?'Disconnect from ':q.avail?'Connect to ':'Occupied · ')+numberLabel(q)+(q.bot?' · AI voice':' · Person')
-     a.el.setAttribute('aria-pressed',String(s.pair===q.id))
-     a.el.classList.toggle('hcBusy',!self&&!q.avail&&s.pair!==q.id)
+     const title=self?numberLabel(q)+' YOU. Drag or use the arrow keys to move.':(connected?'Disconnect from ':q.avail?'Connect to ':'Occupied · ')+numberLabel(q)+(q.bot?' · AI voice':' · Person')
+     a.el.setAttribute('aria-pressed',String(connected))
+     a.el.setAttribute('aria-current',String(focused))
+     a.el.classList.toggle('hcBusy',!self&&!q.avail&&!connected)
      a.el.title=title;a.el.setAttribute('aria-label',title)
      const track=q.stream?.getVideoTracks().find(t=>t.readyState==='live'&&t.enabled)
      if(a.track!==track){
@@ -299,24 +303,27 @@ export class Stage {
      emblem.lastChild.textContent=ids
      emblem.title=name+(ids?' behind '+ids:'')
      emblem.setAttribute('aria-label',emblem.title)
-     emblem.classList.toggle('hcLinked',residents.some(p=>p.player.id===this.s.pair))
+     emblem.classList.toggle('hcLinked',residents.some(p=>this.connected.has(p.player.id)))
    }
    const visible=people.filter(p=>p.visible).sort((a,b)=>a.player.number-b.player.number)
    for(const p of people)this.slots.get(p.player.id).el.hidden=!p.visible
-   // Keep the far end of a live tube moving past the edge with its owner.
-   // When that person is behind the eye the tube trails below the frame.
-   const partner=people.find(p=>p.player.id===this.s.pair)
-   if(partner&&!partner.visible){
+   const tagHeight=clamp(m*.035,21,30)
+   // Continue each connected seat through the crop. Its bearing selects
+   // a different height along the edge, then it trails below the viewer
+   // when directly behind. These anchors are for our own lines only.
+   for(const partner of people){
+     if(partner.visible||!this.connected.has(partner.player.id))continue
      const {x,width,delta,foot}=partner
      const past=Math.max(0,Math.abs(x-w/2)-(w+width)/2)
-     const t=clamp(past/(.6*w),0,1)
-     const tail=clamp((180-Math.abs(delta))/16,0,1)
+     const t=clamp(past/(.3*w),0,1)
+     const side=clamp((Math.abs(delta)-frame.span)/(165-frame.span),0,1)
+     const behind=clamp((Math.abs(delta)-150)/28,0,1)
+     const y=Math.min(foot+tagHeight*.56,h-tagHeight)*(1-t)+h*(.42+.36*side)*t
      anchors.set(partner.player.id,{
-       x:w*.5+Math.sign(delta)*tail*((w+width)/2+t*w*.18),
-       y:foot+(h*1.35-foot)*t
+       x:w*.5+Math.sign(delta)*(1-behind)*((w+width)/2+t*w*.12),
+       y:y+(h*1.22-y)*behind,offscreen:true
      })
    }
-   const tagHeight=clamp(m*.035,21,30)
    for(const p of visible){
      const {player:q,x,width,foot,depth}=p
      // Only the number tags make room for each other. Silhouettes can
@@ -347,7 +354,7 @@ export class Stage {
    place(a.el,x-width/2,y-width*116/210,width)
    const front=this.pointer?.agent||this.s.me
    a.bust.style.zIndex=String(this.across?Math.round(10000*(3-depth)):
-     q.id===front?30:q.id===this.s.selected?20:q.number)
+     q.id===front?30:q.id===this.s.pair?20:this.connected.has(q.id)?10+q.number:q.number)
    a.el.style.setProperty('--head-angle',angle+'deg')
    place(a.name,width/2+lx-x,width*116/210+ly-y)
  }
@@ -357,6 +364,7 @@ export class Stage {
    for(const key of this.slots.keys())this.discard(key)
    this.tubes.close();this.cuts.close()
    for(const node of [this.scene,this.layer,this.keys,this.cords])node.remove()
-   this.s=null
+   this.connected?.clear()
+   this.s=this.self=this.pointer=null
  }
 }
