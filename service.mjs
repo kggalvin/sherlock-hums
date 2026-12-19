@@ -1,9 +1,10 @@
 import {create,add,view,change,tick,check,Fault,text} from './engine.mjs?v=995bac9b348a'
-const alphabet='ABCDEFHJKMNPQRSTUVWXYZ23456789'
-const newCode=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(n=>alphabet[n%alphabet.length]).join('')
+const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ'
+const newCode=()=>[...crypto.getRandomValues(new Uint8Array(3))].map(n=>alphabet[n%alphabet.length]).join('')
 const reply=(obj,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
 const allowedMail=['hello','ice','media','answer','offer','retry']
-const alphabetPattern=/^[A-Z2-9]{8}$/
+// Existing invitation links may still address a long-code host.
+export const alphabetPattern=/^(?:[A-Z]{3}|[A-Z2-9]{8})$/
 function iceConfig(value){
   if(value)try{const config=JSON.parse(value);if(Array.isArray(config))return config}catch{}
   return [{urls:'stun:stun.l.google.com:19302'}]
@@ -21,7 +22,7 @@ async function run(b,db,ice,runtime){
     throw new Fault('Too many new rooms. Try again.',503)
   }
   const code=text(b.code,16).toUpperCase().replace(/[ -]/g,'')
-  check(alphabetPattern.test(code),'Enter the eight characters of your invitation.')
+  check(alphabetPattern.test(code),'Enter the three letters of your invitation.')
   for(let retry=0;retry<12;retry++){
     const old=await db.get(code)
     check(old&&!old.room.closed,'No open room with that code.',404)

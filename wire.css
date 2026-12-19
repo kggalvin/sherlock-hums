@@ -1,0 +1,105 @@
+:root{
+ color-scheme:light;
+ --ink:#fff;--paper:#202020;--gold:#202020;--panel:#fff;--line:#c6c6c6;
+ --mint:#126a50;--red:#b92054;--lilac:#2857ab;--soft:#565656;
+}
+body:before,#poster:before,.focus:after{display:none}
+#wrap{width:min(1120px,90vw)}
+header{border-color:#222;height:clamp(72px,11svh,110px)}
+.wordmark{font:570 clamp(18px,1.67vw,23px)/1 Sans,sans-serif;letter-spacing:-.044em;gap:.54em}
+.wordmark svg{width:1.14em}
+.wordmark:hover,footer a:hover,.solo:hover,#playClip:hover,#rules:hover{text-decoration:underline;text-underline-offset:.23em}
+button,.actions{font-weight:500}
+#front{min-height:min(83svh,900px)}
+.showcase{display:grid;flex:1;grid-template-columns:48% 52%;align-content:center;padding:5vh 0}
+.bill{align-self:end}
+.genre{display:flex;align-items:center;gap:.55em;font-size:clamp(14px,1.33vw,17px);color:#444}
+.genre:before{content:'';width:.59em;height:.59em;background:#e6467f;border-radius:50%}
+h1{font:525 clamp(65px,8vw,102px)/.94 Sans,sans-serif;text-transform:none;letter-spacing:-.074em;margin:.25em 0 .23em;transform:none}
+.bill p{font-size:clamp(16px,1.55vw,20px);line-height:1.44;letter-spacing:-.025em;max-width:min(22em,95%);color:#4e4e4e}
+#poster{grid-area:1/2/3/3;align-self:center;overflow:visible}
+#poster>svg{width:100%;height:auto}
+#poster svg svg{width:revert;height:revert}
+.start{display:grid;grid-template-columns:max-content max-content;gap:.48rem .85rem;margin:1.85rem 0 0}
+.start .btn{font-size:clamp(16px,1.41vw,18px);font-weight:550;min-width:9.3em}
+.solo,#playClip{font-size:.96rem;color:var(--paper)}
+.solo svg{width:1.13em}
+footer{padding:1.55rem 0;border-top:1px solid var(--paper)}
+footer a{color:var(--paper)}
+/* Keep the controls and the playing surface consistent from lobby to curtain call. */
+h2,h3,h4,#speaker,.btn,.tile .tag,.mono,#code,#token{font-family:Sans,Arial,sans-serif}
+h2,h3,h4,#speaker,.btn{font-weight:560}
+.mono,.tile .tag{text-transform:none;letter-spacing:0;font-size:.9rem}
+#code,#room{letter-spacing:.1em}
+#room{text-transform:uppercase}
+.btn,.choice,.smallbtn,#board,.film,.tile,.tools button,.evidence section,.candidate,
+.tile .caption,.tile .tag,.bubble,.clue,#advice,input,select,textarea,dialog,#toast{border-radius:2px;box-shadow:none}
+.btn,.tools button,.smallbtn,input,select,textarea,dialog{border:1px solid #a9a9a9}
+.btn{border-color:var(--paper)}
+.btn:hover:not(:disabled){background:#454545;color:white;transform:none}
+.bordered:hover:not(:disabled),.choice:hover,.tools button[aria-pressed=false]:hover,.smallbtn:not(.picked):not([aria-pressed=true]):hover{color:var(--paper);background:#f0f0f0}
+.choice{padding:.94rem 1rem;margin:.68rem 0}
+.choice b,.choice:last-of-type b{font-size:1.12rem;color:var(--paper);font-weight:580}
+.choice span{font-size:.93rem;color:var(--soft)}
+#director p,.files p,dialog p,#lower p{color:#424242}
+#director h3{font-size:clamp(22px,1.95vw,32px)}
+dialog::backdrop{background:#2225;backdrop-filter:blur(2px)}
+input,select,textarea,#aiHead,.film,.agents{background:#fff}
+.film{padding:0;border:none}
+#tiles .tile{background:white;border:1px solid #aaa}
+#tiles .tile.empty{border-style:dashed}
+#tiles .tile.focus,#tiles .tile.is-speaking{outline:2px solid var(--wash);outline-offset:-2px;box-shadow:none}
+#tiles .tile.is-speaking{outline-color:var(--mint)}
+.tile .caption,.tile .tag,.tile.focus .tag{background:#fffffff2;color:var(--paper);border:1px solid var(--line);font-weight:500}
+.tile .tag{font-size:.76rem}
+.mask>svg,.agentFace>svg{display:block;width:100%;height:100%}
+.tools button[aria-pressed=false] svg,#err,#network[data-state=offline]{color:var(--red)}
+.agentFace.is-speaking,.audition.is-speaking{filter:none}
+#director .line .btn{font-weight:550}
+@media(max-width:790px){
+ #wrap{width:91vw}
+ header{height:70px}
+ #front{min-height:calc(100svh - 70px)}
+ .showcase{grid-template-columns:100%;padding:1.65rem 0;text-align:center}
+ .genre{justify-content:center;font-size:.9rem}
+ .bill p{margin:auto;max-width:25em}
+ h1{font-size:clamp(52px,min(15vw,8.1svh),78px);margin:.28em 0}
+ #poster{grid-area:2/1}
+ #poster>svg{width:min(88%,38svh,376px);margin:1.1rem auto}
+ .start{margin:0 auto;gap:.42rem .58rem;grid-template-columns:1fr 1fr;width:min(100%,365px)}
+ .start .btn{min-width:0;padding:.75rem .45rem}
+ .actions{gap:.85rem}
+ .solo,#playClip{font-size:.89rem}
+ footer{padding:1.15rem 0}
+ .tile .tag{font-size:.7rem}
+}
+@media(max-width:385px){
+ .actions{gap:.54rem}
+ .bill p{font-size:15px}
+ .start .btn{font-size:15px}
+ footer{font-size:.76rem}
+}
+#leave,.warning{color:var(--red)}
+.qrLine h3{font-family:Sans,sans-serif}
+.pitchPlot{background:#f2f2f2}
+.pitchPlot .lit{background:var(--red);box-shadow:none}
+button.shoulderPartner:hover .partnerName,.shoulderPartner.is-speaking .partnerName{color:#202020}
+/* Borrowed Voices loads its own mixer stylesheet on demand. */
+#studio #jamDesk{background:white;border:1px solid var(--line);border-radius:2px;box-shadow:none}
+#jamDesk :is(.jamLead span,.jamPulse b,.jamLead strong,#jamAmount){color:var(--paper);font-family:Sans,sans-serif}
+#studio #jamDesk button,.jamPad b,.jamPad small{font-family:Sans,sans-serif;border-radius:2px}
+#jamDesk .jamPulse i:not(.now){background:#fafafa;border-color:#888}
+#jamDesk .jamButtons button:not([aria-pressed=true]):not(#jamPower){
+ background:white;border:1px solid #aaa;color:var(--paper)
+}
+#jamDesk .jamPad,#jamDesk .jamPad[aria-pressed=true]:hover{
+ background:var(--tone);color:#202020;border:1px solid #333;box-shadow:none
+}
+#jamDesk .jamPad[aria-pressed=false]{background:#fff;border-color:#aaa;border-bottom:4px solid var(--tone)}
+#jamDesk .jamPad[aria-pressed=false]:hover:enabled{border-color:#333}
+@media(max-width:790px) and (max-height:710px){
+ .showcase{padding:.85rem 0}
+ #poster>svg{width:32svh;margin:.75rem auto}
+ .bill h1{margin:.22em 0;font-size:8svh}
+ .bill p{line-height:1.32}
+}

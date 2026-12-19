@@ -70,7 +70,20 @@ function costume(mask,c){
   }
   return frame('0 0 300 300',full,cut)
 }
+// A mesh iris and singing wave replace the paper moon on the wireframe stage.
+function wireIris(c){
+  const globe=circle(50,50,32,c,'#202020',2)
+    +ellipse(50,50,15,32,'none','#202020',1.2)
+    +ellipse(50,50,32,15,'none','#202020',1.2)
+    +pen('M18 50H82M50 18V82','#202020',1.2)
+  const eye=path('M9 50Q50 9 91 50Q50 91 9 50Z','#fff','#202020',2)
+    +circle(50,50,15,c,'#202020')+circle(50,50,7,'#202020')+circle(53,46,2,'white')
+  const waves=run(3,i=>motion('sing'+i,pen('M'+(38+i*12)+' 90v-'+[10,14,8][i],'#202020',3)))
+  return frame('0 0 100 100','right:2%;bottom:11%;height:25%;aspect-ratio:1;overflow:visible',
+    motion('hover',globe+motion('wink',eye)+waves))
+}
 function lunar(c,singing){
+  if(document.documentElement.hasAttribute('data-wire'))return wireIris(c)
   // One iris, three separate mouths and a pair of tiny satellite moons.
   const rose='M-11 0Q-7 -7 0 -4Q6 -7 11 0Q8 8 0 7Q-8 8 -11 0Z'
   const mouths=run(3,i=>group(`translate(${[50,48,47][i]} ${[52,64,74][i]}) rotate(${[-8,3,8][i]}) scale(${[1,.88,.67][i]} ${singing?1:.52})`,

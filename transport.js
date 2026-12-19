@@ -1,6 +1,6 @@
 // GitHub Pages edition. One game lives in the host tab. Brokers only introduce
 // browsers. Room requests and media signalling travel over ordered data channels.
-import {handle} from './service.mjs?v=995bac9b348a'
+import {handle,alphabetPattern} from './service.mjs?v=e585a27fa6e7'
 import {memoryStore} from './storage.mjs?v=995bac9b348a'
 
 const label='sherlock-hums-v1'
@@ -105,13 +105,14 @@ function receive(s,conn){
   })
 }
 
-// The host can play with stand-ins immediately, including if the broker is down.
+// Reserve the short code before displaying it. Offline hosts can still play with stand-ins.
 // Reconnecting a disconnected broker preserves existing peer-to-peer calls.
-async function advertise(s){
+async function advertise(s,settle=()=>{}){
   status('pending','Connecting invitations. You can play with stand-ins now.')
   const offline=()=>{
     if(s!==current)return
     clearTimeout(s.wait)
+    settle('offline')
     status('offline','Remote invitations are offline. You can still play with stand-ins.')
     clearTimeout(s.again)
     s.again=setTimeout(()=>{
@@ -130,12 +131,14 @@ async function advertise(s){
     peer.on('open',()=>{
       if(s!==current)return
       clearTimeout(s.wait);clearTimeout(s.again)
+      settle('ready')
       status('open','Remote invitations ready. Keep this tab open.')
     })
     peer.on('error',err=>{
       if(s!==current)return
       if(err.type==='unavailable-id'){
         clearTimeout(s.wait);clearTimeout(s.again)
+        settle('taken')
         status('offline','This invitation code is unavailable. Start a new room or play with stand-ins.')
       }else if(!peer.open)offline()
     })
@@ -242,6 +245,7 @@ export function disconnect(){
   current=null
   clearTimeout(s.again);clearTimeout(s.wait)
   s.cancelLoad?.()
+  s.cancelReservation?.()
   if(s.db){
     for(const conn of s.links){
       if(conn.open)try{send(conn,{closed:'The host closed this room.'})}catch{}
@@ -257,18 +261,28 @@ export function disconnect(){
 export async function call(body){
   const {op}=body
   if(op==='create'||op==='demo'){
+    for(let attempt=0;attempt<8;attempt++){
+      disconnect()
+      const s={db:memoryStore(),links:new Set(),seats:new Map()}
+      const result=await local(s,body)
+      s.code=result.state.code;s.owner=result.token
+      current=s
+      if(op==='demo')return result
+      const reservation=await new Promise(resolve=>{
+        s.cancelReservation=()=>resolve('closed')
+        advertise(s,resolve)
+      })
+      s.cancelReservation=null
+      if(current!==s)throw expired()
+      if(reservation!=='taken')return result
+    }
     disconnect()
-    const s={db:memoryStore(),links:new Set(),seats:new Map()}
-    const result=await local(s,body)
-    s.code=result.state.code;s.owner=result.token
-    current=s
-    if(op==='create')advertise(s)
-    return result
+    throw problem(503,'No free invitation code. Try again.')
   }
   if(op==='join'||op==='resume'){
     if(op==='resume'&&body.host)throw problem(401,'Reloading the host tab ended the room. Start a new game.')
     const code=String(body.code||'').toUpperCase().replace(/[ -]/g,'')
-    if(!/^[A-Z2-9]{8}$/.test(code))throw problem(400,'Enter the eight characters of your invitation.')
+    if(!alphabetPattern.test(code))throw problem(400,'Enter the three letters of your invitation.')
     disconnect()
     const s=current={code,pending:new Map(),next:0}
     try{

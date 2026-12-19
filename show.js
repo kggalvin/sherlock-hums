@@ -1,14 +1,16 @@
-import {call,disconnect} from './transport.js?v=995bac9b348a'
+import {call,disconnect} from './transport.js?v=e585a27fa6e7'
 import {Voices,greetings} from './voices.js?v=995bac9b348a'
 import {Mesh} from './mesh.js?v=995bac9b348a'
-import {portrait,bureau} from './art.js?v=995bac9b348a'
 import {Choir} from './choir.js?v=995bac9b348a'
-import {Ritual} from './ritual.js?v=995bac9b348a'
+import {Ritual} from './ritual.js?v=e585a27fa6e7'
 import {ShoulderCast,partnerPortrait} from './shoulder-art.js?v=995bac9b348a'
 import qr from './qr.js?v=995bac9b348a'
 import {$,esc,icon,btn,line,rules,guest,formatName,shoulderName,jamName,programme,publicShoulder,renderBoard,renderFile} from './ui.js?v=995bac9b348a'
+const wire=document.documentElement.hasAttribute('data-wire')
+const {portrait,bureau}=wire?await import('./wire-art.js?v=e585a27fa6e7'):await import('./art.js?v=995bac9b348a')
+const title=wire?'Sherlock Hmmms':'Sherlock Hums'
 const query=new URLSearchParams(location.hash.slice(1)),stage=query.get('tv')
-const roomKey='sherlock-pages-seat-v1:'+new URL('.',location.href).pathname, choir=new Choir(), screens=new Map(), peers=new Map()
+const roomKey='sherlock-pages-seat-v1:'+new URL('.',location.href).pathname+(wire?'wireframe':''), choir=new Choir(), screens=new Map(), peers=new Map()
 const screenKey=stage||crypto.getRandomValues(new Uint32Array(3)).join('')
 const tv='BroadcastChannel' in window?new BroadcastChannel('SH-'+screenKey):null
 const saved=()=>{try{return JSON.parse(sessionStorage.getItem(roomKey))}catch{return null}}
@@ -24,7 +26,7 @@ const speaker={soundcheck:'Velvet · Soundcheck',trade:'Coil · Mixer',takeover:
 const promptText={recognition:'We know that voice.',suspicion:'Someone here is humming a lie.',revolt:'We refuse the next instruction.',grief:'We miss the mouth we used to have.',wonder:'Is that what a human sounds like?'}
 const face={Moth:1,Velvet:5,Coil:2}
 const getLink=()=>new URL('#join='+s.code,location.href).href
-const pretty=code=>code.slice(0,4)+' '+code.slice(4)
+const pretty=code=>code.length===3?code:code.slice(0,4)+' '+code.slice(4)
 const admin=()=>!stage&&s?.host===s?.me
 const notes=['Do','Re','Mi','Sol','La']
 const sounds=[55,57,59,62,64]
@@ -437,12 +439,14 @@ function update({state,messages}){
 
 function signin(op,code=''){
  const join=op==='join'
- modal(op,join?'Join Sherlock Hums':'Host Sherlock Hums','<form id="signin">'+
-  (join?'<p class="micro">Have a Hyperreality Club code? <a href="./hyperreality-club/?enter">Join the Club ↗</a></p><label>Sherlock Hums code<input id="room" required autocomplete="off" value="'+esc(code)+'" placeholder="ABCD 2345" maxlength="11" autocapitalize="characters"></label>':'')+
+ const otherGame=wire?'':'<p class="micro">Have a Hyperreality Club code? <a href="./hyperreality-club/?enter">Join the Club ↗</a></p>'
+ modal(op,(join?'Join ':'Host ')+title,'<form id="signin">'+
+  (join?otherGame+'<label>Show code<input id="room" required autocomplete="off" value="'+esc(code)+'" placeholder="ABC" maxlength="'+(code.length===8?8:3)+'" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>':'')+
   '<label>Screen name<input id="name" required autocomplete="off" placeholder="Your detective name" maxlength="24"></label>'+
   '<ol><li>Make things up. Pass any prompt, for any reason.</li><li>Play to the camera or use text. Ask before recording anyone.</li><li>The agents can spotlight you. Only you can turn on your mic and camera.</li></ol>'+
-  (join?'<p class="micro">The host’s browser runs the room. Join people you trust and leave personal details out.</p>':'<p class="micro">This tab runs the room. Keep it open and awake. Reloading or closing it ends the show for everyone.</p>')+
+  (join?'<p class="micro">The host’s browser runs the room. Join people you trust and leave personal details out.</p>':'<p class="micro">Keep this tab open and awake to run the show. Anyone with the three-letter code can join. Codes are easy to guess.</p>')+
   '<button class="btn primary wide">'+(join?'Join the show':'Create room')+' →</button></form>')
+ if(join&&code.length!==8)$('room').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,'')}
  $(join&&!code?'room':'name').focus()
  $('signin').onsubmit=e=>{e.preventDefault();connect(op==='host'?'create':'join',$('name').value,$('room')?.value)}
 }

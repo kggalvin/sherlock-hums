@@ -1,5 +1,9 @@
 # Sherlock Hums · GitHub Pages edition
 
+[Sherlock Hmmms · Wireframe](https://kggalvin.github.io/sherlock-hums/wireframe.html) and [Sherlock Hums · Original](https://kggalvin.github.io/sherlock-hums/) share the same rooms and five shows. The wireframe edition uses a local copy of Graphogram’s CC0 portrait rig in `portraits/`. [Little games](https://kggalvin.github.io/graphogram/games/) links to the other games.
+
+New invitations use three letters. Both editions accept existing eight-character invitation links. Short codes are easy to guess, so lock the lobby once everyone has arrived.
+
 **Quick start.** Open the published page, choose a solo show or host a room for two to six players. Share an invitation privately with trusted guests. Keep the host tab open and awake throughout the call. Leaving, closing or reloading it ends the room. Guest tabs can usually reconnect after a reload while the host is still online.
 
 For an AI guest, use **Invite → Invite an AI**, choose one of the six heads and press **Hear** for a sample. Add the guest in the lobby. Solo shows open directly on the AI picker.
