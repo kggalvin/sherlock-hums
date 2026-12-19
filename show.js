@@ -6,8 +6,11 @@ import {Ritual} from './ritual.js?v=e585a27fa6e7'
 import {ShoulderCast,partnerPortrait} from './shoulder-art.js?v=995bac9b348a'
 import qr from './qr.js?v=995bac9b348a'
 import {$,esc,icon,btn,line,rules,guest,formatName,shoulderName,jamName,programme,publicShoulder,renderBoard,renderFile} from './ui.js?v=995bac9b348a'
+import * as original from './art.js?v=995bac9b348a'
 const wire=document.documentElement.hasAttribute('data-wire')
-const {portrait,bureau}=wire?await import('./wire-art.js?v=e585a27fa6e7'):await import('./art.js?v=995bac9b348a')
+// Register controls immediately, even when the portrait mesh is still in flight.
+const art=wire?import('./wire-art.js?v=f1d4902175fa').catch(()=>original):Promise.resolve(original)
+let portrait,bureau
 const title=wire?'Sherlock Hmmms':'Sherlock Hums'
 const query=new URLSearchParams(location.hash.slice(1)),stage=query.get('tv')
 const roomKey='sherlock-pages-seat-v1:'+new URL('.',location.href).pathname+(wire?'wireframe':''), choir=new Choir(), screens=new Map(), peers=new Map()
@@ -31,7 +34,11 @@ const admin=()=>!stage&&s?.host===s?.me
 const notes=['Do','Re','Mi','Sol','La']
 const sounds=[55,57,59,62,64]
 const assign=(el,html)=>{if(el._markup!==html){el.innerHTML=html;el._markup=html;return true}return false}
-$('poster').innerHTML=bureau()
+const artReady=art.then(renderer=>{
+ portrait=renderer.portrait
+ bureau=renderer.bureau
+ if($('poster'))$('poster').innerHTML=bureau()
+})
 function toast(t){
   if($('sheet').open&&$('err')){$('err').textContent=t;return}
   clearTimeout(timeout);$('toast').hidden=false;$('toast').textContent=t;timeout=setTimeout(()=>$('toast').hidden=true,4000)
@@ -50,8 +57,9 @@ function soundLabel(){
  $('sound').setAttribute('aria-pressed',String(choir.enabled))
 }
 soundLabel()
+const clipLabel=$('playClip').innerHTML
 $('teaser').onplay=()=>$('playClip').textContent='Ⅱ  Pause the chorus'
-$('teaser').onpause=()=>$('playClip').textContent='♫  Hear the agents'
+$('teaser').onpause=()=>$('playClip').innerHTML=clipLabel
 const voices=new Voices(on=>choir.duck(on))
 const deskLines={lobby:'Welcome. I have a role for you.',choose:'Truth or dare? You may always pass.',act:'The plot just thickened.',vote:'The ballot is yours.',reveal:'The case is closed.',broadcast:'The nine o’clock hum is on the air.',interview:'The hum needs advice.',cinema:'Give me one silent shot.',choir:'Let me hear your smallest hum.',coup:'Who owns the last breath?',coronation:'Time for the curtain call.',conduct:'Take the baton.',listen:'Steal the tune.',remix:'Here comes the harmony.',encore:'Take a bow.'}
 const botCues={conduct:'Follow my hand.',listen:'My echo is in.'}
@@ -140,6 +148,7 @@ async function connect(op,name,code){
   // Restoring a seat must not wait for autoplay permission on a page reload.
   if(op==='resume')$('unlock').hidden=false
   else { setVoices(speak);await choir.unlock() }
+  await artReady
   const result=await call(op==='resume'?{...saved(),op}:{op,name,code,format:chooser})
   const {state,token,ice}=result
   identity={code:state.code,token:token||saved().token,host:state.host===state.me}
@@ -241,7 +250,7 @@ function sendScreen(){
  tv.postMessage({display:copy})
 }
 if(tv)tv.onmessage=({data})=>{
- if(stage&&data.display)update({state:data.display})
+ if(stage&&data.display)artReady.then(()=>update({state:data.display}))
  if(stage&&data.end)location.reload()
  if(!stage&&data.request)sendScreen()
 }
@@ -703,7 +712,7 @@ if(stage){
  setVoices(false)
  $('front').hidden=true;$('status').textContent='Waiting for the host'
  $('lower').hidden=true;$('unlock').hidden=false;$('unlock').textContent='Enable TV sound →'
- tv?.postMessage({request:true})
+ artReady.then(()=>tv?.postMessage({request:true}))
 }else if(query.get('join'))signin('join',query.get('join'))
 else if(saved()?.host){stash(null);toast('Reloading the host tab ended the room. Start a new game.')}
 else if(saved())connect('resume')
