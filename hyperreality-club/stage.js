@@ -1,9 +1,10 @@
-import {Tubes} from './tubes.js?v=a5eaf21e5740'
-import {portrait} from './people.js?v=a5eaf21e5740'
-import {Portraits} from './portrait-feed.js?v=a5eaf21e5740'
-import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,frustum,drawFields,mix} from './panorama.js?v=a5eaf21e5740'
+import {interior,drawRoom} from './interior.js?v=63378a5c2887'
+import {Tubes} from './tubes.js?v=63378a5c2887'
+import {portrait} from './people.js?v=63378a5c2887'
+import {Portraits} from './portrait-feed.js?v=63378a5c2887'
+import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,drawFields,mix} from './panorama.js?v=63378a5c2887'
 export {portrait,symbol,symbols,symbolAt}
-export {canSeePanel} from './panorama.js?v=a5eaf21e5740'
+export {canSeePanel} from './panorama.js?v=63378a5c2887'
 
 const clamp=(v,a,b)=>Math.min(Math.max(v,a),b)
 const px=n=>n.toFixed(2)+'px'
@@ -13,20 +14,24 @@ const make=(type,name,parent)=>{
 }
 const color=n=>'rgb('+mix(1<<(n-1)).rgb.join(',')+')'
 const numberLabel=q=>seatNumber(q.number)
-// Preserve true seat angles for connections, clues and the participant being
-// dragged. Nudge overlapping portraits tangentially around them.
-function displayAngles(players,me,view){
- const slots=new Map([[me,view]])
- const others=players.filter(q=>q.id!==me)
-   .map(q=>({id:q.id,delta:wrap(q.angle-view)})).sort((a,b)=>a.delta-b.delta)
- const spacing=players.length>6?25:players.length>4?28:30
- let last=0
- for(let i=0;i<others.length;i++){
-   const q=others[i]
-   last=clamp(q.delta,last+spacing,360-(others.length-i)*spacing)
-   slots.set(q.id,view+last)
+// Heads and fields share a true bearing even in a pileup. Only their small
+// grab handles spread along the inner circle, keeping every number reachable.
+function tagAngles(players,m){
+ const ring=players.map(q=>({...q})).sort((a,b)=>a.angle-b.angle||a.number-b.number)
+ function gap(i){return (ring[(i+1)%ring.length].angle+(i===ring.length-1?360:0))-ring[i].angle}
+ const spacing=Math.min(43,Math.max(19,13400/m))
+ for(let pass=0;pass<24;pass++){
+   let diff=0
+   for(let i=0;i<ring.length;i++){
+     const delta=(spacing-gap(i))*.5
+     if(delta<=0)continue
+     diff+=delta
+     ring[i].angle-=delta
+     ring[(i+1)%ring.length].angle+=delta
+   }
+   if(diff<.01)break
  }
- return slots
+ return new Map(ring.map(q=>[q.id,q.angle]))
 }
 
 export class Stage {
@@ -42,16 +47,18 @@ export class Stage {
    this.scene=make('div','hcScene',root)
    this.top=make('canvas','hcField',this.scene)
    this.wall=make('div','hcRoom',this.scene)
+   this.grid=make('canvas','hcMesh',this.wall)
+   this.grid.setAttribute('aria-hidden','true')
+   this.reduced=matchMedia('(prefers-reduced-motion: reduce)')
 
    this.panels=symbols.map((name,k)=>{
      const panel=make('div','hcBay',this.wall)
      const emblem=make('div','hcSigil',panel)
      emblem.setAttribute('role','img')
-     return {panel,k,name,emblem}
+     const bearing=make('span','hcBearing',panel)
+     bearing.textContent=k*45+'°'
+     return {panel,k,name,emblem,bearing}
    })
-   this.rail=make('div','hcRail',this.wall)
-   this.empty=make('p','hcEmpty',this.wall)
-   this.empty.textContent='Move or widen your view to see another seat.'
    this.cords=make('canvas','hcCords',root)
    this.tubes=new Tubes(this.cords,callbacks.voice)
    this.layer=make('div','hcLayer',root)
@@ -64,7 +71,7 @@ export class Stage {
      arrow.setAttribute('aria-label',step<0?'Move counterclockwise':'Move clockwise')
      arrow.title=arrow.getAttribute('aria-label')
      arrow.innerHTML=`<svg viewBox="0 0 32 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(${step<0?32:0} 0) scale(${step} 1)" d="M4 17Q14 8 27 12M20 4L28 12L19 18"/></svg>`
-     arrow.onclick=()=>this.move(this.angle()+step*22.5,true)
+     arrow.onclick=()=>this.step(step*22.5)
    }
    this.events=new AbortController()
    const bind=(name,fn)=>root.addEventListener(name,fn.bind(this),{signal:this.events.signal})
@@ -76,7 +83,7 @@ export class Stage {
  keyboard(e){
    if(!this.s||!e.target.closest('.hcSeat,.hcArrow'))return
    const n=({ArrowLeft:-1,ArrowRight:1,ArrowUp:1,ArrowDown:-1})[e.key]
-   if(n){e.preventDefault();this.move(this.angle()+n*(e.shiftKey?7.5:45),true)}
+   if(n){e.preventDefault();this.step(n*(e.shiftKey?5:45))}
  }
  bearing(e){
    const r=this.root.getBoundingClientRect()
@@ -85,20 +92,26 @@ export class Stage {
  down(e){
    if(!this.s||!e.isPrimary||e.button!==0||e.target.closest('.hcKeys,#roomMode'))return
    const node=e.target.closest('.hcSeat')
-   if(!this.across&&node?.dataset.seat!==this.s.me)return
+   const who=node?.dataset.seat
+   const agent=!this.across&&this.s.host&&this.s.players.find(q=>q.id===who&&q.bot)
+   if(!this.across&&!agent&&who!==this.s.me)return
    const target=node||this.scene
    target.setPointerCapture(e.pointerId)
-   this.pointer={id:e.pointerId,target,start:e.clientX,angle:this.angle(),delta:signed(this.angle()-this.bearing(e))}
+   const angle=this.slots.get(agent?.id||this.s.me)?.bearing??this.angle()
+   this.pointer={id:e.pointerId,target,agent:agent?.id,start:e.clientX,startY:e.clientY,angle,delta:signed(angle-this.bearing(e))}
    this.root.classList.add('hcTurning')
  }
  drag(e){
    const ptr=this.pointer
    if(ptr?.id!==e.pointerId)return
    const diff=e.clientX-ptr.start
-   if(this.across&&!ptr.moved&&Math.abs(diff)<5)return
+   if(!ptr.moved&&Math.hypot(diff,this.across?0:e.clientY-ptr.startY)<4)return
    ptr.moved=true
    ptr.last=this.across?ptr.angle-diff*(this.span*2)/this.root.clientWidth:this.bearing(e)+ptr.delta
-   this.move(ptr.last,false)
+   if(ptr.agent){
+     this.arrange()
+     this.cb.onMoveAgent?.(ptr.agent,ptr.last,false)
+   }else this.move(ptr.last,false)
  }
  up(e){
    const p=this.pointer
@@ -107,17 +120,21 @@ export class Stage {
    this.root.classList.remove('hcTurning')
    if(p.moved){
      this.cancelClick=performance.now()+300
-     this.move(p.last,true)
+     if(p.agent)this.cb.onMoveAgent?.(p.agent,p.last,true)
+     else this.move(p.last,true)
    }
  }
  angle(){return this.local??this.self?.angle??0}
+ step(delta){
+   this.move(this.angle()+delta,true)
+ }
  move(angle,commit){
    if(!this.s||!this.self)return
    this.local=wrap(angle)
    this.arrange()
    this.cb.onMove?.(this.local,commit)
    clearTimeout(this.hold)
-   if(commit)this.hold=setTimeout(()=>{this.local=null;this.arrange()},380)
+   if(commit)this.hold=setTimeout(()=>{this.local=null;this.arrange()},750)
  }
  add(q){
    const el=make('button','hcSeat',this.layer)
@@ -166,6 +183,7 @@ export class Stage {
      const a=this.slots.get(q.id)||this.add(q)
      const self=q.id===s.me
      a.el.classList.toggle('hcOwn',self)
+     a.el.classList.toggle('hcCanMove',!!(s.host&&q.bot))
      a.el.classList.toggle('hcHot',q.id===s.selected||q.id===s.pair)
      a.el.classList.toggle('hcSpeaking',!!q.speaking)
      a.el.hidden=this.across&&self
@@ -198,19 +216,44 @@ export class Stage {
    const root=this.root
    const w=root.clientWidth,h=root.clientHeight,m=Math.min(w,h)
    if(!m||!this.s||!this.self)return
-   const view=this.angle()
-   const players=this.s.players.map(q=>q.id===this.s.me?{...q,angle:view}:q)
+   // Move the eye and all remote figures through the same intermediate
+   // bearings. Dragging remains direct. Network updates arrive in steps.
+   const now=performance.now()
+   let moving=false
+   const players=this.s.players.map(q=>{
+     const slot=this.slots.get(q.id),own=q.id===this.s.me
+     const dragging=this.pointer?.moved&&q.id===(this.pointer.agent||this.s.me)
+     const goal=dragging?wrap(this.pointer.last):own?this.angle():q.angle
+     if(slot.bearing===undefined||this.reduced.matches||dragging){
+       slot.bearing=goal
+       slot.goal=goal
+     }else if(goal!==slot.goal){
+       slot.start=now
+       slot.from=slot.bearing
+       slot.turn=signed(goal-slot.from)
+       slot.duration=Math.min(390,75+Math.abs(slot.turn)*(own?6:2))
+       slot.goal=goal
+     }
+     if(slot.bearing!==goal){
+       const t=Math.min(1,(now-slot.start)/slot.duration)
+       slot.bearing=t>=1?goal:wrap(slot.from+slot.turn*(1-(1-t)**2))
+       if(t<1)moving=true
+     }
+     return {...q,angle:slot.bearing}
+   })
+   if(moving&&!this.frame)this.frame=requestAnimationFrame(()=>{this.frame=null;this.arrange()})
+   const view=this.slots.get(this.s.me).bearing
    const anchors=new Map()
    if(this.across) this.drawAcross(players,view,w,h,m,anchors)
    else {
      const n=players.length,radius=m*.37
      drawFields(this.top,players,radius)
-     const display=displayAngles(players,this.s.me,view)
+     const tags=tagAngles(players,m)
      for(const q of players){
-       const angle=display.get(q.id), vec=unit(angle)
+       const angle=q.angle,vec=unit(angle),tag=unit(tags.get(q.id))
        const width=m*(n>6?.173:n>4?.189:.203)
        const x=w*.5+vec.x*radius,y=h*.5+vec.y*radius
-       const lx=w*.5+vec.x*m*.242,ly=h*.5+vec.y*m*.242
+       const lx=w*.5+tag.x*m*.242,ly=h*.5+tag.y*m*.242
        this.position(q,x,y,width,angle,lx,ly)
        anchors.set(q.id,{x:lx,y:ly})
      }
@@ -218,63 +261,98 @@ export class Stage {
    this.tubes.set(this.s,anchors,w,h,this.across)
  }
  drawAcross(players,view,w,h,m,anchors){
-   const frame=frustum({...this.self,angle:view})
+   const frame=interior({...this.self,angle:view},w,h)
    this.span=frame.span
-   // Project the same physical chairs and wall landmarks through the
-   // camera frame. A narrow aperture can leave the frame empty.
-   const halfWidth=w*.5
-   const project=a=>halfWidth*(1+frame.project(a))
-   const others=players.filter(q=>q.id!==this.s.me && frame.contains(q.angle))
-   const order=others.sort((a,b)=>frame.relative(a.angle)-frame.relative(b.angle))
-   this.empty.hidden=order.length!==0
-   const panelSize=clamp(m*.074,25,60)
-   for(const {panel,k,name,emblem} of this.panels){
-     const show=frame.contains(k*45)&&symbolAt(view)!==k
-     panel.hidden=emblem.hidden=!show
-     if(!show){
-       if(emblem.dataset.symbol){
-         emblem.removeAttribute('aria-label'); delete emblem.dataset.symbol
-         emblem.removeAttribute('title');emblem.replaceChildren()
-       }
+   const others=players.filter(q=>q.id!==this.s.me)
+   const people=others.map(q=>frame.project(q,others))
+   drawRoom(this.grid,frame,people)
+   // World-fixed bearings replace the game symbols outside Blind Spot.
+   // They leave the screen by cropping, never by jumping to the next bay.
+   const panelSize=clamp(m*.072,25,56)
+   for(const {panel,k,name,emblem,bearing} of this.panels){
+     const delta=frame.relative(k*45)
+     const point=frame.surface(delta,1.22,.54)
+     const visible=point&&Math.abs(delta)<frame.span+25&&Math.abs(point.x-w/2)<w/2+panelSize
+     const play=this.s.game&&frame.contains(k*45)&&symbolAt(view)!==k
+     panel.hidden=!visible&&!play
+     bearing.hidden=!!this.s.game
+     emblem.hidden=!play
+     if(!play&&emblem.dataset.symbol){
+       emblem.removeAttribute('aria-label');delete emblem.dataset.symbol
+       emblem.removeAttribute('title');emblem.replaceChildren()
+     }
+     if(panel.hidden)continue
+     if(!this.s.game){
+       place(panel,point.x,point.y,panelSize)
        continue
      }
-     const x=clamp(project(k*45),panelSize*.7,w-panelSize*.7)
-     const edge=(x/halfWidth-1)**2
-     place(panel,x,(.128+.048*edge)*h,panelSize)
-     const residents=order.filter(p=>symbolAt(p.angle)===k)
+     if(!play)continue
+     // Puzzle marks are directly above their track positions.
+     const x=frame.screenX(delta)
+     place(panel,x,(.125+.035*(x*2/w-1)**2)*h,panelSize)
+     const residents=people.filter(p=>frame.contains(p.player.angle)&&symbolAt(p.player.angle)===k)
      if(!emblem.dataset.symbol){
        emblem.dataset.symbol=name
        emblem.innerHTML=symbol(k)+'<span class="hcResidents"></span>'
      }
-     const ids=residents.map(numberLabel).join(' · ')
+     const ids=residents.map(p=>numberLabel(p.player)).join(' · ')
      emblem.lastChild.textContent=ids
      emblem.title=name+(ids?' behind '+ids:'')
      emblem.setAttribute('aria-label',emblem.title)
-     emblem.classList.toggle('hcLinked',residents.some(p=>p.id===this.s.selected||p.id===this.s.pair))
+     emblem.classList.toggle('hcLinked',residents.some(p=>p.player.id===this.s.pair))
    }
-   for(const q of players) this.slots.get(q.id).el.hidden=!order.includes(q)
-   const width=Math.min(w/(order.length+.25),h*.345,w*.405)
-   // Keep the silhouettes legible at the crop edge and for near neighbours.
-   const gap=width*.84
-   let last=-Infinity
-   order.forEach((q,i)=>{
-     const x=clamp(project(q.angle),Math.max(last+gap,width*.51),w-width*.51-(order.length-1-i)*gap)
-     last=x
-     const edge=(x/halfWidth-1)**2
-     const y=h*(.58+edge*.094)
-     this.position(q,x,y-width*.54,width,0,x,y+8)
-     anchors.set(q.id,{x,y:y+8})
-   })
+   const visible=people.filter(p=>p.visible).sort((a,b)=>a.player.number-b.player.number)
+   for(const p of people)this.slots.get(p.player.id).el.hidden=!p.visible
+   // Keep the far end of a live tube moving past the edge with its owner.
+   // When that person is behind the eye the tube trails below the frame.
+   const partner=people.find(p=>p.player.id===this.s.pair)
+   if(partner&&!partner.visible){
+     const {x,width,delta,foot}=partner
+     const past=Math.max(0,Math.abs(x-w/2)-(w+width)/2)
+     const t=clamp(past/(.6*w),0,1)
+     const tail=clamp((180-Math.abs(delta))/16,0,1)
+     anchors.set(partner.player.id,{
+       x:w*.5+Math.sign(delta)*tail*((w+width)/2+t*w*.18),
+       y:foot+(h*1.35-foot)*t
+     })
+   }
+   const tagHeight=clamp(m*.035,21,30)
+   for(const p of visible){
+     const {player:q,x,width,foot,depth}=p
+     // Only the number tags make room for each other. Silhouettes can
+     // brush, overlap and pass directly in front of one another.
+     let y=foot+tagHeight*.56
+     let ahead=0,nearby=0
+     for(const b of visible){
+       if(b===p)continue
+       const d=Math.abs(b.x-x)/(tagHeight*2.5)
+       if(d>=1.5)continue
+       const t=clamp((1.5-d)/.6,0,1)
+       const weight=t*t*(3-2*t)
+       y=Math.max(y,foot+tagHeight*.56+(b.foot-foot)*weight)
+       nearby+=weight
+       if(b.player.number>q.number)ahead+=weight
+     }
+     const pitch=tagHeight*1.12
+     y=Math.min(y,h-tagHeight-nearby*pitch)+ahead*pitch
+     this.position(q,x,foot-width*116/210,width,0,x,y,depth)
+     anchors.set(q.id,{x,y})
+   }
  }
- position(q,x,y,width,angle,lx,ly){
+ position(q,x,y,width,angle,lx,ly,depth){
    const a=this.slots.get(q.id)
    a.el.hidden=false
-   place(a.el,x,y,width)
+   // Separate stacking contexts for heads and labels keep both numbers
+   // reachable at a shared position.
+   place(a.el,x-width/2,y-width*116/210,width)
+   const front=this.pointer?.agent||this.s.me
+   a.bust.style.zIndex=String(this.across?Math.round(10000*(3-depth)):
+     q.id===front?30:q.id===this.s.selected?20:q.number)
    a.el.style.setProperty('--head-angle',angle+'deg')
-   a.el.style.zIndex=q.id===this.s.me?'6':q.id===this.s.selected?'5':'3'
    place(a.name,width/2+lx-x,width*116/210+ly-y)
  }
  close(){
+   cancelAnimationFrame(this.frame)
    this.resize.disconnect();this.events.abort();clearTimeout(this.hold)
    for(const key of this.slots.keys())this.discard(key)
    this.tubes.close();this.cuts.close()

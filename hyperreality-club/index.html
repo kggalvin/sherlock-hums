@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#ffffff">
 <title>Hyperreality Club</title>
 <link rel="icon" href="./club.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./club.css?v=a5eaf21e5740">
-<link rel="stylesheet" href="./stage.css?v=a5eaf21e5740">
+<link rel="stylesheet" href="./club.css?v=63378a5c2887">
+<link rel="stylesheet" href="./stage.css?v=63378a5c2887">
 </head>
 <body>
 <div id="waiting" hidden>
@@ -24,15 +24,25 @@
 </div>
 <div id="club">
 <header id="mast">
- <h1><img alt="" src="./club.svg">Hyperreality Club</h1>
- <nav id="views" aria-label="Viewpoint">
-  <button id="circle" data-do="circle" aria-pressed="true"><span data-icon="circle"></span>Circle</button>
-  <button id="across" data-do="across" aria-pressed="false"><span data-icon="across"></span>Across</button>
- </nav>
+ <div class="identity">
+  <h1><img alt="" src="./club.svg">Hyperreality Club</h1>
+  <nav id="views" aria-label="Viewpoint">
+   <button id="circle" data-do="circle" aria-pressed="true"><span data-icon="circle"></span>Circle</button>
+   <button id="across" data-do="across" aria-pressed="false"><span data-icon="across"></span>Across</button>
+  </nav>
+ </div>
+ <div id="controls" role="group" aria-label="Audio and video controls">
+  <div class="media">
+   <button id="mic" data-do="mic" aria-pressed="false"><span data-icon="mic"></span><span>Mic off</span></button>
+   <button id="cam" data-do="cam" aria-pressed="false" title="Everyone can see your camera cutout. Some background may show."><span data-icon="cam"></span><span>Camera off</span></button>
+   <button id="sound" data-do="sound" aria-pressed="true"><span data-icon="sound"></span><span>Sound on</span></button>
+  </div>
+  <button id="leave" data-do="leave" title="Leave the club"><span data-icon="leave"></span><span>Leave</span></button>
+ </div>
  <div class="actions">
   <button id="help" data-do="help" aria-label="Help and games" title="Help and games">?</button>
   <button id="invite" data-do="invite"><span data-icon="invite"></span>Invite</button>
-  <button id="sidebar" data-do="sidebar" aria-expanded="true" aria-controls="desk" title="Hide panel"><span data-icon="panel"></span><span>Panel</span></button>
+  <button id="sidebar" data-do="sidebar" aria-expanded="true" aria-controls="desk" title="Hide panel" aria-label="Panel"><span data-icon="panel"></span><span>Panel</span></button>
  </div>
 </header>
 <main>
@@ -40,17 +50,9 @@
   <div id="stage">
    <button id="roomMode" data-do="rooms" hidden><span></span><span data-icon="down"></span></button>
   </div>
-  <div id="controls" role="group" aria-label="Move and talk">
-   <p id="dragHint"><span data-icon="drag"></span>Drag your seat to move.</p>
-   <button id="detach" data-do="end" hidden></button>
-   <button id="listen" data-do="listen" hidden>Enable sound</button>
-   <div class="media">
-    <button id="mic" data-do="mic" aria-pressed="false"><span data-icon="mic"></span><span>Mic off</span></button>
-    <button id="cam" data-do="cam" aria-pressed="false" title="Everyone can see your camera cutout. Some background may show."><span data-icon="cam"></span><span>Camera off</span></button>
-    <button id="sound" data-do="sound" aria-pressed="true"><span data-icon="sound"></span><span>Sound on</span></button>
-   </div>
-   <button id="leave" data-do="leave"><span data-icon="leave"></span><span>Leave</span></button>
-  </div>
+  <button id="detach" data-do="end" hidden></button>
+  <button id="listen" data-do="listen" hidden>Enable sound</button>
+  <p id="dragHint"><span data-icon="drag"></span>Drag your seat to move.</p>
  </section>
  <aside id="desk" aria-label="View, seats and chat">
   <div id="pov">
@@ -102,6 +104,6 @@
 </dialog>
 <div id="notice" role="status" hidden></div>
 <noscript>Please turn on JavaScript to enter Hyperreality Club.</noscript>
-<script type="module" src="./club.js?v=a5eaf21e5740"></script>
+<script type="module" src="./club.js?v=63378a5c2887"></script>
 </body>
 </html>

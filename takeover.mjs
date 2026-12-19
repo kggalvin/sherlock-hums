@@ -1,4 +1,4 @@
-import * as cast from './standins.mjs?v=a5eaf21e5740'
+import * as cast from './standins.mjs?v=63378a5c2887'
 // Just Between Us Chatbots. The desk sees text and the clock, never the camera.
 // All times inside take are relative to r.since so pausing the main clock also
 // pauses the performers and the seven-second hold after the last response.

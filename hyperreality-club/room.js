@@ -1,7 +1,7 @@
 // Only the host tab maintains the roster. PeerJS introduces control channels.
 // Camera tracks, connected tubes, text and game moves go directly between seats.
-import {Lines} from './lines.js?v=a5eaf21e5740'
-import {agentNames} from './agents.js?v=a5eaf21e5740'
+import {Lines} from './lines.js?v=63378a5c2887'
+import {agentNames} from './agents.js?v=63378a5c2887'
 
 const iceServers=[{urls:'stun:stun.l.google.com:19302'}]
 const label='hyperreality-club-v2'
@@ -126,6 +126,12 @@ export class Roster {
         require(Number.isFinite(a.angle),'Choose a position on the ring.')
         me.angle=degrees(a.angle);this.manual=true
         break
+      case 'placeAgent':
+        host()
+        require(other?.agent,'Only agents can be placed by the host.')
+        require(Number.isFinite(a.angle),'Choose a position on the ring.')
+        other.angle=degrees(a.angle);this.manual=true
+        break
       case 'pov':
         require(inRange(a.near,0,45)&&inRange(a.far,20,220),'Choose a valid viewing range.')
         require(a.agents===undefined||typeof a.agents==='boolean','Invalid agent setting.')
@@ -243,7 +249,7 @@ export class Room {
     const ms=this.demoMode?Math.min(this.deadline-Date.now(),host?5000:7500):16000
     this.timeout=setTimeout(()=>this._networkError('The host or signalling service is unavailable. Please try again.'),ms)
     try{
-      const [{Peer},id]=await Promise.all([import('./peer.js?v=a5eaf21e5740'),peerAddress(this.code)])
+      const [{Peer},id]=await Promise.all([import('./peer.js?v=63378a5c2887'),peerAddress(this.code)])
       if(this.closed||!this.opening||attempt!==this.attempt)return
       const options={secure:true,debug:0,config:{iceServers}}
       const peer=this.peer=host?new Peer(id,options):new Peer(options)
@@ -468,9 +474,20 @@ export class Room {
   rename(name){return this._do({op:'rename',name:clean(name)})}
   addBot(portrait){return this._do({op:'add',portrait})}
   removeBot(id){return this._do({op:'remove',id})}
+  cancelAdjustment(key){
+    clearTimeout(this.adjustments.get(key)?.timer)
+    this.adjustments.delete(key)
+  }
+  placeAgent(id,angle,commit=false){
+    if(!this.board?.find(id)?.agent||!Number.isFinite(angle))return false
+    const action={op:'placeAgent',id,angle:degrees(angle)}
+    if(!commit)return this._adjust(action)
+    this.cancelAdjustment(action.op)
+    return this._do(action)
+  }
   space(){
-    clearTimeout(this.adjustments.get('move')?.timer)
-    this.adjustments.delete('move')
+    this.cancelAdjustment('move')
+    this.cancelAdjustment('placeAgent')
     return this._do({op:'space'})
   }
   move(angle){

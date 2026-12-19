@@ -1,7 +1,7 @@
-import {Room} from './room.js?v=a5eaf21e5740'
-import {Stage,symbol,symbols,symbolAt,canSeePanel} from './stage.js?v=a5eaf21e5740'
-import {ClubVoice} from './club-voice.js?v=a5eaf21e5740'
-import {linesFor,reply} from './agents.js?v=a5eaf21e5740'
+import {Room} from './room.js?v=63378a5c2887'
+import {Stage,symbol,symbols,symbolAt,canSeePanel} from './stage.js?v=63378a5c2887'
+import {ClubVoice} from './club-voice.js?v=63378a5c2887'
+import {linesFor,reply} from './agents.js?v=63378a5c2887'
 
 const $=id=>document.getElementById(id)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
@@ -13,10 +13,10 @@ const shapes={
  across:'<path d="M1 12Q12 -2 23 12Q12 26 1 12Z"/><circle cx="12" cy="12" r="4"/>',
  invite:'<circle cx="9" cy="7" r="4"/><path d="M2 21v-2q0-6 7-6t7 6v2M19 8v6m-3-3h6"/>',
  panel:'<rect x="2.5" y="4" width="19" height="16" rx="1"/><path d="M15 4v16"/>',
- mic:'<rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8"/>',
- cam:'<rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 10 7-4v12l-7-4"/>',
- sound:'<path d="M3 8h5l5-5v18l-5-5H3Z M16 8q4 4 0 8m3-11q7 7 0 14"/>',
- leave:'<path d="M10 3H3v18h7m-2-9h14m-5-5 5 5-5 5"/>',
+ mic:'<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/>',
+ cam:'<rect x="2" y="5" width="13" height="14" rx="2"/><path d="m15 10 7-4v12l-7-4z"/>',
+ sound:'<path d="M3 9h4l5-5v16l-5-5H3Z M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>',
+ leave:'<path d="M10 3H4a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h6M8 12h13m-5-5 5 5-5 5"/>',
  plus:'<path d="M5 12h14M12 5v14"/>',send:'<path d="m3 4 18 8-18 8 3-8Zm3 8h14"/>',
  space:'<path d="M3 5v14m18-14v14M6 12h12m-9-3-3 3 3 3m6-6 3 3-3 3"/>',
  drag:'<path d="M3 12h18m-4-4 4 4-4 4M7 8l-4 4 4 4M12 3v18M9 6l3-3 3 3m-6 12 3 3 3-3"/>'
@@ -34,7 +34,7 @@ const projected=q=>preview&&q&&(q.id===s.me||(q.agent&&preview.linked))?{...q,ne
 const mySeat=()=>projected(get(s?.me))
 const partner=()=>get(s?.pair)
 const number=q=>s.seats.findIndex(t=>t.id===q.id)+1
-const label=q=>String(number(q)).padStart(2,'0')
+const label=q=>String(number(q))
 const seat=q=>'Seat '+label(q)
 const voice=new ClubVoice({
  onSpeaking:(id,on)=>{speaking=on?id:null;paintTable()},
@@ -99,11 +99,16 @@ function setPov(near,far){
 for(const key of ['near','far'])$(key).oninput=()=>setPov($('near').valueAsNumber,$('far').valueAsNumber)
 $('syncAgents').onchange=()=>setPov($('near').valueAsNumber,$('far').valueAsNumber)
 $('resetPov').onclick=()=>setPov(0,75)
+function dragHint(){
+ const text=mode==='across'?'Drag to move around the room.':
+   host()&&s?.seats.some(q=>q.agent)?'Drag YOU or an agent.':'Drag YOU to move.'
+ markup($('dragHint'),icon('drag')+text)
+}
 function setView(view){
  mode=view
  for(const id of ['circle','across'])$(id).setAttribute('aria-pressed',String(id===view))
  $('floor').dataset.view=view
- $('dragHint').innerHTML=icon('drag')+(view==='circle'?'Drag your seat to move.':'Drag the view to move.')
+ dragHint()
  paintTable()
 }
 function showPanel(visible){
@@ -124,6 +129,7 @@ function createStage(){
  return new Stage($('stage'),{
   personIcon:icon('human'),
   onMove:angle=>room?.move(angle),
+  onMoveAgent:(id,angle,commit)=>room?.placeAgent(id,angle,commit),
   onSelect:toggleTube,
   voice,
   onCutout:(id,state)=>{
@@ -136,7 +142,7 @@ function createStage(){
 }
 function paintTable(){
  if(!s||!stage)return
- stage.set({mode,me:s.me,pair:s.pair,selected:s.pair,players:s.seats.map(q=>({
+ stage.set({mode,host:host(),game:!!puzzle,me:s.me,pair:s.pair,selected:s.pair,players:s.seats.map(q=>({
    ...projected(q),name:label(q)+(q.id===s.me?' YOU':''),
    avatar:q.portrait,bot:q.agent,stream:streams.get(q.id)||null,
    speaking:q.id===speaking,muted:true,number:number(q)
@@ -253,7 +259,7 @@ function update(state){
  }else if(s.pair&&previous.seats.findIndex(q=>q.id===s.pair)!==number(partner())-1){
    for(const el of $('messages').querySelectorAll('[data-partner]'))el.textContent=label(partner())+'　'
  }
- syncPov();directory();link();setReceiver();paintTable()
+ dragHint();syncPov();directory();link();setReceiver();paintTable()
  if(changed&&partner()){
    showTable()
    if(playOnConnect)beginGame()
@@ -299,8 +305,8 @@ function beginGame(){
  const q=partner()
  if(!q)return
  showPanel(true)
- setView('across')
  puzzle={key:positions(),step:canSee(q)?'offer':'move',note:''}
+ setView('across')
  link()
  if(q.agent)actor(linesFor(q.name)[canSee(q)?'hint'+symbolAt(mySeat().angle):'blind'])
  else room.game({kind:'ask'})
@@ -438,7 +444,7 @@ function help(){
  modal('help','Hyperreality Club',
   '<h3>Audio tubes</h3><p>Tap a free number or face to connect. Tap it again to disconnect. Each tube carries one pair’s audio and chat. Either person can detach at any time.</p>'+
   '<h3>Voices</h3><p>Tap Hear to connect to an agent. Type “story” or “dare” for a spoken reply. With your mic on, hum a steady note for a story or clue. The agents use scripted speech. Hum detection stays on your device and doesn’t transcribe speech.</p>'+
-  '<h3>Point of view</h3><p>Drag YOU in Circle or drag the view in Across. The arrow keys work too. Near and Far set the width at your seat and opposite you, as percentages of the circle’s diameter. Hosts can match agent widths, add agents, remove them with × or re-space the circle.</p>'+
+  '<h3>Point of view</h3><p>Drag YOU in Circle or drag the view in Across. The arrow keys work too. Near and Far set the width at your seat and opposite you, as percentages of the circle’s diameter. Hosts can drag agents in Circle. To see two overlap, drag one onto another and look Across. Re-space restores even spacing.</p>'+
   '<h3>Camera and mic</h3><p>Everyone sees your camera cutout. Parts of your background may show. Only your current human partner can hear your mic. A new incoming connection starts with your mic off.</p>'+
   '<h3>Blind Spot</h3><p>Trade clues about the symbols behind you. Move opposite your partner or widen both views. Match agent widths to yours to see each other more easily.</p>'+
   btn('Play Blind Spot','challenge','btn gold'))
@@ -543,7 +549,7 @@ document.addEventListener('click',async e=>{
  if(k==='leave')return leave()
  if(k==='remove')return room.removeBot(el.dataset.id)
  if(k==='add')return room.addBot()
- if(k==='space')return room.space()
+ if(k==='space'){stage.local=null;return room.space()}
  if(k==='tube')return toggleTube(el.dataset.id)
  if(k==='end')return room.disconnect()
  if(k==='mic'){voice.unlock();return room.toggleMic()}
@@ -561,9 +567,9 @@ document.addEventListener('click',async e=>{
    return speakLast()
  }
  if(k==='circle'||k==='across'){setView(k);refreshGame();return}
- if(k==='move'){showTable();return room.move(mySeat().angle+Number(v))}
+ if(k==='move'){showTable();return stage.step(Number(v))}
  if(k==='exitGame'){
-   puzzle=null;refreshGame();return
+   puzzle=null;paintTable();refreshGame();return
  }
  if(k==='challenge'){
    close();showPanel(true)
@@ -579,7 +585,7 @@ document.addEventListener('click',async e=>{
 })
 document.addEventListener('keydown',e=>{
  if(!s||$('panel').open||e.defaultPrevented||e.target.closest('input,textarea,select,[data-seat]'))return
- if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();room.move(mySeat().angle+(e.key==='ArrowLeft'?-45:45))}
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();stage.step((e.key==='ArrowLeft'?-1:1)*(e.shiftKey?5:45))}
 })
 $('panel').addEventListener('cancel',e=>{if(!s||panel==='join'){e.preventDefault();fresh()}})
 window.addEventListener('pagehide',cleanup)

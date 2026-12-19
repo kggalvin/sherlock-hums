@@ -4,7 +4,7 @@ export const wrap = a => ((a % 360) + 360) % 360
 export const signed = a => wrap(a + 180) - 180
 const deg = Math.PI / 180
 export const symbolAt = angle => Math.floor(wrap(angle + 22.5) / 45)
-export const seatNumber = n => String(n).padStart(2,'0')
+export const seatNumber = n => String(n)
 export const unit = a => ({ x:Math.sin(a * deg), y:-Math.cos(a * deg) })
 
 // The very same edge functions drive the overhead projection and the
