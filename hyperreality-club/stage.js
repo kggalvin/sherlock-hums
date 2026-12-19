@@ -1,10 +1,10 @@
-import {interior,drawRoom} from './interior.js?v=86dbeaa31c09'
-import {Tubes,connectionsFor} from './tubes.js?v=86dbeaa31c09'
-import {portrait} from './people.js?v=86dbeaa31c09'
-import {Portraits} from './portrait-feed.js?v=86dbeaa31c09'
-import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,drawFields,mix,trackRadius} from './panorama.js?v=86dbeaa31c09'
+import {interior,drawRoom} from './interior.js?v=37bb0104f97a'
+import {Tubes,connectionsFor} from './tubes.js?v=37bb0104f97a'
+import {portrait} from './people.js?v=37bb0104f97a'
+import {Portraits} from './portrait-feed.js?v=37bb0104f97a'
+import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,drawFields,mix,circleLayout,halfPortraitHeight} from './panorama.js?v=37bb0104f97a'
 export {portrait,symbol,symbols,symbolAt}
-export {canSeePanel} from './panorama.js?v=86dbeaa31c09'
+export {canSeePanel} from './panorama.js?v=37bb0104f97a'
 
 const clamp=(v,a,b)=>Math.min(Math.max(v,a),b)
 const px=n=>n.toFixed(2)+'px'
@@ -250,14 +250,15 @@ export class Stage {
    const anchors=new Map()
    if(this.across) this.drawAcross(players,view,w,h,m,anchors)
    else {
-     const n=players.length,radius=m*trackRadius
-     drawFields(this.top,players,radius,this.s.blend,this.s.light)
+     const layout=circleLayout(m,players.length)
+     const {radius,width,viewRadius}=layout
+     drawFields(this.top,players,layout,this.s.blend,this.s.light)
      const tags=tagAngles(players,m)
+     const labelRadius=viewRadius+m*.022
      for(const q of players){
        const angle=q.angle,vec=unit(angle),tag=unit(tags.get(q.id))
-       const width=m*(n>6?.173:n>4?.189:.203)
        const x=w*.5+vec.x*radius,y=h*.5+vec.y*radius
-       const lx=w*.5+tag.x*m*.207,ly=h*.5+tag.y*m*.207
+       const lx=w*.5+tag.x*labelRadius,ly=h*.5+tag.y*labelRadius
        this.position(q,x,y,width,angle,lx,ly)
        anchors.set(q.id,{x:lx,y:ly})
      }
@@ -342,7 +343,7 @@ export class Stage {
      }
      const pitch=tagHeight*1.12
      y=Math.min(y,h-tagHeight-nearby*pitch)+ahead*pitch
-     this.position(q,x,foot-width*116/210,width,0,x,y,depth)
+     this.position(q,x,foot-width*halfPortraitHeight,width,0,x,y,depth)
      anchors.set(q.id,{x,y})
    }
  }
@@ -351,12 +352,12 @@ export class Stage {
    a.el.hidden=false
    // Separate stacking contexts for heads and labels keep both numbers
    // reachable at a shared position.
-   place(a.el,x-width/2,y-width*116/210,width)
+   place(a.el,x-width/2,y-width*halfPortraitHeight,width)
    const front=this.pointer?.agent||this.s.me
    a.bust.style.zIndex=String(this.across?Math.round(10000*(3-depth)):
      q.id===front?30:q.id===this.s.pair?20:this.connected.has(q.id)?10+q.number:q.number)
    a.el.style.setProperty('--head-angle',angle+'deg')
-   place(a.name,width/2+lx-x,width*116/210+ly-y)
+   place(a.name,width/2+lx-x,width*halfPortraitHeight+ly-y)
  }
  close(){
    cancelAnimationFrame(this.frame)

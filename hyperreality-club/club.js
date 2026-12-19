@@ -1,9 +1,9 @@
-import {Room} from './room.js?v=86dbeaa31c09'
-import {Stage,symbol,symbols,symbolAt,canSeePanel} from './stage.js?v=86dbeaa31c09'
-import {ClubVoice} from './club-voice.js?v=86dbeaa31c09'
-import {SpeechInput} from './speech-input.js?v=86dbeaa31c09'
-import {Conversation} from './conversation.js?v=86dbeaa31c09'
-import {linesFor,reply} from './agents.js?v=86dbeaa31c09'
+import {Room} from './room.js?v=37bb0104f97a'
+import {Stage,symbol,symbols,symbolAt,canSeePanel} from './stage.js?v=37bb0104f97a'
+import {ClubVoice} from './club-voice.js?v=37bb0104f97a'
+import {SpeechInput} from './speech-input.js?v=37bb0104f97a'
+import {Conversation} from './conversation.js?v=37bb0104f97a'
+import {linesFor,reply} from './agents.js?v=37bb0104f97a'
 
 const $=id=>document.getElementById(id)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
@@ -665,7 +665,7 @@ function help(){
   '<p>Under Connections, choose a chat number to type privately or play Blind Spot. When you have two or more agents, try Hear agents together for a local sound check. Only the selected agent listens for your speech. All human seats with Send enabled can still hear you when your mic is on.</p>'+
   '<h3>Voices</h3><p>Tap Hear, turn on your mic and wait for Listening. Say “tell me a story” or “give me a dare,” then pause. English speech recognition runs on your device while connected to an agent. Switch it off in Settings. You can also type, or hum one steady note for a story or clue.</p>'+
   '<p>Ask something else and the agent improvises with a small local AI. It can make things up. Its short conversation memory clears when you disconnect from it. Models download on first use. See Settings for sizes and controls.</p>'+
-  '<h3>Point of view</h3><p>Drag YOU in Circle or drag the view in Across. The arrow keys work too. Near and Far set the width behind your head and opposite you, as percentages of the circle’s diameter. Hosts can drag agents in Circle. To see two overlap, drag one onto another and look Across. Re-space restores even spacing.</p>'+
+  '<h3>Point of view</h3><p>Drag YOU in Circle or drag the view in Across. The arrow keys work too. The thin circle marks the seat track. Near sets the width at the bottom of your portrait and Far sets it at the opposite portrait. Both use the distance between those points as 100%. Hosts can drag agents in Circle. To see two overlap, drag one onto another and look Across. Re-space restores even spacing.</p>'+
   '<h3>Circle colors</h3><p>Balanced blends the seat colors as you move. Additive mixes light, Subtractive mixes paints and Multiply stacks tinted layers. Overlap light has the strongest effect where everyone’s view intersects. These settings are yours alone.</p>'+
   '<h3>Camera and mic</h3><p>Everyone sees your camera cutout. Parts of your background may show. Closing your last connection switches your mic off. Headphones help keep other voices out of your mic.</p>'+
   '<h3>Blind Spot</h3><p>Trade clues about the symbols behind you. Move opposite your partner or widen both views. Match agent widths to yours to see each other more easily.</p>'+

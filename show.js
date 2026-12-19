@@ -1,12 +1,12 @@
-import {call,disconnect} from './transport.js?v=86dbeaa31c09'
-import {Voices,greetings} from './voices.js?v=86dbeaa31c09'
-import {Mesh} from './mesh.js?v=86dbeaa31c09'
-import {portrait,bureau} from './art.js?v=86dbeaa31c09'
-import {Choir} from './choir.js?v=86dbeaa31c09'
-import {Ritual} from './ritual.js?v=86dbeaa31c09'
-import {ShoulderCast,partnerPortrait} from './shoulder-art.js?v=86dbeaa31c09'
-import qr from './qr.js?v=86dbeaa31c09'
-import {$,esc,icon,btn,line,rules,guest,formatName,shoulderName,jamName,programme,publicShoulder,renderBoard,renderFile} from './ui.js?v=86dbeaa31c09'
+import {call,disconnect} from './transport.js?v=37bb0104f97a'
+import {Voices,greetings} from './voices.js?v=37bb0104f97a'
+import {Mesh} from './mesh.js?v=37bb0104f97a'
+import {portrait,bureau} from './art.js?v=37bb0104f97a'
+import {Choir} from './choir.js?v=37bb0104f97a'
+import {Ritual} from './ritual.js?v=37bb0104f97a'
+import {ShoulderCast,partnerPortrait} from './shoulder-art.js?v=37bb0104f97a'
+import qr from './qr.js?v=37bb0104f97a'
+import {$,esc,icon,btn,line,rules,guest,formatName,shoulderName,jamName,programme,publicShoulder,renderBoard,renderFile} from './ui.js?v=37bb0104f97a'
 const query=new URLSearchParams(location.hash.slice(1)),stage=query.get('tv')
 const roomKey='sherlock-pages-seat-v1:'+new URL('.',location.href).pathname, choir=new Choir(), screens=new Map(), peers=new Map()
 const screenKey=stage||crypto.getRandomValues(new Uint32Array(3)).join('')
@@ -203,7 +203,7 @@ function syncJam(){
  if(!active){closeJam();return}
  if(jam){jam.update(s);return}
  if(loadingJam)return
- const pending=loadingJam=import('./jam-player.js?v=86dbeaa31c09')
+ const pending=loadingJam=import('./jam-player.js?v=37bb0104f97a')
  pending.then(({JamPlayer})=>{
    if(loadingJam!==pending)return
    jam=new JamPlayer({stage,refresh:refreshAudio,command,toast})

@@ -7,37 +7,39 @@ export const symbolAt = angle => Math.floor(wrap(angle + 22.5) / 45)
 export const seatNumber = n => String(n)
 export const unit = a => ({ x:Math.sin(a * deg), y:-Math.cos(a * deg) })
 
-// Leave the tips inside the viewport, including the two vertical seats.
-export const trackRadius=.335
-const extension=.15/trackRadius
+// The fine track passes through the portraits. Cameras sit on the
+// concentric ring through their inward-facing bottom edges. Derive both
+// from the same placement, including the smaller sizes for 5–8 seats.
+export const halfPortraitHeight=116/210
+export function circleLayout(size,count){
+  const radius=size*.335
+  const width=size*(count>6 ? .173 : count>4 ? .189 : .203)
+  return {radius,width,viewRadius:radius-width*halfPortraitHeight}
+}
 
 // The very same edge functions drive the overhead projection and the
 // intersection of the viewing rays with the opposite wall.
 export function frustum({angle, near=0, far=75}) {
   const eye = unit(angle)
   const a = near / 100, b = far / 100
-  // Move the near plane behind the head. A ray is tangent to the track
-  // at halfWidth(0)*b = 1. Stay just inside that limit for wide lenses.
-  const maxReach=b>1?2*(1-a*b)/(b*b-1):Infinity
-  const reach=Math.min(extension,.9975*maxReach)
-  const halfWidth = depth => a + (b - a) * (depth + reach) / (2 + reach)
+  const halfWidth = depth => a + (b - a) * depth / 2
   const depth = p => 1 - p.x * eye.x - p.y * eye.y
   const offset = p => p.x * eye.y - p.y * eye.x
   // For a wall point d degrees from the opposite chair, depth=1+cos(d),
   // offset=sin(d). Solve offset=halfWidth(depth) using t=tan(d/2).
   // The first solution bounds the far arc. A wide near edge may also
   // intersect the wall beside the viewer; that arc is behind the frame.
-  const span = 2 * Math.atan(b / (1 + Math.sqrt(Math.max(0,1-halfWidth(0)*b)))) / deg
+  const span = 2 * Math.atan(b / (1 + Math.sqrt(Math.max(0,1-a*b)))) / deg
   const relative = bearing => signed(bearing - angle - 180)
   return {
-    eye, depth, halfWidth, offset, span, relative, reach,
+    eye, depth, halfWidth, offset, span, relative,
     contains: bearing => Math.abs(relative(bearing)) <= span + 1e-6,
     // Horizontal coordinate in the forward frame, -1 at left to +1 at right.
     project: bearing => {
       const angle = relative(bearing)*deg
       return Math.sin(angle)/halfWidth(1 + Math.cos(angle))
     },
-    sides: [p=>depth(p)+reach, p=>halfWidth(depth(p))-offset(p), p=>halfWidth(depth(p))+offset(p)]
+    sides: [depth, p=>halfWidth(depth(p))-offset(p), p=>halfWidth(depth(p))+offset(p)]
   }
 }
 export function canSeePanel(viewer, guest) {
@@ -197,7 +199,8 @@ function clip(poly, side) {
   }
   return out
 }
-export function drawFields(canvas,players,radius,mode='balanced',light=0) {
+export function drawFields(canvas,players,layout,mode='balanced',light=0) {
+  const {viewRadius:radius}=layout
   const w=canvas.clientWidth, h=canvas.clientHeight
   const dpr=Math.min(2,window.devicePixelRatio||1)
   const seats=[...players].sort((a,b)=>a.number-b.number)
@@ -230,26 +233,12 @@ export function drawFields(canvas,players,radius,mode='balanced',light=0) {
       }
     }
   }
-  // Mark the tip itself even when a second beam crosses it at full white.
-  for(const [i,seat] of seats.entries()){
-    const {reach,halfWidth}=frustum(seat)
-    const length=Math.min(.21,reach)
-    const a=halfWidth(-reach),b=halfWidth(length-reach)
-    if(length<=0)continue
-    g.save()
-    g.globalAlpha=Math.max(0,1-a/.2)
-    g.rotate(seat.angle*deg)
-    g.translate(0,-1-reach)
-    const color=lights[i].join(',')
-    const tip=g.createLinearGradient(0,0,0,length)
-    tip.addColorStop(0,'rgb('+color+')')
-    tip.addColorStop(1,'rgba('+color+',0)')
-    g.fillStyle=tip
-    g.beginPath()
-    g.moveTo(-a,0);g.lineTo(a,0);g.lineTo(b,length);g.lineTo(-b,length);g.closePath()
-    g.fill()
-    g.restore()
-  }
+  // One CSS pixel at any viewport scale. The portraits sit over the line.
+  g.beginPath()
+  g.arc(0,0,layout.radius/radius,0,2*Math.PI)
+  g.strokeStyle='rgba(33,33,33,.62)'
+  g.lineWidth=1/radius
+  g.stroke()
 }
 
 export const symbols=['Moon','Star','Eye','Key','Flame','Heart','Crown','Spiral']
