@@ -1,4 +1,4 @@
-import { cast } from './club-bank.js?v=0b4720bde6ed'
+import { cast } from './club-bank.js?v=08c15f113eac'
 
 // Only the actor on the other end of this line is loaded. The recording is
 // rendered locally to the speakers, never to a WebRTC mic track.
@@ -185,7 +185,7 @@ export class ClubVoice {
   }
 
   // A hum is a local button you can sing. Look for one steady pitched note
-  // while an agent line is open. There is no speech recognition or recording.
+  // while an agent line is open, independently of the speech recognizer.
   listen(id, stream) {
     const mic = id && stream?.getAudioTracks().find(t => t.readyState === 'live')
     if (mic && this.listener?.mic === mic && this.listener.id === id) return

@@ -1,10 +1,10 @@
-import {interior,drawRoom} from './interior.js?v=0b4720bde6ed'
-import {Tubes} from './tubes.js?v=0b4720bde6ed'
-import {portrait} from './people.js?v=0b4720bde6ed'
-import {Portraits} from './portrait-feed.js?v=0b4720bde6ed'
-import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,drawFields,mix,trackRadius} from './panorama.js?v=0b4720bde6ed'
+import {interior,drawRoom} from './interior.js?v=08c15f113eac'
+import {Tubes} from './tubes.js?v=08c15f113eac'
+import {portrait} from './people.js?v=08c15f113eac'
+import {Portraits} from './portrait-feed.js?v=08c15f113eac'
+import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,drawFields,mix,trackRadius} from './panorama.js?v=08c15f113eac'
 export {portrait,symbol,symbols,symbolAt}
-export {canSeePanel} from './panorama.js?v=0b4720bde6ed'
+export {canSeePanel} from './panorama.js?v=08c15f113eac'
 
 const clamp=(v,a,b)=>Math.min(Math.max(v,a),b)
 const px=n=>n.toFixed(2)+'px'
