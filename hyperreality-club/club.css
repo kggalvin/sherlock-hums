@@ -109,8 +109,10 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,24vw,350px);mi
 .slider input::-moz-range-track{height:2px;background:#a5a5a5}
 .slider input::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius:50%;background:#333;margin-top:-6px}
 .slider input::-moz-range-thumb{width:14px;height:14px;border:0;background:#333;border-radius:50%}
-#agentLink{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:#4f4f4f;cursor:pointer;width:fit-content}
-#agentLink input{accent-color:var(--text);width:15px;height:15px;margin:0;cursor:pointer}
+#sizeRow{margin-bottom:10px}
+#floor[data-view=circle]+#desk #gridRow{display:none}
+#agentLink,#gridRow{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:#4f4f4f;cursor:pointer;width:fit-content}
+#agentLink input,#gridRow input{flex-shrink:0;accent-color:var(--text);width:15px;height:15px;margin:0;cursor:pointer}
 .deskTop{padding-top:20px}
 #roomCode{padding:2px 4px;border:1px solid var(--rule)}
 .sub,#game p,dialog p{font-size:14px;color:var(--muted)}
@@ -232,7 +234,7 @@ dialog input{display:block;margin:9px 0}
  #mast #invite{padding:0 12px}
 }
 @media(max-width:1020px){
- #mast #sidebar span:last-child{display:none}
+ #mast #sidebar [data-icon]{display:none}
  #controls{--slot:62px}
 }
 @media(max-width:900px){
@@ -267,7 +269,7 @@ dialog input{display:block;margin:9px 0}
  .actions{grid-area:1/1}
  #views{grid-area:2/1;justify-self:start}
  #controls{grid-area:2/1;justify-self:end;--slot:64px}
- #mast #sidebar span:last-child{display:inline}
+ #mast #sidebar [data-icon]{display:inline-grid}
  #dragHint{bottom:7px;left:7px;font-size:12px}
  #detach,#listen{right:7px}
  #detach{top:6px}
@@ -276,12 +278,14 @@ dialog input{display:block;margin:9px 0}
 @media(max-width:700px){
  .management button{flex:1;padding:0 8px}
  #messageForm input,dialog input{font-size:16px}
- #mast #sidebar span:last-child,#views [data-icon]{display:none}
+ #mast #sidebar .panelNoun,#views [data-icon]{display:none}
  #mast #sidebar{padding:0 8px}
  #mast #invite{font-size:13px;gap:5px;padding:0 10px}
  #views button{width:68px;font-size:13px}
 }
 @media(max-width:490px){
+ #mast #sidebar [data-icon]{display:none}
+ #mast #sidebar{min-width:52px;font-size:13px}
  #mast{padding:0 3vw;column-gap:4px}
  h1{font-size:17px}
  #views button{width:62px}
@@ -327,14 +331,7 @@ dialog input{display:block;margin:9px 0}
 #waiting>div{max-width:375px;text-align:center}
 #waiting p{margin:8px 0 18px;color:var(--muted);font-size:14px}
 #waiting .inline{justify-content:center}
-#roomMode{position:absolute;left:14px;top:12px;z-index:8;display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.94);border:1px solid var(--rule);font-size:13px;font-weight:500;padding:6px 10px}
-#roomMode:hover{border-color:#888}
-#roomMode svg{width:14px;height:14px}
 .guestLink .num svg{width:15px;height:15px}
-@media(max-width:700px){
- #roomMode{left:7px;top:6px;font-size:11px;padding:5px;gap:2px}
- #roomMode svg{width:11px;height:11px}
-}
 
 /* Across keeps the live seat map below a full-width panorama. */
 #roomControls,#viewControls{display:contents}
@@ -352,8 +349,6 @@ main:has(#panorama:not([hidden])){
 }
 #club #floor[data-view=across] #stage{height:100%;min-height:0}
 @container (max-width:360px){
- #floor[data-view=across] #roomMode{left:6px;top:6px;padding:4px;max-width:36%;font-size:11px}
- #floor[data-view=across] #roomMode span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  #floor #dragHint{display:none}
  #floor #detach{right:6px;top:6px;min-width:38px;min-height:28px;padding:0 6px;font-size:13px}
 }
@@ -402,7 +397,7 @@ main:has(#panorama:not([hidden])):has(#desk[hidden]){
  }
  #floor[data-view=across]+#desk #roomControls{grid-column:1/-1;border-top:1px solid var(--rule)}
  #floor[data-view=across]+#desk #pov{padding:10px 0}
- #floor[data-view=across]+#desk :is(.slider label,.slider output,#agentLink,.blendRow,#resetColors,#resetPov){font-size:12px}
+ #floor[data-view=across]+#desk :is(.slider label,.slider output,#agentLink,#gridRow,.blendRow,#resetColors,#resetPov){font-size:12px}
  #floor[data-view=across]+#desk #viewControls .sectionTitle{flex-wrap:wrap;gap:4px}
  #floor[data-view=across]+#desk #viewControls h2{font-size:14px}
  #floor[data-view=across]+#desk .blendRow{flex-wrap:wrap;gap:4px}

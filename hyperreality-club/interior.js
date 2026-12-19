@@ -1,7 +1,7 @@
 // Inward view from a unit-radius track. The wall is a surface of revolution:
 // two quarter circles meet the flat floor and ceiling tangentially. Both
 // caps continue to the axis, so there is no inner wall or opening.
-import {frustum,mix} from './panorama.js?v=33cfdb125389'
+import {frustum,fieldColor} from './panorama.js?v=995bac9b348a'
 
 const rad=Math.PI/180
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
@@ -9,10 +9,10 @@ const cove=.76, cap=.64
 const ring=phi=>({radius:cap+cove*Math.cos(phi*rad),height:cove*Math.sin(phi*rad)})
 const falloff=x=>1-x*x*(3-2*x)
 
-export function interior(viewer,w,h){
+export function interior(viewer,w,h,scale=1){
   const frame=frustum(viewer)
   const horizon=.435*h
-  const size=Math.min(w*.425,h*.39)*clamp(Math.pow(75/(viewer.far??75),.44),.62,1.18)
+  const size=Math.min(w*.425,h*.39)*clamp(Math.pow(75/(viewer.far??75),.44),.62,1.18)*scale
   const focal=h*clamp(1.08*Math.sqrt(75/(viewer.far??75)),.85,1.27)
   // Project a point anywhere on the enclosing surface. The horizontal
   // projection is exactly the section of the POV field at this depth.
@@ -62,41 +62,52 @@ for(let i=0;i<8;i++)profile.push({radius:i*cap/8,height:-cove})
 for(let i=-90;i<=90;i+=3)profile.push(ring(i))
 for(let i=7;i>=0;i--)profile.push({radius:i*cap/8,height:cove})
 
-function pool(g,x,y,rx,ry,ink,alpha){
-  if(x+rx<0||x-rx>g.canvas.clientWidth)return
-  g.save()
-  g.translate(x,y)
-  g.scale(rx,ry)
-  const light=g.createRadialGradient(0,0,0,0,0,1)
-  for(const [r,a] of [[0,1],[.43,.58],[.78,.12],[1,0]])
-    light.addColorStop(r,'rgba('+ink+','+(alpha*a)+')')
-  g.fillStyle=light
-  g.fillRect(-1,-1,2,2)
-  g.restore()
+// The viewer counts towards the angular width but never sees their own band.
+// Sweep edges in bearing order so overlapping bands use the same seat mask
+// as Circle, independent of depth, paint order, or the zero-degree seam.
+export function wallBands(room,people){
+  const half=180/(people.length+1)
+  const edges=[]
+  for(const {player,delta} of people){
+    const bit=1<<(player.number-1)
+    for(const center of [delta-360,delta,delta+360]){
+      const left=Math.max(-room.span,center-half)
+      const right=Math.min(room.span,center+half)
+      if(left<right)edges.push({at:left,bit},{at:right,bit})
+    }
+  }
+  edges.sort((a,b)=>a.at-b.at)
+  const bands=[]
+  let mask=0,left=-room.span
+  for(const {at,bit} of edges){
+    if(mask&&at-left>1e-8)bands.push({left,right:at,mask})
+    mask^=bit
+    left=at
+  }
+  return bands
 }
 
-export function drawRoom(canvas,room,people){
-  const {w,h,surface,view,horizon}=room
+export function drawRoom(canvas,room,people,{blend,light,grid=false}={}){
+  const {w,h,surface,view}=room
   const dpr=Math.min(window.devicePixelRatio||1,2)
-  const key=[w,h,dpr,view,room.span,room.halfWidth(0),...people.flatMap(p=>[p.player.number,p.delta])].join('/')
+  const key=[w,h,dpr,view,room.span,room.halfWidth(0),blend,light,grid,...people.flatMap(p=>[p.player.number,p.delta])].join('/')
   if(canvas.dataset.frame===key)return
   canvas.dataset.frame=key
   if(canvas.width!==Math.round(w*dpr))canvas.width=Math.round(w*dpr)
   if(canvas.height!==Math.round(h*dpr))canvas.height=Math.round(h*dpr)
   const g=canvas.getContext('2d')
-  g.setTransform(dpr,0,0,dpr,0,0)
+  g.setTransform(1,0,0,1,0,0)
   g.fillStyle='#fff'
-  g.fillRect(0,0,w,h)
-  for(const {player,delta,width,foot,x} of people){
-    const light=surface(delta,1.26,0)
-    if(!light||Math.abs(delta)>room.span+38)continue
-    const ink=mix(1<<(player.number-1)).rgb.join(',')
-    // Light falls on the outer wall a little behind its source. A shorter,
-    // flatter reflection at the floor gives a second cue to distance.
-    const r=Math.max(width*.97,w*.15)
-    pool(g,light.x,horizon,r,h*.64,ink,.39)
-    pool(g,x,foot+width*.055,width*.78,width*.22,ink,.24)
+  g.fillRect(0,0,canvas.width,canvas.height)
+  const all=(1<<(people.length+1))-1
+  const edge=d=>Math.round(room.screenX(d)*dpr)
+  for(const {left,right,mask} of wallBands(room,people)){
+    const x=edge(left)
+    g.fillStyle=fieldColor(mask,all,blend,light).fill
+    g.fillRect(x,0,edge(right)-x,canvas.height)
   }
+  if(!grid)return
+  g.setTransform(dpr,0,0,dpr,0,0)
   g.lineJoin='round'
   function line(points,major=false){
     let open=false

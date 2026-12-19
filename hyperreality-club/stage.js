@@ -1,10 +1,10 @@
-import {interior,drawRoom} from './interior.js?v=33cfdb125389'
-import {Tubes,connectionsFor} from './tubes.js?v=33cfdb125389'
-import {portrait} from './people.js?v=33cfdb125389'
-import {Portraits} from './portrait-feed.js?v=33cfdb125389'
-import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,drawFields,mix,agentColor,circleLayout,halfPortraitHeight} from './panorama.js?v=33cfdb125389'
-export {portrait,symbol,symbols,symbolAt}
-export {canSeePanel} from './panorama.js?v=33cfdb125389'
+import {interior,drawRoom} from './interior.js?v=995bac9b348a'
+import {Tubes,connectionsFor} from './tubes.js?v=995bac9b348a'
+import {portrait} from './people.js?v=995bac9b348a'
+import {Portraits} from './portrait-feed.js?v=995bac9b348a'
+import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,drawFields,mix,agentColor,circleLayout,halfPortraitHeight,turnStep} from './panorama.js?v=995bac9b348a'
+export {portrait,symbol,symbols,symbolAt,turnStep}
+export {canSeePanel} from './panorama.js?v=995bac9b348a'
 
 const clamp=(v,a,b)=>Math.min(Math.max(v,a),b)
 const px=n=>n.toFixed(2)+'px'
@@ -74,7 +74,7 @@ export class Stage {
      arrow.setAttribute('aria-label',step<0?'Move counterclockwise':'Move clockwise')
      arrow.title=arrow.getAttribute('aria-label')
      arrow.innerHTML=`<svg viewBox="0 0 32 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(${step<0?32:0} 0) scale(${step} 1)" d="M4 17Q14 8 27 12M20 4L28 12L19 18"/></svg>`
-     arrow.onclick=()=>this.step(step*22.5)
+     arrow.onclick=e=>this.step(step*(e.shiftKey?5:turnStep))
    }
    this.events=new AbortController()
    this.resize=new ResizeObserver(()=>this.arrange())
@@ -89,14 +89,14 @@ export class Stage {
  keyboard(e){
    if(!this.s||!e.target.closest('.hcSeat,.hcArrow'))return
    const n=({ArrowLeft:-1,ArrowRight:1,ArrowUp:1,ArrowDown:-1})[e.key]
-   if(n){e.preventDefault();this.step(n*(e.shiftKey?5:45))}
+   if(n){e.preventDefault();this.step(n*(e.shiftKey?5:turnStep))}
  }
  bearing(e){
    const r=this.root.getBoundingClientRect()
    return wrap(Math.atan2(e.clientX-r.left-r.width/2,r.top+r.height/2-e.clientY)*180/Math.PI)
  }
  down(e){
-   if(this.pointer||!this.s||!e.isPrimary||e.button!==0||e.target.closest('.hcKeys,#roomMode'))return
+   if(this.pointer||!this.s||!e.isPrimary||e.button!==0||e.target.closest('.hcKeys'))return
    const node=e.target.closest('.hcSeat')
    const who=node?.dataset.seat
    const across=e.currentTarget===this.panorama
@@ -271,11 +271,11 @@ export class Stage {
    if(moving&&!this.frame)this.frame=requestAnimationFrame(()=>{this.frame=null;this.arrange()})
    const view=this.slots.get(this.s.me).bearing
    const anchors=new Map()
-   const layout=circleLayout(m,players.length)
+   const layout=circleLayout(m,players.length,this.s.avatarScale)
    const {radius,width,viewRadius}=layout
    drawFields(this.top,players,layout,this.s.blend,this.s.light)
    const tags=tagAngles(players,m)
-   const labelRadius=viewRadius+m*.022
+   const labelRadius=viewRadius+Math.max(8,m*.022)
    for(const q of players){
      const angle=q.angle,vec=unit(angle),tag=unit(tags.get(q.id))
      const x=w*.5+vec.x*radius,y=h*.5+vec.y*radius
@@ -295,11 +295,11 @@ export class Stage {
    this.tubes.set(this.s,views)
  }
  drawAcross(players,view,w,h,m,anchors){
-   const frame=interior({...this.self,angle:view},w,h)
+   const frame=interior({...this.self,angle:view},w,h,this.s.avatarScale)
    this.span=frame.span
    const others=players.filter(q=>q.id!==this.s.me)
    const people=others.map(q=>frame.project(q,others))
-   drawRoom(this.grid,frame,people)
+   drawRoom(this.grid,frame,people,this.s)
    // World-fixed bearings replace the game symbols outside Blind Spot.
    // They leave the screen by cropping, never by jumping to the next bay.
    const panelSize=clamp(m*.072,25,56)
@@ -317,7 +317,7 @@ export class Stage {
      }
      if(panel.hidden)continue
      if(!this.s.game){
-       place(panel,point.x,point.y,panelSize)
+       place(panel,point.x,clamp(h*.065,11,18),panelSize)
        continue
      }
      if(!play)continue

@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#ffffff">
 <title>Hyperreality Club</title>
 <link rel="icon" href="./club.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./club.css?v=33cfdb125389">
-<link rel="stylesheet" href="./stage.css?v=33cfdb125389">
+<link rel="stylesheet" href="./club.css?v=995bac9b348a">
+<link rel="stylesheet" href="./stage.css?v=995bac9b348a">
 </head>
 <body>
 <div id="waiting" hidden>
@@ -42,15 +42,13 @@
  <div class="actions">
   <button id="help" data-do="help" aria-label="Help and games" title="Help and games">?</button>
   <button id="invite" data-do="invite"><span data-icon="invite"></span>Invite</button>
-  <button id="sidebar" data-do="sidebar" aria-expanded="true" aria-controls="desk" title="Hide panel" aria-label="Panel"><span data-icon="panel"></span><span>Panel</span></button>
+  <button id="sidebar" data-do="sidebar" aria-expanded="true" aria-controls="desk" title="Hide panel" aria-label="Hide panel"><span data-icon="panel"></span><span><span id="panelVerb">Hide</span><span class="panelNoun"> panel</span></span></button>
  </div>
 </header>
 <main>
  <section id="panorama" aria-label="Across the room" hidden></section>
  <section id="floor" aria-label="Club table" data-view="circle">
-  <div id="stage">
-   <button id="roomMode" data-do="rooms" hidden><span></span><span data-icon="down"></span></button>
-  </div>
+  <div id="stage"></div>
   <button id="detach" data-do="end" hidden></button>
   <button id="listen" data-do="listen" hidden>Enable sound</button>
   <p id="dragHint"><span data-icon="drag"></span>Drag your seat to move.</p>
@@ -74,8 +72,13 @@
    <label id="agentLink"><input type="checkbox" id="syncAgents"> Match agents to my view width</label>
    <div id="colors">
     <div class="sectionTitle">
-     <h2>Circle colors</h2>
-     <button type="button" id="resetColors" aria-label="Reset circle colors">Reset</button>
+     <h2>Appearance</h2>
+     <button type="button" id="resetColors" aria-label="Reset appearance">Reset</button>
+    </div>
+    <div class="slider" id="sizeRow">
+     <label for="avatarSize">Avatar size</label><output id="sizeValue" for="avatarSize">100%</output>
+     <input id="avatarSize" type="range" min="70" max="150" value="100" step="5" aria-describedby="sizeInfo">
+     <span id="sizeInfo" class="sr">Resize all avatars and camera videos in both of your views.</span>
     </div>
     <div class="blendRow">
      <label for="blend">Blend mode</label>
@@ -99,6 +102,7 @@
      <option value="white">White</option>
     </select>
    </div>
+   <label id="gridRow"><input type="checkbox" id="grid"> Show grid in Across</label>
   </div>
   <details id="settings">
    <summary>Settings</summary>
@@ -160,6 +164,6 @@
 </dialog>
 <div id="notice" role="status" hidden></div>
 <noscript>Please turn on JavaScript to enter Hyperreality Club.</noscript>
-<script type="module" src="./club.js?v=33cfdb125389"></script>
+<script type="module" src="./club.js?v=995bac9b348a"></script>
 </body>
 </html>

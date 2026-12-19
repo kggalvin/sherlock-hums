@@ -36,8 +36,8 @@
 .hcBearing{display:block;text-align:center;font-size:clamp(11px,1.8cqmin,16px);font-weight:500;color:#424750;line-height:1.45;background:rgba(255,255,255,.83);margin:auto;width:fit-content;padding:0 .35em}
 .hcBearing:after{content:'';display:block;position:absolute;top:100%;left:50%;width:1px;height:.7em;background:#666}
 :is(#stage,#panorama).hcTurning,:is(#stage,#panorama).hcTurning .hcSeat,:is(#stage,#panorama).hcTurning .hcScene{cursor:grabbing}
-.hcBay{position:absolute;transform:translate(-50%,-50%)}
-.hcSigil{color:#494949;position:relative;display:grid;place-items:center}
+.hcBay{position:absolute;transform:translate(-50%,-50%);z-index:3;pointer-events:none}
+.hcSigil{color:#333;background:#ffffffe6;position:relative;display:grid;place-items:center}
 .hcSigil svg{width:76%;height:auto}
 .hcResidents{position:absolute;background:white;left:50%;top:calc(100% + 3px);transform:translateX(-50%);font-size:clamp(11px,1.9cqmin,15px);font-weight:500;white-space:nowrap}
 .hcResidents:empty{display:none}
@@ -51,4 +51,8 @@
  .hcLabel{font-size:11px;padding:.17em .32em;gap:.27em}
  .hcLabel:before{width:.53em;height:.53em}
  .hcArrow{width:40px;height:36px}
+}
+@container(max-width:245px){
+ .hcLabel{font-size:10px;padding:.14em .24em;gap:.18em}
+ .hcOwn .hcLabel:before{display:none}
 }

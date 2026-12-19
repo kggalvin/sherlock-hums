@@ -1,4 +1,4 @@
-import * as index from './voice-index.js?v=33cfdb125389'
+import * as index from './voice-index.js?v=995bac9b348a'
 // Speech is controlled per device. Only local English synthesis and bundled clips are used.
 export const greetings=Object.freeze({
   Midge:'I clap for a living.',

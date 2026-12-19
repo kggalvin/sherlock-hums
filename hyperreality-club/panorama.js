@@ -2,18 +2,20 @@
 // Near and Far are percentages of the diameter at the near plane and opposite seat.
 export const wrap = a => ((a % 360) + 360) % 360
 export const signed = a => wrap(a + 180) - 180
+export const turnStep = 360/24
 const deg = Math.PI / 180
 export const symbolAt = angle => Math.floor(wrap(angle + 22.5) / 45)
 export const seatNumber = n => String(n)
 export const unit = a => ({ x:Math.sin(a * deg), y:-Math.cos(a * deg) })
 
-// The fine track passes through the portraits. Cameras sit on the
-// concentric ring through their inward-facing bottom edges. Derive both
-// from the same placement, including the smaller sizes for 5–8 seats.
+// A portrait extends outward from the viewing ring. Its bottom center
+// sits on the ring at the origin of its field, at every rotation and size.
 export const halfPortraitHeight=116/210
-export function circleLayout(size,count){
-  const radius=size*.335
-  const width=size*(count>6 ? .173 : count>4 ? .189 : .203)
+export function circleLayout(size,count,scale=1){
+  const width=size*(count>6 ? .173 : count>4 ? .189 : .203)*scale
+  // Keep even the outer corners of a rotated live camera inside the square.
+  const limit=Math.sqrt((size*.497)**2-(width/2)**2)-width*halfPortraitHeight
+  const radius=Math.min(size*.335,limit)
   return {radius,width,viewRadius:radius-width*halfPortraitHeight}
 }
 
@@ -242,9 +244,9 @@ export function drawFields(canvas,players,layout,mode='balanced',light=0) {
       }
     }
   }
-  // One CSS pixel at any viewport scale. The portraits sit over the line.
+  // The axes are already normalized to the field origins.
   g.beginPath()
-  g.arc(0,0,layout.radius/radius,0,2*Math.PI)
+  g.arc(0,0,1,0,2*Math.PI)
   g.strokeStyle='rgba(33,33,33,.62)'
   g.lineWidth=1/radius
   g.stroke()

@@ -1,15 +1,14 @@
-import {Room} from './room.js?v=33cfdb125389'
-import {Stage,symbol,symbols,symbolAt,canSeePanel} from './stage.js?v=33cfdb125389'
-import {ClubVoice} from './club-voice.js?v=33cfdb125389'
-import {SpeechInput} from './speech-input.js?v=33cfdb125389'
-import {Conversation} from './conversation.js?v=33cfdb125389'
-import {linesFor,reply} from './agents.js?v=33cfdb125389'
+import {Room} from './room.js?v=995bac9b348a'
+import {Stage,symbol,symbols,symbolAt,canSeePanel,turnStep} from './stage.js?v=995bac9b348a'
+import {ClubVoice} from './club-voice.js?v=995bac9b348a'
+import {SpeechInput} from './speech-input.js?v=995bac9b348a'
+import {Conversation} from './conversation.js?v=995bac9b348a'
+import {linesFor,reply} from './agents.js?v=995bac9b348a'
 
 const $=id=>document.getElementById(id)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
 const markup=(el,value)=>{if(el._markup!==value){el.innerHTML=value;el._markup=value}}
 const shapes={
- down:'<path d="m5 9 7 7 7-7"/>',
  human:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2c0-8 16-8 16 0v2z"/>',
  circle:'<circle cx="12" cy="12" r="5"/><circle cx="12" cy="2.5" r="1.6"/><circle cx="12" cy="21.5" r="1.6"/><circle cx="2.5" cy="12" r="1.6"/><circle cx="21.5" cy="12" r="1.6"/>',
  across:'<path d="M1 12Q12 -2 23 12Q12 26 1 12Z"/><circle cx="12" cy="12" r="4"/>',
@@ -135,23 +134,35 @@ $('syncAgents').onchange=()=>setPov($('near').valueAsNumber,$('far').valueAsNumb
 $('resetPov').onclick=()=>setPov(0,75)
 // A personal display preference. It never alters anyone's lens or room state.
 const paletteKey='hyperreality.circle.colors.v1'
+function appearance(){
+ return {blend:$('blend').value,light:$('light').valueAsNumber,agentTint:$('agentTint').value,
+   avatarScale:$('avatarSize').valueAsNumber/100,grid:$('grid').checked}
+}
 function colorControls(){
- const light=$('light').valueAsNumber
+ const settings=appearance()
+ const light=settings.light
  $('lightValue').textContent=(light>0?'+':'')+light+'%'
- try{localStorage.setItem(paletteKey,JSON.stringify({blend:$('blend').value,light,agentTint:$('agentTint').value}))}catch{}
+ $('sizeValue').textContent=$('avatarSize').value+'%'
+ try{localStorage.setItem(paletteKey,JSON.stringify(settings))}catch{}
  paintTable()
 }
 try{
  const saved=JSON.parse(localStorage.getItem(paletteKey))
- if(saved&&[...$('blend').options].some(o=>o.value===saved.blend)){
-   $('blend').value=saved.blend
+ if(saved){
+   for(const key of ['blend','agentTint']){
+     if([...$(key).options].some(o=>o.value===saved[key]))$(key).value=saved[key]
+   }
    if(Number.isFinite(saved.light))$('light').value=saved.light
+   if(Number.isFinite(saved.avatarScale))$('avatarSize').value=saved.avatarScale*100
+   $('grid').checked=saved.grid===true
  }
- if(saved&&[...$('agentTint').options].some(o=>o.value===saved.agentTint))$('agentTint').value=saved.agentTint
 }catch{}
-$('agentTint').onchange=$('blend').onchange=$('light').oninput=colorControls
+$('grid').onchange=$('agentTint').onchange=$('blend').onchange=colorControls
+$('avatarSize').oninput=$('light').oninput=colorControls
 $('resetColors').onclick=()=>{
- $('blend').value='balanced';$('light').value=0;$('agentTint').value='assigned';colorControls()
+ $('blend').value='balanced';$('light').value=0;$('agentTint').value='assigned'
+ $('grid').checked=false;$('avatarSize').value=100
+ colorControls()
 }
 colorControls()
 function dragHint(){
@@ -172,7 +183,10 @@ function showPanel(visible){
  else $('floor').append($('agentState'))
  $('desk').hidden=!visible
  $('sidebar').setAttribute('aria-expanded',String(visible))
- $('sidebar').title=visible?'Hide panel':'Show panel'
+ const verb=visible?'Hide':'Show'
+ $('panelVerb').textContent=verb
+ $('sidebar').title=verb+' panel'
+ $('sidebar').setAttribute('aria-label',$('sidebar').title)
  if(visible){
    $('sidebar').classList.remove('unread')
    $('messages').scrollTop=$('messages').scrollHeight
@@ -200,7 +214,7 @@ function createStage(){
 }
 function paintTable(){
  if(!s||!stage)return
- stage.set({mode,blend:$('blend').value,light:$('light').valueAsNumber,agentTint:$('agentTint').value,
+ stage.set({mode,...appearance(),
    host:host(),game:!!puzzle,me:s.me,pair:s.pair,selected:s.pair,players:s.seats.map(q=>({
    ...projected(q),name:label(q)+(q.id===s.me?' YOU':''),
    avatar:q.portrait,bot:q.agent,stream:streams.get(q.id)||null,
@@ -214,11 +228,6 @@ function freeGuest(){
 }
 function directory(){
  const a=host()
- const n=s.seats.filter(q=>!q.agent).length
- const mode=s.demo?'Public test':s.solo?'Solo':'Invite only'
- $('roomMode').hidden=false
- $('roomMode').firstElementChild.textContent=mode+(s.solo?'':' · '+(s.ready?n+(n===1?' person':' people'):'Offline'))
- $('roomMode').title='Room options'
  $('roomCode').hidden=s.solo||s.demo
  $('roomCode').textContent=s.ready?s.code:'Invite'
  $('add').hidden=$('space').hidden=!a
@@ -554,7 +563,7 @@ function refreshGame(){
    silence()
  }
  const caption='<div class="score"><h3>Blind Spot</h3><small>'+tally.size+' / 8 found</small></div>'
- const move='<div class="inline moves">'+btn('← Move','move','btn',-45)+btn('Move →','move','btn',45)+'</div>'
+ const move='<div class="inline moves">'+btn('← Move','move','btn',-turnStep)+btn('Move →','move','btn',turnStep)+'</div>'
  let html=caption+btn('Exit game','exitGame','hint')
  const key=puzzle.step
  if(key==='move'||key==='moved')html+=key==='move'?'<p>Move opposite each other or widen your view.</p>':'<p>New view. Get a fresh clue before you guess.</p>'+btn('Trade clues','play','btn gold')
@@ -668,11 +677,11 @@ function help(){
   '<p>Under Connections, choose a chat number to type privately or play Blind Spot. When you have two or more agents, try Hear agents together for a local sound check. Only the selected agent listens for your speech. All human seats with Send enabled can still hear you when your mic is on.</p>'+
   '<h3>Voices</h3><p>Tap Hear, turn on your mic and wait for Listening. Say “tell me a story” or “give me a dare,” then pause. English speech recognition runs on your device while connected to an agent. Switch it off in Settings. You can also type, or hum one steady note for a story or clue.</p>'+
   '<p>Ask something else and the agent improvises with a small local AI. It can make things up. Its short conversation memory clears when you disconnect from it. Models download on first use. See Settings for sizes and controls.</p>'+
-  '<h3>Point of view</h3><p>In Across, drag the panorama to turn or move YOU on the circle below. The two views move together. You can select a number in either view. The arrow keys work too. The thin circle marks the seat track. Near sets the width at the bottom of your portrait and Far sets it at the opposite portrait. Both use the distance between those points as 100%. Hosts can drag agents in Circle. To see two overlap, drag one onto another and look Across. Re-space restores even spacing.</p>'+
-  '<h3>Circle colors</h3><p>Balanced blends the seat colors as you move. Additive mixes light, Subtractive mixes paints and Multiply stacks tinted layers. Overlap light has the strongest effect where everyone’s view intersects.</p><p>Agent tint puts each seat’s assigned color or its opposite under the white mesh. Choose White for plain wireframes. These settings are yours alone.</p>'+
+  '<h3>Point of view</h3><p>In Across, drag the panorama to turn or move YOU on the circle below. The two views move together. You can select a number in either view. Each arrow moves 15° around the circle. Hold Shift for 5° steps. Each view starts on the thin ring at the base of a portrait. Near sets the width there and Far sets it at the opposite portrait. Both use the distance between those points as 100%. Hosts can drag agents in Circle. To see two overlap, drag one onto another and look Across. Re-space restores even spacing.</p>'+
+  '<h3>Appearance</h3><p>Avatar size scales every face and camera on your screen. In Across, each seat gets an equal share of the wall. Six seats give each band 60°. Move two seats together to mix their colors. Turn on the grid to see the curve of the room.</p><p>Balanced blends the seat colors as you move. Additive mixes light, Subtractive mixes paints and Multiply stacks tinted layers. Overlap light has the strongest effect where everyone’s view intersects.</p><p>Agent tint puts each seat’s assigned color or its opposite under the white mesh. Choose White for plain wireframes. These settings are yours alone.</p>'+
   '<h3>Camera and mic</h3><p>Everyone sees your camera cutout. Parts of your background may show. Closing your last connection switches your mic off. Headphones help keep other voices out of your mic.</p>'+
   '<h3>Blind Spot</h3><p>Trade clues about the symbols behind you. Move opposite your partner or widen both views. Match agent widths to yours to see each other more easily.</p>'+
-  btn('Play Blind Spot','challenge','btn gold'))
+  btn('Play Blind Spot','challenge','btn gold')+' '+btn('Room options','rooms','btn'))
 }
 function cleanup(){
  clearTimeout(rejoinTimer);clearTimeout(noticeTimer);$('notice').hidden=true
@@ -844,7 +853,7 @@ document.addEventListener('click',async e=>{
 })
 document.addEventListener('keydown',e=>{
  if(!s||$('panel').open||e.defaultPrevented||e.target.closest('input,textarea,select,[data-seat]'))return
- if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();stage.step((e.key==='ArrowLeft'?-1:1)*(e.shiftKey?5:45))}
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();stage.step((e.key==='ArrowLeft'?-1:1)*(e.shiftKey?5:turnStep))}
 })
 $('panel').addEventListener('cancel',e=>{if(!s||panel==='join'){e.preventDefault();fresh()}})
 window.addEventListener('pagehide',cleanup)
