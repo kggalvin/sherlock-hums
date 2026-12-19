@@ -1,7 +1,7 @@
 // Only the host tab maintains the roster. PeerJS introduces control channels.
 // Camera tracks, connected tubes, text and game moves go directly between seats.
-import {Lines} from './lines.js?v=282ede4208b5'
-import {agentNames} from './agents.js?v=282ede4208b5'
+import {Lines} from './lines.js?v=801105e22ab8'
+import {agentNames} from './agents.js?v=801105e22ab8'
 
 const iceServers=[{urls:'stun:stun.l.google.com:19302'}]
 const label='hyperreality-club-v2'
@@ -252,7 +252,7 @@ export class Room {
     const ms=this.demoMode?Math.min(this.deadline-Date.now(),host?5000:7500):16000
     this.timeout=setTimeout(()=>this._networkError('The host or signalling service is unavailable. Please try again.'),ms)
     try{
-      const [{Peer},id]=await Promise.all([import('./peer.js?v=282ede4208b5'),peerAddress(this.code)])
+      const [{Peer},id]=await Promise.all([import('./peer.js?v=801105e22ab8'),peerAddress(this.code)])
       if(this.closed||!this.opening||attempt!==this.attempt)return
       const options={secure:true,debug:0,config:{iceServers}}
       const peer=this.peer=host?new Peer(id,options):new Peer(options)

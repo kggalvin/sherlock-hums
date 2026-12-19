@@ -1,9 +1,9 @@
-import {Room} from './room.js?v=282ede4208b5'
-import {Stage,symbol,symbols,symbolAt,canSeePanel} from './stage.js?v=282ede4208b5'
-import {ClubVoice} from './club-voice.js?v=282ede4208b5'
-import {SpeechInput} from './speech-input.js?v=282ede4208b5'
-import {Conversation} from './conversation.js?v=282ede4208b5'
-import {linesFor,reply} from './agents.js?v=282ede4208b5'
+import {Room} from './room.js?v=801105e22ab8'
+import {Stage,symbol,symbols,symbolAt,canSeePanel} from './stage.js?v=801105e22ab8'
+import {ClubVoice} from './club-voice.js?v=801105e22ab8'
+import {SpeechInput} from './speech-input.js?v=801105e22ab8'
+import {Conversation} from './conversation.js?v=801105e22ab8'
+import {linesFor,reply} from './agents.js?v=801105e22ab8'
 
 const $=id=>document.getElementById(id)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
