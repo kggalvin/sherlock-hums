@@ -18,7 +18,7 @@ const pad=(preset,i)=>`<button type="button" class="jamPad" data-do="jamPreset" 
 function mount(grid,stage){
  if(!document.getElementById('jamStyle')){
    const link=document.createElement('link')
-   link.id='jamStyle';link.rel='stylesheet';link.href=new URL('./jam-art.css?v=08c15f113eac',import.meta.url)
+   link.id='jamStyle';link.rel='stylesheet';link.href=new URL('./jam-art.css?v=738126dea273',import.meta.url)
    document.head.append(link)
  }
  const el=document.createElement('section')

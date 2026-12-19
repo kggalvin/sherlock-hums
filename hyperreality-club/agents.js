@@ -1,5 +1,5 @@
-// The people on the switchboard play from a fixed, local repertoire.
-// Only authored lines are spoken. Guest messages never enter the voice bank.
+// Authored lines for greetings, clues and games. These also work offline
+// without loading the optional conversation model.
 export const agentNames=['Midge','Hector','Pixel','Lulu','Dizzy','Moss','Moth','Coil']
 const roles=[
  ['Hello? Is this the applause department?', 'One day I clapped so hard I answered myself.', 'Show me a face that deserves a standing ovation.'],

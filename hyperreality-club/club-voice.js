@@ -1,4 +1,5 @@
-import { cast } from './club-bank.js?v=08c15f113eac'
+import { cast } from './club-bank.js?v=738126dea273'
+import { synthesize, release } from './speech/voice/speech.js'
 
 // Only the actor on the other end of this line is loaded. The recording is
 // rendered locally to the speakers, never to a WebRTC mic track.
@@ -72,24 +73,37 @@ export class ClubVoice {
 
   async speak(id, name, text) {
     const bank = Object.hasOwn(cast, name) && cast[name]
-    if (!bank || !Object.hasOwn(bank.lines, text)) return false
+    if (!bank || !text) return false
     this.stop()
     const generation = this.generation
     let entry
     try {
       if (!this.unlock()) throw Error('Web Audio unavailable')
       const audio = this.audio
-      const [first, last] = bank.lines[text]
-      const [data, awake] = await Promise.all([load(bank), within(this.ready, 2200)])
+      const recorded = Object.hasOwn(bank.lines, text)
+      const awake = await within(this.ready, 2200)
       if (this.generation !== generation) return false
       if (!awake && audio.state !== 'running') throw Error('Playback blocked')
-      const clip = await within(audio.decodeAudioData(data.slice(first, last)), 3200)
+      let clip
+      if (recorded) {
+        const [first, last] = bank.lines[text]
+        const data = await load(bank)
+        if (this.generation !== generation) return false
+        clip = await within(audio.decodeAudioData(data.slice(first, last)), 3200)
+      } else {
+        clip = await synthesize(text, audio)
+        this.voiceReady = true
+      }
       if (this.generation !== generation) return false
       if (audio.state !== 'running') throw Error('Playback interrupted')
       const source = audio.createBufferSource()
       const meter = audio.createAnalyser()
       meter.fftSize = 1024
       source.buffer = clip
+      if (!recorded) {
+        const rates = {Midge:1, Hector:.90, Pixel:1.06, Lulu:.96, Dizzy:1.04, Moss:.93, Moth:1.08, Coil:.98}
+        source.playbackRate.value = rates[name] || 1
+      }
       source.connect(meter)
       meter.connect(audio.destination)
       entry = { id, meter, samples: new Float32Array(meter.fftSize), started: true,
@@ -112,7 +126,7 @@ export class ClubVoice {
     return true
   }
 
-  // Only fixed, allowlisted lines reach an installed, on-device voice.
+  // Fallback is restricted to installed English voices on this device.
   // No fallback is queued once a recording has actually started.
   async systemVoice(id, text, generation) {
     try {
@@ -235,6 +249,8 @@ export class ClubVoice {
   close() {
     this.listen(null)
     this.stop()
+    release()
+    this.voiceReady = false
     this.audio?.close().catch(() => {})
     this.audio = null
   }

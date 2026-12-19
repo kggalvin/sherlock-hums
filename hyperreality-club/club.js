@@ -1,8 +1,9 @@
-import {Room} from './room.js?v=08c15f113eac'
-import {Stage,symbol,symbols,symbolAt,canSeePanel} from './stage.js?v=08c15f113eac'
-import {ClubVoice} from './club-voice.js?v=08c15f113eac'
-import {SpeechInput} from './speech-input.js?v=08c15f113eac'
-import {linesFor,reply} from './agents.js?v=08c15f113eac'
+import {Room} from './room.js?v=738126dea273'
+import {Stage,symbol,symbols,symbolAt,canSeePanel} from './stage.js?v=738126dea273'
+import {ClubVoice} from './club-voice.js?v=738126dea273'
+import {SpeechInput} from './speech-input.js?v=738126dea273'
+import {Conversation} from './conversation.js?v=738126dea273'
+import {linesFor,reply} from './agents.js?v=738126dea273'
 
 const $=id=>document.getElementById(id)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
@@ -46,7 +47,8 @@ const voice=new ClubVoice({
   else actor(linesFor(q.name).story)
  }
 })
-let resumeTimer,voicing=false
+const conversation=new Conversation()
+let resumeTimer,voicing=false,question=null,voiceStatus=''
 const agentStatus=text=>{if($('agentState').textContent!==text)$('agentState').textContent=text}
 const ear=new SpeechInput(agentStatus,(id,text)=>{
  if(partner()?.agent&&s.pair===id&&local.mic&&!room.intent&&!room.ending)submitText(text)
@@ -56,9 +58,9 @@ function watchSpeech(){
  const q=partner()
  const mic=q?.agent&&local.mic&&$('transcribe').checked&&!document.hidden&&
    !room.intent&&!room.ending&&streams.get(s.me)?.getAudioTracks().find(t=>t.readyState==='live')
- if(!mic||voicing||speaking){
+ if(!mic||voicing||speaking||question){
    ear.stop()
-   agentStatus('')
+   agentStatus(question?.status||(voicing&&!speaking?voiceStatus:''))
    return
  }
  const delay=voice.quietUntil-performance.now()
@@ -66,6 +68,13 @@ function watchSpeech(){
  ear.start(q.id,mic,voice.audio)
 }
 $('transcribe').onchange=watchSpeech
+$('improvise').onchange=()=>{
+ if(!$('improvise').checked){
+   question=null
+   conversation.close()
+   watchSpeech()
+ }
+}
 document.addEventListener('visibilitychange',watchSpeech)
 function watchHum(){
  watchSpeech()
@@ -256,12 +265,16 @@ async function speakLast(){
    notice('Voice playback failed. Check your sound and tap Enable sound to retry.')
  }
 }
-function actor(text){
+function actor(text,generated=false){
  const q=partner()
  if(!q?.agent)return
+ conversation.cancel()
+ question=null
+ voiceStatus=generated?(voice.voiceReady?'Preparing voice…':'Loading local voice · 18 MB…'):''
  say(label(q),text)
  lastSpeech=text
- speakLast()
+ if(audible)speakLast()
+ else watchSpeech()
 }
 function link(){
  const q=partner()
@@ -284,6 +297,7 @@ function update(state){
  const changed=previous?.pair!==s.pair
  for(const id of streams.keys())if(!get(id))streams.delete(id)
  if(changed){
+   question=null;conversation.reset();voiceStatus=''
    silence();lastSpeech=null;puzzle=null;chatter=0
    $('listen').hidden=true;$('sidebar').classList.remove('unread')
    $('messages').replaceChildren();$('message').value=''
@@ -315,7 +329,7 @@ function createRoom(){
      if(s.demo)return rejoin()
      return endSession(message)
    }
-   if(type==='error'){playOnConnect=false;notice(message)}
+   if(type==='error'){playOnConnect=false;watchSpeech();notice(message)}
    if(panel==='invite')inviteState()
   }
  })
@@ -400,16 +414,36 @@ function refreshGame(){
  html+=move
  markup($('game'),html)
 }
+async function improvise(q,text){
+ const turn=question={status:'Thinking…'}
+ silence()
+ try{
+   const answer=await conversation.ask(q.portrait,text,status=>{
+     if(turn===question){turn.status=status;watchSpeech()}
+   })
+   if(answer&&question===turn&&partner()?.id===q.id)actor(answer,true)
+ }catch{
+   if(question!==turn||partner()?.id!==q.id)return
+   actor(reply(q.name,text,chatter++))
+   notice('Local chat unavailable. Playing a scripted reply.')
+ }
+}
 function submitText(text){
  const q=partner()
  if(!q||!text)return
  if(!q.agent&&!room.send(text))return false
  say('YOU',text)
  if(!q.agent)return
- if(/\b(hint|clue|behind|blind spot|symbol)\b/i.test(text))return beginGame()
+ if(/\b(hint|clue|behind me|blind spot|symbol)\b/i.test(text))return beginGame()
  const i=symbols.findIndex(v=>v.toLowerCase()===text.toLowerCase())
  if(puzzle&&i>=0)return choose(i)
- actor(reply(q.name,text,chatter++))
+ const cue=text.toLowerCase().replace(/[.!?]+$/,'').trim()
+ const line=/^(hello|hi|hey)$/.test(cue)?'hello':
+   /^(?:tell me |give me )?(?:a )?story$/.test(cue)?'story':
+   /^(?:give me )?(?:a )?dare(?: me)?$/.test(cue)?'dare':null
+ if(line)return actor(linesFor(q.name)[line])
+ if(!$('improvise').checked)return actor(reply(q.name,text,chatter++))
+ improvise(q,text)
 }
 $('messageForm').onsubmit=event=>{
  event.preventDefault()
@@ -478,6 +512,7 @@ function help(){
  modal('help','Hyperreality Club',
   '<h3>Audio connections</h3><p>Tap a free number or face to connect or switch partners. Tap your partner again to disconnect. An active mic stays on when you switch and turns off when you disconnect. Only you and your partner see the line pulse with sound.</p>'+
   '<h3>Voices</h3><p>Tap Hear, turn on your mic and wait for Listening. Say “tell me a story” or “give me a dare,” then pause. English speech recognition runs on your device while connected to an agent. Switch it off in Settings. You can also type, or hum one steady note for a story or clue.</p>'+
+  '<p>Ask something else and the agent improvises with a small local AI. It can make things up. Its short conversation memory clears when you change partners. Models download on first use. See Settings for sizes and controls.</p>'+
   '<h3>Point of view</h3><p>Drag YOU in Circle or drag the view in Across. The arrow keys work too. Near and Far set the width behind your head and opposite you, as percentages of the circle’s diameter. Hosts can drag agents in Circle. To see two overlap, drag one onto another and look Across. Re-space restores even spacing.</p>'+
   '<h3>Camera and mic</h3><p>Everyone sees your camera cutout. Parts of your background may show. Only your current human partner can hear your mic. A new incoming connection starts with your mic off.</p>'+
   '<h3>Blind Spot</h3><p>Trade clues about the symbols behind you. Move opposite your partner or widen both views. Match agent widths to yours to see each other more easily.</p>'+
@@ -490,6 +525,7 @@ function cleanup(){
  const old=room
  room=null;s=null;local={};puzzle=null
  clearTimeout(resumeTimer);ear.close();voicing=false
+ question=null;conversation.close();agentStatus('')
  voice.close()
  $('receiver').pause();$('receiver').srcObject=null
  old?.close()
