@@ -89,7 +89,7 @@ export class Lines {
       if (kind === 'video') {
         // No raw camera frame is ever sent, even while the effect loads.
         this.camera = raw
-        const {portraitFeed} = await import('./portrait-feed.js?v=738126dea273')
+        const {portraitFeed} = await import('./portrait-feed.js?v=282ede4208b5')
         if (this.closed || raw.readyState !== 'live') { this._release(kind); return }
         this.feed = portraitFeed(raw)
         track = this.feed.track

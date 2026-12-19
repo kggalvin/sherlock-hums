@@ -7,8 +7,8 @@
 <meta name="theme-color" content="#ffffff">
 <title>Hyperreality Club</title>
 <link rel="icon" href="./club.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./club.css?v=738126dea273">
-<link rel="stylesheet" href="./stage.css?v=738126dea273">
+<link rel="stylesheet" href="./club.css?v=282ede4208b5">
+<link rel="stylesheet" href="./stage.css?v=282ede4208b5">
 </head>
 <body>
 <div id="waiting" hidden>
@@ -70,6 +70,25 @@
    </div>
    <span id="units" class="sr">Widths are percentages of the circle’s diameter, measured behind your head and at the far side.</span>
    <label id="agentLink"><input type="checkbox" id="syncAgents"> Match agents to my view width</label>
+   <div id="colors">
+    <div class="sectionTitle">
+     <h2>Circle colors</h2>
+     <button type="button" id="resetColors" aria-label="Reset circle colors">Reset</button>
+    </div>
+    <div class="blendRow">
+     <label for="blend">Blend mode</label>
+     <select id="blend">
+      <option value="balanced">Balanced</option>
+      <option value="additive">Additive</option>
+      <option value="subtractive">Subtractive</option>
+      <option value="multiply">Multiply</option>
+     </select>
+    </div>
+    <div class="slider">
+     <label for="light">Overlap light</label><output id="lightValue" for="light">0%</output>
+     <input id="light" type="range" min="-100" max="100" value="0" step="1">
+    </div>
+   </div>
   </div>
   <section id="seating">
    <div class="deskTop"><h2 id="roomLabel">Seats</h2><button id="roomCode" data-do="invite" hidden></button></div>
@@ -118,6 +137,6 @@
 </dialog>
 <div id="notice" role="status" hidden></div>
 <noscript>Please turn on JavaScript to enter Hyperreality Club.</noscript>
-<script type="module" src="./club.js?v=738126dea273"></script>
+<script type="module" src="./club.js?v=282ede4208b5"></script>
 </body>
 </html>

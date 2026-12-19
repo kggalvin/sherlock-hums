@@ -74,6 +74,109 @@ export function mix(mask,all=255) {
   return color
 }
 
+// A paint wheel for subtractive mixing. Yellow + blue land at green.
+// The vector sum loses chroma as more opposing pigments enter a mixture.
+const pigments = [120,240,0,206,282,56,332,158]
+const wheel = [
+  [255,63,69],[255,101,47],[255,151,25],[255,192,13],
+  [255,220,6],[156,216,32],[42,197,92],[33,195,183],
+  [48,121,255],[111,86,242],[175,76,223],[244,73,158]
+]
+const lerp=(a,b,t)=>a+(b-a)*t
+const inks=Array.from({length:256},(_,mask)=>{
+  let x=0,y=0,n=0
+  const product=[255,255,255]
+  pigments.forEach((h,i)=>{
+    if(!(mask & (1<<i)))return
+    x+=Math.cos(h*deg);y+=Math.sin(h*deg);n++
+    // Multiply semi-transparent layers on white, per RGB channel.
+    const base=mix(1<<i).rgb
+    for(let k=0;k<3;k++)product[k]*=lerp(1,base[k]/255,.56)
+  })
+  const hue=wrap(Math.atan2(y,x)/deg)/30
+  const index=Math.floor(hue)
+  const strength=Math.min(1,Math.hypot(x,y)/Math.max(1,Math.sqrt(n*.66)))
+  const paint=wheel[index].map((c,k)=>{
+    const pigment=lerp(c,wheel[(index+1)%12][k],hue-index)
+    return lerp(lerp(130,pigment,strength),255,.38**n)
+  })
+  return {paint,product,n}
+})
+
+// A signed exposure adjustment. The largest change is in the region all
+// seats can see, and a single triangle always retains its original colour.
+function exposure(mask,all,light) {
+  return light/100*Math.sqrt((inks[mask].n-1)/Math.max(1,inks[all].n-1))
+}
+function adjust(channel,value) {
+  return Math.round(lerp(channel,value<0?0:255,Math.abs(value)))
+}
+export function fieldColor(mask,all,mode='balanced',light=0) {
+  if(!mask)return white
+  const {paint,product,n}=inks[mask]
+  const beam=mix(mask,all)
+  if(n===1)return beam
+  const value=exposure(mask,all,light)
+  const rgb=beam.rgb.map((c,k)=>{
+    if(mode==='multiply')c=product[k]
+    else if(mode==='subtractive')c=paint[k]
+    else if(mode==='balanced')c=lerp(paint[k],c,.32)
+    return adjust(c,value)
+  })
+  return {rgb,fill:'rgb('+rgb.join(',')+')'}
+}
+
+// In Balanced mode, keep the colours of the individual beams visible inside
+// the shared polygon. Sample a smooth field in room coordinates. Only this
+// small texture is interpolated: the actual boundaries stay vector sharp.
+const textures=new WeakMap()
+function sharedField(g,poly,seats,light){
+  let texture=textures.get(g)
+  if(!texture){
+    const canvas=document.createElement('canvas')
+    canvas.width=canvas.height=64
+    const ctx=canvas.getContext('2d')
+    texture={canvas,ctx,image:ctx.createImageData(64,64)}
+    textures.set(g,texture)
+  }
+  const {canvas,ctx,image}=texture
+  const x=poly.map(p=>p.x),y=poly.map(p=>p.y)
+  const left=Math.min(...x),top=Math.min(...y)
+  const w=Math.max(...x)-left,h=Math.max(...y)-top
+  if(w<=0||h<=0)return
+  const fields=seats.map((p,i)=>{
+    const {x,y}=unit(p.angle)
+    return {x,y,weight:frustum(p).halfWidth(1),rgb:lights[i]}
+  })
+  // A cluster of nearby seats or a wider beam shifts the balance.
+  for(const f of fields){
+    f.weight*=1+fields.reduce((sum,b)=>sum+f.x*b.x+f.y*b.y,0)*.75/fields.length
+  }
+  const ink=inks[(1<<seats.length)-1].paint
+  const tone=light/100
+  const tint=seats.length===2 ? .56 : .8
+  const falloff=Math.max(3.2,1.5*seats.length)
+  let j=0
+  for(let row=0;row<64;row++)for(let col=0;col<64;col++){
+    const u=left+w*(col+.5)/64,v=top+h*(row+.5)/64
+    let r=0,green=0,b=0,total=0
+    for(const field of fields){
+      const weight=field.weight*Math.exp(falloff*(u*field.x+v*field.y))
+      total+=weight
+      r+=weight*field.rgb[0];green+=weight*field.rgb[1];b+=weight*field.rgb[2]
+    }
+    image.data[j++]=adjust(lerp(ink[0],r/total,tint)*.88+23,tone)
+    image.data[j++]=adjust(lerp(ink[1],green/total,tint)*.88+23,tone)
+    image.data[j++]=adjust(lerp(ink[2],b/total,tint)*.88+23,tone)
+    image.data[j++]=255
+  }
+  ctx.putImageData(image,0,0)
+  g.save()
+  g.clip()
+  g.drawImage(canvas,left,top,w,h)
+  g.restore()
+}
+
 // Clip convex cells analytically. Each intersection is drawn after its
 // constituent fields. At eight seats there are at most 255 tiny polygons.
 function clip(poly, side) {
@@ -92,12 +195,12 @@ function clip(poly, side) {
   }
   return out
 }
-export function drawFields(canvas,players,radius) {
+export function drawFields(canvas,players,radius,mode='balanced',light=0) {
   const w=canvas.clientWidth, h=canvas.clientHeight
   const dpr=Math.min(2,window.devicePixelRatio||1)
   const seats=[...players].sort((a,b)=>a.number-b.number)
   const all=(1<<seats.length)-1
-  const stamp=[w,h,dpr,radius,...seats.flatMap(p=>[p.angle,p.near,p.far])].join('/')
+  const stamp=[w,h,dpr,radius,mode,light,...seats.flatMap(p=>[p.angle,p.near,p.far])].join('/')
   if(canvas.dataset.frame===stamp || !w || !h) return
   canvas.dataset.frame=stamp
   if(canvas.width!==Math.round(w*dpr)) canvas.width=Math.round(w*dpr)
@@ -118,8 +221,11 @@ export function drawFields(canvas,players,radius) {
       g.moveTo(poly[0].x,poly[0].y)
       for(let p=1;p<poly.length;p++)g.lineTo(poly[p].x,poly[p].y)
       g.closePath()
-      g.fillStyle=mix(bit+j,all).fill
-      g.fill()
+      if(mode==='balanced'&&bit+j===all&&seats.length>1)sharedField(g,poly,seats,light)
+      else {
+        g.fillStyle=fieldColor(bit+j,all,mode,light).fill
+        g.fill()
+      }
     }
   }
   // Mark the tip itself even when a second beam crosses it at full white.

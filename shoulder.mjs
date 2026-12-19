@@ -1,6 +1,6 @@
 // Over Your Shoulder. Each partnership lasts three rounds. The only inputs
 // are button choices and the clock. A player's camera never enters the game.
-import * as cast from './standins.mjs?v=738126dea273'
+import * as cast from './standins.mjs?v=282ede4208b5'
 
 export const partnerNames=['Pip','Echo','Fig','Dot','Lux','Plum']
 export const partnerLines={

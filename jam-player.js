@@ -1,6 +1,6 @@
 // Only imported during Borrowed Voices. The public score cannot grant device
 // permissions, enable effects, or switch on local microphone monitoring.
-import {JamDesk} from './jam-art.js?v=738126dea273'
+import {JamDesk} from './jam-art.js?v=282ede4208b5'
 const $=id=>document.getElementById(id)
 const text=(el,t)=>{if(el.textContent!==t)el.textContent=t}
 
@@ -93,7 +93,7 @@ export class JamPlayer {
       context=this.ctx=new Audio({latencyHint:'interactive'})
       this.labels()
       this.timeout=setTimeout(()=>this.fail(context),5000)
-      const [_,{JamMix}]=await Promise.all([context.resume(),import('./borrowed.js?v=738126dea273')])
+      const [_,{JamMix}]=await Promise.all([context.resume(),import('./borrowed.js?v=282ede4208b5')])
       if(this.ctx!==context)return
       clearTimeout(this.timeout)
       if(context.state!=='running')return this.fail(context)

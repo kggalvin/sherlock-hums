@@ -1,9 +1,9 @@
-import {Room} from './room.js?v=738126dea273'
-import {Stage,symbol,symbols,symbolAt,canSeePanel} from './stage.js?v=738126dea273'
-import {ClubVoice} from './club-voice.js?v=738126dea273'
-import {SpeechInput} from './speech-input.js?v=738126dea273'
-import {Conversation} from './conversation.js?v=738126dea273'
-import {linesFor,reply} from './agents.js?v=738126dea273'
+import {Room} from './room.js?v=282ede4208b5'
+import {Stage,symbol,symbols,symbolAt,canSeePanel} from './stage.js?v=282ede4208b5'
+import {ClubVoice} from './club-voice.js?v=282ede4208b5'
+import {SpeechInput} from './speech-input.js?v=282ede4208b5'
+import {Conversation} from './conversation.js?v=282ede4208b5'
+import {linesFor,reply} from './agents.js?v=282ede4208b5'
 
 const $=id=>document.getElementById(id)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
@@ -131,6 +131,26 @@ function setPov(near,far){
 for(const key of ['near','far'])$(key).oninput=()=>setPov($('near').valueAsNumber,$('far').valueAsNumber)
 $('syncAgents').onchange=()=>setPov($('near').valueAsNumber,$('far').valueAsNumber)
 $('resetPov').onclick=()=>setPov(0,75)
+// A personal display preference. It never alters anyone's lens or room state.
+const paletteKey='hyperreality.circle.colors.v1'
+function colorControls(){
+ const light=$('light').valueAsNumber
+ $('lightValue').textContent=(light>0?'+':'')+light+'%'
+ try{localStorage.setItem(paletteKey,JSON.stringify({blend:$('blend').value,light}))}catch{}
+ paintTable()
+}
+try{
+ const saved=JSON.parse(localStorage.getItem(paletteKey))
+ if(saved&&[...$('blend').options].some(o=>o.value===saved.blend)){
+   $('blend').value=saved.blend
+   if(Number.isFinite(saved.light))$('light').value=saved.light
+ }
+}catch{}
+$('blend').onchange=$('light').oninput=colorControls
+$('resetColors').onclick=()=>{
+ $('blend').value='balanced';$('light').value=0;colorControls()
+}
+colorControls()
 function dragHint(){
  const text=mode==='across'?'Drag to move around the room.':
    host()&&s?.seats.some(q=>q.agent)?'Drag YOU or an agent.':'Drag YOU to move.'
@@ -176,7 +196,8 @@ function createStage(){
 }
 function paintTable(){
  if(!s||!stage)return
- stage.set({mode,host:host(),game:!!puzzle,me:s.me,pair:s.pair,selected:s.pair,players:s.seats.map(q=>({
+ stage.set({mode,blend:$('blend').value,light:$('light').valueAsNumber,
+   host:host(),game:!!puzzle,me:s.me,pair:s.pair,selected:s.pair,players:s.seats.map(q=>({
    ...projected(q),name:label(q)+(q.id===s.me?' YOU':''),
    avatar:q.portrait,bot:q.agent,stream:streams.get(q.id)||null,
    speaking:q.id===speaking,muted:true,number:number(q)
@@ -514,6 +535,7 @@ function help(){
   '<h3>Voices</h3><p>Tap Hear, turn on your mic and wait for Listening. Say “tell me a story” or “give me a dare,” then pause. English speech recognition runs on your device while connected to an agent. Switch it off in Settings. You can also type, or hum one steady note for a story or clue.</p>'+
   '<p>Ask something else and the agent improvises with a small local AI. It can make things up. Its short conversation memory clears when you change partners. Models download on first use. See Settings for sizes and controls.</p>'+
   '<h3>Point of view</h3><p>Drag YOU in Circle or drag the view in Across. The arrow keys work too. Near and Far set the width behind your head and opposite you, as percentages of the circle’s diameter. Hosts can drag agents in Circle. To see two overlap, drag one onto another and look Across. Re-space restores even spacing.</p>'+
+  '<h3>Circle colors</h3><p>Balanced blends the seat colors as you move. Additive mixes light, Subtractive mixes paints and Multiply stacks tinted layers. Overlap light has the strongest effect where everyone’s view intersects. These settings are yours alone.</p>'+
   '<h3>Camera and mic</h3><p>Everyone sees your camera cutout. Parts of your background may show. Only your current human partner can hear your mic. A new incoming connection starts with your mic off.</p>'+
   '<h3>Blind Spot</h3><p>Trade clues about the symbols behind you. Move opposite your partner or widen both views. Match agent widths to yours to see each other more easily.</p>'+
   btn('Play Blind Spot','challenge','btn gold'))

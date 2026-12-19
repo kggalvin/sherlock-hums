@@ -93,8 +93,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,24vw,350px);mi
 #desk>*{flex-shrink:0}
 #pov{order:0;border-bottom:1px solid var(--rule);padding:22px 0 20px}
 .sectionTitle{margin-bottom:17px}
-#resetPov,#roomCode,.hint,.subtle,#deskFoot{font-size:13px;color:var(--muted)}
-#resetPov:hover,#roomCode:hover,#deskFoot button:hover,#deskFoot a:hover,.hint:hover,.subtle:hover{text-decoration:underline}
+#resetColors,#resetPov,#roomCode,.hint,.subtle,#deskFoot{font-size:13px;color:var(--muted)}
+#resetColors:hover,#resetPov:hover,#roomCode:hover,#deskFoot button:hover,#deskFoot a:hover,.hint:hover,.subtle:hover{text-decoration:underline}
+#colors{border-top:1px solid var(--rule);margin-top:18px;padding-top:16px}
+#colors .sectionTitle{margin-bottom:10px}
+.blendRow{display:flex;align-items:center;justify-content:space-between;font-size:14px;gap:8px;margin-bottom:10px}
+#blend{background:white;padding:5px 8px;border:1px solid #aaa;border-radius:0;cursor:pointer;min-width:48%}
+#floor[data-view=across]+#desk #colors{display:none}
 .sliders{display:grid;gap:9px}
 .slider{display:grid;grid-template-columns:1fr auto;align-items:center}
 .slider label,.slider output{font-size:14px}

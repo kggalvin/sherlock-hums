@@ -1,10 +1,10 @@
-import {interior,drawRoom} from './interior.js?v=738126dea273'
-import {Tubes} from './tubes.js?v=738126dea273'
-import {portrait} from './people.js?v=738126dea273'
-import {Portraits} from './portrait-feed.js?v=738126dea273'
-import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,drawFields,mix,trackRadius} from './panorama.js?v=738126dea273'
+import {interior,drawRoom} from './interior.js?v=282ede4208b5'
+import {Tubes} from './tubes.js?v=282ede4208b5'
+import {portrait} from './people.js?v=282ede4208b5'
+import {Portraits} from './portrait-feed.js?v=282ede4208b5'
+import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,drawFields,mix,trackRadius} from './panorama.js?v=282ede4208b5'
 export {portrait,symbol,symbols,symbolAt}
-export {canSeePanel} from './panorama.js?v=738126dea273'
+export {canSeePanel} from './panorama.js?v=282ede4208b5'
 
 const clamp=(v,a,b)=>Math.min(Math.max(v,a),b)
 const px=n=>n.toFixed(2)+'px'
@@ -247,7 +247,7 @@ export class Stage {
    if(this.across) this.drawAcross(players,view,w,h,m,anchors)
    else {
      const n=players.length,radius=m*trackRadius
-     drawFields(this.top,players,radius)
+     drawFields(this.top,players,radius,this.s.blend,this.s.light)
      const tags=tagAngles(players,m)
      for(const q of players){
        const angle=q.angle,vec=unit(angle),tag=unit(tags.get(q.id))

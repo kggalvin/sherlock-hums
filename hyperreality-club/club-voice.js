@@ -1,4 +1,4 @@
-import { cast } from './club-bank.js?v=738126dea273'
+import { cast } from './club-bank.js?v=282ede4208b5'
 import { synthesize, release } from './speech/voice/speech.js'
 
 // Only the actor on the other end of this line is loaded. The recording is
