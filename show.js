@@ -57,9 +57,6 @@ function soundLabel(){
  $('sound').setAttribute('aria-pressed',String(choir.enabled))
 }
 soundLabel()
-const clipLabel=$('playClip').innerHTML
-$('teaser').onplay=()=>$('playClip').textContent='Ⅱ  Pause the chorus'
-$('teaser').onpause=()=>$('playClip').innerHTML=clipLabel
 const voices=new Voices(on=>choir.duck(on))
 const deskLines={lobby:'Welcome. I have a role for you.',choose:'Truth or dare? You may always pass.',act:'The plot just thickened.',vote:'The ballot is yours.',reveal:'The case is closed.',broadcast:'The nine o’clock hum is on the air.',interview:'The hum needs advice.',cinema:'Give me one silent shot.',choir:'Let me hear your smallest hum.',coup:'Who owns the last breath?',coronation:'Time for the curtain call.',conduct:'Take the baton.',listen:'Steal the tune.',remix:'Here comes the harmony.',encore:'Take a bow.'}
 const botCues={conduct:'Follow my hand.',listen:'My echo is in.'}
@@ -620,7 +617,6 @@ document.addEventListener('click',async e=>{
  const k=el.dataset.do,v=el.dataset.val
  if(k.startsWith('jam'))return
  if(k==='close')return close()
- if(k==='teaser'){const el=$('teaser');if(el.paused)el.play().catch(()=>toast('Try switching your audio on.'));else el.pause();return}
  $('teaser').pause()
  if(k==='rules')return modal('rules','How to play',rules+btn('Got it','close','btn primary wide'))
  if(k==='voices'){
@@ -716,3 +712,4 @@ if(stage){
 }else if(query.get('join'))signin('join',query.get('join'))
 else if(saved()?.host){stash(null);toast('Reloading the host tab ended the room. Start a new game.')}
 else if(saved())connect('resume')
+document.dispatchEvent(new Event('sherlock-ready'))
