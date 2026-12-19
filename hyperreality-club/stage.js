@@ -1,10 +1,10 @@
-import {interior,drawRoom} from './interior.js?v=995bac9b348a'
+import {interior,drawRoom} from './interior.js?v=6d4e9a1ddbb1'
 import {Tubes,connectionsFor} from './tubes.js?v=995bac9b348a'
 import {portrait} from './people.js?v=995bac9b348a'
 import {Portraits} from './portrait-feed.js?v=995bac9b348a'
-import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,drawFields,mix,agentColor,circleLayout,halfPortraitHeight,turnStep} from './panorama.js?v=995bac9b348a'
+import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,drawFields,mix,agentColor,circleLayout,halfPortraitHeight,turnStep} from './panorama.js?v=6d4e9a1ddbb1'
 export {portrait,symbol,symbols,symbolAt,turnStep}
-export {canSeePanel} from './panorama.js?v=995bac9b348a'
+export {canSeePanel} from './panorama.js?v=6d4e9a1ddbb1'
 
 const clamp=(v,a,b)=>Math.min(Math.max(v,a),b)
 const px=n=>n.toFixed(2)+'px'
@@ -272,10 +272,10 @@ export class Stage {
    const view=this.slots.get(this.s.me).bearing
    const anchors=new Map()
    const layout=circleLayout(m,players.length,this.s.avatarScale)
-   const {radius,width,viewRadius}=layout
+   const {radius,width,baseRadius}=layout
    drawFields(this.top,players,layout,this.s.blend,this.s.light)
    const tags=tagAngles(players,m)
-   const labelRadius=viewRadius+Math.max(8,m*.022)
+   const labelRadius=baseRadius+Math.max(8,m*.022)
    for(const q of players){
      const angle=q.angle,vec=unit(angle),tag=unit(tags.get(q.id))
      const x=w*.5+vec.x*radius,y=h*.5+vec.y*radius

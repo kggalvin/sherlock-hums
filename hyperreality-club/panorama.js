@@ -8,15 +8,16 @@ export const symbolAt = angle => Math.floor(wrap(angle + 22.5) / 45)
 export const seatNumber = n => String(n)
 export const unit = a => ({ x:Math.sin(a * deg), y:-Math.cos(a * deg) })
 
-// A portrait extends outward from the viewing ring. Its bottom center
-// sits on the ring at the origin of its field, at every rotation and size.
+// The bottom edge of a portrait is a chord of the ring. Its two
+// corners meet the ring and the field starts halfway along the arc.
 export const halfPortraitHeight=116/210
 export function circleLayout(size,count,scale=1){
   const width=size*(count>6 ? .173 : count>4 ? .189 : .203)*scale
   // Keep even the outer corners of a rotated live camera inside the square.
   const limit=Math.sqrt((size*.497)**2-(width/2)**2)-width*halfPortraitHeight
   const radius=Math.min(size*.335,limit)
-  return {radius,width,viewRadius:radius-width*halfPortraitHeight}
+  const baseRadius=radius-width*halfPortraitHeight
+  return {radius,width,baseRadius,viewRadius:Math.hypot(baseRadius,width/2)}
 }
 
 // The very same edge functions drive the overhead projection and the
