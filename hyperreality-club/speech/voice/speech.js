@@ -4,7 +4,7 @@ let worker,counter=0
 const pending=new Map()
 function run(text){
  if(!worker){
-   worker=new Worker(new URL('./engine.js?v=bd86732b8cc9',import.meta.url))
+   worker=new Worker(new URL('./engine.js?v=33cfdb125389',import.meta.url))
    worker.onmessage=({data:{id,pcm,error}})=>{
      const p=pending.get(id)
      if(!p)return

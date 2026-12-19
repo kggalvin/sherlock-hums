@@ -1,10 +1,10 @@
-import {interior,drawRoom} from './interior.js?v=bd86732b8cc9'
-import {Tubes,connectionsFor} from './tubes.js?v=bd86732b8cc9'
-import {portrait} from './people.js?v=bd86732b8cc9'
-import {Portraits} from './portrait-feed.js?v=bd86732b8cc9'
-import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,drawFields,mix,agentColor,circleLayout,halfPortraitHeight} from './panorama.js?v=bd86732b8cc9'
+import {interior,drawRoom} from './interior.js?v=33cfdb125389'
+import {Tubes,connectionsFor} from './tubes.js?v=33cfdb125389'
+import {portrait} from './people.js?v=33cfdb125389'
+import {Portraits} from './portrait-feed.js?v=33cfdb125389'
+import {symbol,symbols,symbolAt,seatNumber,wrap,signed,unit,drawFields,mix,agentColor,circleLayout,halfPortraitHeight} from './panorama.js?v=33cfdb125389'
 export {portrait,symbol,symbols,symbolAt}
-export {canSeePanel} from './panorama.js?v=bd86732b8cc9'
+export {canSeePanel} from './panorama.js?v=33cfdb125389'
 
 const clamp=(v,a,b)=>Math.min(Math.max(v,a),b)
 const px=n=>n.toFixed(2)+'px'
@@ -36,17 +36,18 @@ function tagAngles(players,m){
 
 export class Stage {
  slots=new Map()
- constructor(root,callbacks={}){
-   this.root=root;this.cb=callbacks
+ constructor(root,panorama,callbacks={}){
+   this.root=root;this.panorama=panorama;this.cb=callbacks
    this.cuts=new Portraits((id,state)=>{
      const slot=this.slots.get(id)
      if(!slot)return
      slot.el.dataset.camera=state
+     if(slot.facing)slot.facing.el.dataset.camera=state
      this.cb.onCutout?.(id,state)
    })
    this.scene=make('div','hcScene',root)
    this.top=make('canvas','hcField',this.scene)
-   this.wall=make('div','hcRoom',this.scene)
+   this.wall=make('div','hcScene hcRoom',panorama)
    this.grid=make('canvas','hcMesh',this.wall)
    this.grid.setAttribute('aria-hidden','true')
    this.reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -60,9 +61,11 @@ export class Stage {
      return {panel,k,name,emblem,bearing}
    })
    this.cords=make('canvas','hcCords',root)
-   this.tubes=new Tubes(this.cords,callbacks.voice)
+   this.farCords=make('canvas','hcCords',panorama)
+   this.tubes=new Tubes(callbacks.voice)
+   this.farLayer=make('div','hcLayer',panorama)
    this.layer=make('div','hcLayer',root)
-   this.keys=make('div','hcKeys',root)
+   this.keys=make('div','hcKeys',panorama)
    this.keys.setAttribute('role','group')
    this.keys.setAttribute('aria-label','Move your chair')
    for(const step of [-1,1]){
@@ -74,11 +77,14 @@ export class Stage {
      arrow.onclick=()=>this.step(step*22.5)
    }
    this.events=new AbortController()
-   const bind=(name,fn)=>root.addEventListener(name,fn.bind(this),{signal:this.events.signal})
-   bind('pointerdown',this.down);bind('pointermove',this.drag)
-   for(const name of ['pointerup','pointercancel','lostpointercapture'])bind(name,this.up)
-   bind('keydown',this.keyboard)
-   this.resize=new ResizeObserver(()=>this.arrange());this.resize.observe(root)
+   this.resize=new ResizeObserver(()=>this.arrange())
+   for(const view of [root,panorama]){
+     const bind=(name,fn)=>view.addEventListener(name,fn.bind(this),{signal:this.events.signal})
+     bind('pointerdown',this.down);bind('pointermove',this.drag)
+     for(const name of ['pointerup','pointercancel','lostpointercapture'])bind(name,this.up)
+     bind('keydown',this.keyboard)
+     this.resize.observe(view)
+   }
  }
  keyboard(e){
    if(!this.s||!e.target.closest('.hcSeat,.hcArrow'))return
@@ -90,24 +96,25 @@ export class Stage {
    return wrap(Math.atan2(e.clientX-r.left-r.width/2,r.top+r.height/2-e.clientY)*180/Math.PI)
  }
  down(e){
-   if(!this.s||!e.isPrimary||e.button!==0||e.target.closest('.hcKeys,#roomMode'))return
+   if(this.pointer||!this.s||!e.isPrimary||e.button!==0||e.target.closest('.hcKeys,#roomMode'))return
    const node=e.target.closest('.hcSeat')
    const who=node?.dataset.seat
-   const agent=!this.across&&this.s.host&&this.s.players.find(q=>q.id===who&&q.bot)
-   if(!this.across&&!agent&&who!==this.s.me)return
-   const target=node||this.scene
+   const across=e.currentTarget===this.panorama
+   const agent=!across&&this.s.host&&this.s.players.find(q=>q.id===who&&q.bot)
+   if(!across&&!agent&&who!==this.s.me)return
+   const target=node||this.wall
    target.setPointerCapture(e.pointerId)
    const angle=this.slots.get(agent?.id||this.s.me)?.bearing??this.angle()
-   this.pointer={id:e.pointerId,target,agent:agent?.id,start:e.clientX,startY:e.clientY,angle,delta:signed(angle-this.bearing(e))}
-   this.root.classList.add('hcTurning')
+   this.pointer={id:e.pointerId,view:e.currentTarget,across,agent:agent?.id,start:e.clientX,startY:e.clientY,angle,delta:signed(angle-this.bearing(e))}
+   e.currentTarget.classList.add('hcTurning')
  }
  drag(e){
    const ptr=this.pointer
    if(ptr?.id!==e.pointerId)return
    const diff=e.clientX-ptr.start
-   if(!ptr.moved&&Math.hypot(diff,this.across?0:e.clientY-ptr.startY)<4)return
+   if(!ptr.moved&&Math.hypot(diff,ptr.across?0:e.clientY-ptr.startY)<4)return
    ptr.moved=true
-   ptr.last=this.across?ptr.angle-diff*(this.span*2)/this.root.clientWidth:this.bearing(e)+ptr.delta
+   ptr.last=ptr.across?ptr.angle-diff*(this.span*2)/ptr.view.clientWidth:this.bearing(e)+ptr.delta
    if(ptr.agent){
      this.arrange()
      this.cb.onMoveAgent?.(ptr.agent,ptr.last,false)
@@ -117,7 +124,7 @@ export class Stage {
    const p=this.pointer
    if(p?.id!==e.pointerId)return
    this.pointer=null
-   this.root.classList.remove('hcTurning')
+   p.view.classList.remove('hcTurning')
    if(p.moved){
      this.cancelClick=performance.now()+300
      if(p.agent)this.cb.onMoveAgent?.(p.agent,p.last,true)
@@ -136,14 +143,11 @@ export class Stage {
    clearTimeout(this.hold)
    if(commit)this.hold=setTimeout(()=>{this.local=null;this.arrange()},750)
  }
- add(q){
-   const el=make('button','hcSeat',this.layer)
+ seat(q,layer){
+   const el=make('button','hcSeat',layer)
    el.type='button';el.dataset.seat=q.id
    const bust=make('span','clubBust',el)
    const art=make('span','hcMask',bust)
-   const video=make('video','hcSource',bust)
-   video.muted=video.defaultMuted=true;video.autoplay=video.playsInline=true
-   video.hidden=true
    const camera=make('canvas','hcCamera',bust)
    const name=make('span','hcLabel',el)
    const number=make('b','hcNum',name),who=make('span','hcWho',name)
@@ -155,7 +159,17 @@ export class Stage {
      const badge=make('span','hcPerson',name)
      badge.innerHTML=this.cb.personIcon
    }
-   const slot={el,bust,art,video,camera,name,number,who}
+   return {el,bust,art,camera,name,number,who}
+ }
+ add(q){
+   const slot=this.seat(q,this.layer)
+   const {bust}=slot
+   const video=make('video','hcSource',bust)
+   video.muted=video.defaultMuted=true;video.autoplay=video.playsInline=true
+   video.hidden=true
+   slot.video=video
+   // Both projections share one decoder. Only other seats appear across the room.
+   if(q.id!==this.s.me)slot.facing=this.seat(q,this.farLayer)
    this.slots.set(q.id,slot)
    return slot
  }
@@ -163,18 +177,15 @@ export class Stage {
    const q=this.slots.get(id)
    this.cuts.remove(id)
    q.video.srcObject=null
-   q.el.remove();this.slots.delete(id)
+   q.el.remove();q.facing?.el.remove();this.slots.delete(id)
  }
  set(s){
    if(!s?.players)return
    const entering=s.mode!==this.s?.mode
    this.s=s
    this.across=s.mode==='across'
-   this.root.dataset.stage=s.mode
    this.self=s.players.find(q=>q.id===s.me)
    this.connected=new Set(connectionsFor(this.self,s.pair))
-   this.wall.hidden=this.keys.hidden=!this.across
-   this.top.hidden=this.across
    if(entering&&!this.across)for(const {emblem} of this.panels){
      emblem.hidden=true;emblem.replaceChildren()
      emblem.removeAttribute('aria-label');delete emblem.dataset.symbol
@@ -185,28 +196,35 @@ export class Stage {
      const self=q.id===s.me
      const connected=!self&&this.connected.has(q.id)
      const focused=connected&&s.pair===q.id
-     a.el.classList.toggle('hcOwn',self)
-     a.el.classList.toggle('hcCanMove',!!(s.host&&q.bot))
-     a.el.classList.toggle('hcHot',connected)
-     a.el.classList.toggle('hcSpeaking',!!q.speaking)
-     a.el.hidden=this.across&&self
      const avatar=q.avatar??q.portrait??index
      const tint=q.bot ? agentColor(q.number,s.agentTint) : null
      const artKey=avatar+'/'+(tint?.join(',')||'')
-     if(a.artKey!==artKey){
-       a.art.innerHTML=portrait(avatar,undefined,tint)
-       a.artKey=artKey
-     }
-     a.who.textContent=self?'YOU':''
-     a.number.textContent=numberLabel(q)
-     a.el.classList.toggle('hcHuman',!self&&!q.bot)
-     a.el.style.setProperty('--ink',color(q.number))
-     this.root.closest('#club')?.style.setProperty('--seat'+q.number,color(q.number))
+     const ink=color(q.number)
+     this.root.closest('#club')?.style.setProperty('--seat'+q.number,ink)
      const title=self?numberLabel(q)+' YOU. Drag or use the arrow keys to move.':(connected?'Disconnect from ':q.avail?'Connect to ':'Occupied · ')+numberLabel(q)+(q.bot?' · AI voice':' · Person')
-     a.el.setAttribute('aria-pressed',String(connected))
-     a.el.setAttribute('aria-current',String(focused))
-     a.el.classList.toggle('hcBusy',!self&&!q.avail&&!connected)
-     a.el.title=title;a.el.setAttribute('aria-label',title)
+     if(a.facing){
+       if(!this.across)a.facing.el.remove()
+       else if(!a.facing.el.parentNode)this.farLayer.append(a.facing.el)
+     }
+     for(const view of this.across&&a.facing?[a,a.facing]:[a]){
+       const {el}=view
+       el.classList.toggle('hcOwn',self)
+       el.classList.toggle('hcCanMove',!!(view===a&&s.host&&q.bot))
+       el.classList.toggle('hcHot',connected)
+       el.classList.toggle('hcSpeaking',!!q.speaking)
+       if(view.artKey!==artKey){
+         view.art.innerHTML=portrait(avatar,undefined,tint)
+         view.artKey=artKey
+       }
+       view.who.textContent=self?'YOU':''
+       view.number.textContent=numberLabel(q)
+       el.classList.toggle('hcHuman',!self&&!q.bot)
+       el.style.setProperty('--ink',ink)
+       el.setAttribute('aria-pressed',String(connected))
+       el.setAttribute('aria-current',String(focused))
+       el.classList.toggle('hcBusy',!self&&!q.avail&&!connected)
+       el.title=title;el.setAttribute('aria-label',title)
+     }
      const track=q.stream?.getVideoTracks().find(t=>t.readyState==='live'&&t.enabled)
      if(a.track!==track){
        this.cuts.remove(q.id)
@@ -215,7 +233,7 @@ export class Stage {
        if(track){
          a.video.muted=true
          a.video.play().catch(()=>{})
-         this.cuts.bind(q.id,a.video,a.camera)
+         this.cuts.bind(q.id,a.video,a.camera,a.facing?.camera)
        }
      }
    }
@@ -253,22 +271,28 @@ export class Stage {
    if(moving&&!this.frame)this.frame=requestAnimationFrame(()=>{this.frame=null;this.arrange()})
    const view=this.slots.get(this.s.me).bearing
    const anchors=new Map()
-   if(this.across) this.drawAcross(players,view,w,h,m,anchors)
-   else {
-     const layout=circleLayout(m,players.length)
-     const {radius,width,viewRadius}=layout
-     drawFields(this.top,players,layout,this.s.blend,this.s.light)
-     const tags=tagAngles(players,m)
-     const labelRadius=viewRadius+m*.022
-     for(const q of players){
-       const angle=q.angle,vec=unit(angle),tag=unit(tags.get(q.id))
-       const x=w*.5+vec.x*radius,y=h*.5+vec.y*radius
-       const lx=w*.5+tag.x*labelRadius,ly=h*.5+tag.y*labelRadius
-       this.position(q,x,y,width,angle,lx,ly)
-       anchors.set(q.id,{x:lx,y:ly})
+   const layout=circleLayout(m,players.length)
+   const {radius,width,viewRadius}=layout
+   drawFields(this.top,players,layout,this.s.blend,this.s.light)
+   const tags=tagAngles(players,m)
+   const labelRadius=viewRadius+m*.022
+   for(const q of players){
+     const angle=q.angle,vec=unit(angle),tag=unit(tags.get(q.id))
+     const x=w*.5+vec.x*radius,y=h*.5+vec.y*radius
+     const lx=w*.5+tag.x*labelRadius,ly=h*.5+tag.y*labelRadius
+     this.position(q,x,y,width,angle,lx,ly)
+     anchors.set(q.id,{x:lx,y:ly})
+   }
+   const views=[{canvas:this.cords,anchors,w,h,across:false}]
+   if(this.across){
+     const w=this.panorama.clientWidth,h=this.panorama.clientHeight
+     if(w&&h){
+       const anchors=new Map()
+       this.drawAcross(players,view,w,h,Math.min(w,h),anchors)
+       views.push({canvas:this.farCords,anchors,w,h,across:true})
      }
    }
-   this.tubes.set(this.s,anchors,w,h,this.across)
+   this.tubes.set(this.s,views)
  }
  drawAcross(players,view,w,h,m,anchors){
    const frame=interior({...this.self,angle:view},w,h)
@@ -312,7 +336,7 @@ export class Stage {
      emblem.classList.toggle('hcLinked',residents.some(p=>this.connected.has(p.player.id)))
    }
    const visible=people.filter(p=>p.visible).sort((a,b)=>a.player.number-b.player.number)
-   for(const p of people)this.slots.get(p.player.id).el.hidden=!p.visible
+   for(const p of people)this.slots.get(p.player.id).facing.el.hidden=!p.visible
    const tagHeight=clamp(m*.035,21,30)
    // Continue each connected seat through the crop. Its bearing selects
    // a different height along the edge, then it trails below the viewer
@@ -353,13 +377,14 @@ export class Stage {
    }
  }
  position(q,x,y,width,angle,lx,ly,depth){
-   const a=this.slots.get(q.id)
+   const slot=this.slots.get(q.id)
+   const a=depth===undefined?slot:slot.facing
    a.el.hidden=false
    // Separate stacking contexts for heads and labels keep both numbers
    // reachable at a shared position.
    place(a.el,x-width/2,y-width*halfPortraitHeight,width)
    const front=this.pointer?.agent||this.s.me
-   a.bust.style.zIndex=String(this.across?Math.round(10000*(3-depth)):
+   a.bust.style.zIndex=String(a===slot.facing?Math.round(10000*(3-depth)):
      q.id===front?30:q.id===this.s.pair?20:this.connected.has(q.id)?10+q.number:q.number)
    a.el.style.setProperty('--head-angle',angle+'deg')
    place(a.name,width/2+lx-x,width*halfPortraitHeight+ly-y)
@@ -369,7 +394,7 @@ export class Stage {
    this.resize.disconnect();this.events.abort();clearTimeout(this.hold)
    for(const key of this.slots.keys())this.discard(key)
    this.tubes.close();this.cuts.close()
-   for(const node of [this.scene,this.layer,this.keys,this.cords])node.remove()
+   for(const node of [this.scene,this.layer,this.keys,this.cords,this.wall,this.farCords,this.farLayer])node.remove()
    this.connected?.clear()
    this.s=this.self=this.pointer=null
  }

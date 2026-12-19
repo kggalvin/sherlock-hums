@@ -1,9 +1,9 @@
-import {Room} from './room.js?v=bd86732b8cc9'
-import {Stage,symbol,symbols,symbolAt,canSeePanel} from './stage.js?v=bd86732b8cc9'
-import {ClubVoice} from './club-voice.js?v=bd86732b8cc9'
-import {SpeechInput} from './speech-input.js?v=bd86732b8cc9'
-import {Conversation} from './conversation.js?v=bd86732b8cc9'
-import {linesFor,reply} from './agents.js?v=bd86732b8cc9'
+import {Room} from './room.js?v=33cfdb125389'
+import {Stage,symbol,symbols,symbolAt,canSeePanel} from './stage.js?v=33cfdb125389'
+import {ClubVoice} from './club-voice.js?v=33cfdb125389'
+import {SpeechInput} from './speech-input.js?v=33cfdb125389'
+import {Conversation} from './conversation.js?v=33cfdb125389'
+import {linesFor,reply} from './agents.js?v=33cfdb125389'
 
 const $=id=>document.getElementById(id)
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
@@ -155,16 +155,17 @@ $('resetColors').onclick=()=>{
 }
 colorControls()
 function dragHint(){
- const text=mode==='across'?'Drag to move around the room.':
-   host()&&s?.seats.some(q=>q.agent)?'Drag YOU or an agent.':'Drag YOU to move.'
+ const text=host()&&s?.seats.some(q=>q.agent)?'Drag YOU or an agent.':'Drag YOU to move.'
  markup($('dragHint'),icon('drag')+text)
 }
 function setView(view){
  mode=view
  for(const id of ['circle','across'])$(id).setAttribute('aria-pressed',String(id===view))
  $('floor').dataset.view=view
+ $('panorama').hidden=view!=='across'
  dragHint()
  paintTable()
+ if(matchMedia('(max-width:900px)').matches)window.scrollTo(0,0)
 }
 function showPanel(visible){
  if(visible)$('messages').after($('agentState'))
@@ -180,10 +181,10 @@ function showPanel(visible){
 function showTable(){
  $('desk').scrollTop=0
  if(matchMedia('(max-width:900px)').matches)
-   requestAnimationFrame(()=>$('stage').scrollIntoView({block:'start',behavior:'instant'}))
+   requestAnimationFrame(()=>$(mode==='across'?'panorama':'stage').scrollIntoView({block:'start',behavior:'instant'}))
 }
 function createStage(){
- return new Stage($('stage'),{
+ return new Stage($('stage'),$('panorama'),{
   personIcon:icon('human'),
   onMove:angle=>room?.move(angle),
   onMoveAgent:(id,angle,commit)=>room?.placeAgent(id,angle,commit),
@@ -322,7 +323,7 @@ function mixer(){
  $('checkVoices').hidden=!checking&&audibleAgents().length<2
  $('checkVoices').textContent=checking?'Stop voices':'Hear agents together'
 }
-$('mono').onchange=()=>$('stage').classList.toggle('monochrome',$('mono').checked)
+$('mono').onchange=()=>$('club').classList.toggle('monochrome',$('mono').checked)
 function toggleTube(id){
  const q=get(id)
  if(!q||id===s.me)return
@@ -508,6 +509,7 @@ function beginGame(){
  else room.game({kind:'ask'})
  refreshGame()
  $('messages').scrollTop=$('messages').scrollHeight
+ $('roomControls').scrollTop=0
  showTable()
 }
 function receiveGame({from,kind,pick}){
@@ -666,7 +668,7 @@ function help(){
   '<p>Under Connections, choose a chat number to type privately or play Blind Spot. When you have two or more agents, try Hear agents together for a local sound check. Only the selected agent listens for your speech. All human seats with Send enabled can still hear you when your mic is on.</p>'+
   '<h3>Voices</h3><p>Tap Hear, turn on your mic and wait for Listening. Say “tell me a story” or “give me a dare,” then pause. English speech recognition runs on your device while connected to an agent. Switch it off in Settings. You can also type, or hum one steady note for a story or clue.</p>'+
   '<p>Ask something else and the agent improvises with a small local AI. It can make things up. Its short conversation memory clears when you disconnect from it. Models download on first use. See Settings for sizes and controls.</p>'+
-  '<h3>Point of view</h3><p>Drag YOU in Circle or drag the view in Across. The arrow keys work too. The thin circle marks the seat track. Near sets the width at the bottom of your portrait and Far sets it at the opposite portrait. Both use the distance between those points as 100%. Hosts can drag agents in Circle. To see two overlap, drag one onto another and look Across. Re-space restores even spacing.</p>'+
+  '<h3>Point of view</h3><p>In Across, drag the panorama to turn or move YOU on the circle below. The two views move together. You can select a number in either view. The arrow keys work too. The thin circle marks the seat track. Near sets the width at the bottom of your portrait and Far sets it at the opposite portrait. Both use the distance between those points as 100%. Hosts can drag agents in Circle. To see two overlap, drag one onto another and look Across. Re-space restores even spacing.</p>'+
   '<h3>Circle colors</h3><p>Balanced blends the seat colors as you move. Additive mixes light, Subtractive mixes paints and Multiply stacks tinted layers. Overlap light has the strongest effect where everyone’s view intersects.</p><p>Agent tint puts each seat’s assigned color or its opposite under the white mesh. Choose White for plain wireframes. These settings are yours alone.</p>'+
   '<h3>Camera and mic</h3><p>Everyone sees your camera cutout. Parts of your background may show. Closing your last connection switches your mic off. Headphones help keep other voices out of your mic.</p>'+
   '<h3>Blind Spot</h3><p>Trade clues about the symbols behind you. Move opposite your partner or widen both views. Match agent widths to yours to see each other more easily.</p>'+

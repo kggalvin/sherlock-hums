@@ -1,4 +1,4 @@
-import { Cutouts } from './cutout.js?v=bd86732b8cc9'
+import { Cutouts } from './cutout.js?v=33cfdb125389'
 
 // WebRTC video codecs drop alpha. Send two synchronized squares on one track.
 // Left is the isolated portrait against black, right is the grayscale matte.
@@ -56,12 +56,13 @@ export class Portraits {
     this.jobs = new Map()
   }
 
-  bind(id, video, target) {
+  bind(id, video, target, mirror) {
     this.remove(id)
     this.reader ??= surface(side * 2).getContext('2d', {willReadFrequently: true})
     target.width = target.height = side
     const ctx = target.getContext('2d')
-    const job = {video, ctx, output: ctx.createImageData(side, side), state: 'loading'}
+    if (mirror) mirror.width = mirror.height = side
+    const job = {video, ctx, mirror, output: ctx.createImageData(side, side), state: 'loading'}
     this.jobs.set(id, job)
     this.onChange?.(id, 'loading')
     const render = () => {
@@ -79,7 +80,7 @@ export class Portraits {
     render()
   }
 
-  draw({video, ctx, output}) {
+  draw({video, ctx, mirror, output}) {
     const g = this.reader
     g.drawImage(video, 0, 0, side * 2, side)
     const src = g.getImageData(0, 0, side * 2, side).data
@@ -103,6 +104,7 @@ export class Portraits {
       }
     }
     ctx.putImageData(output, 0, 0)
+    if (mirror?.isConnected) mirror.getContext('2d').putImageData(output, 0, 0)
     return status > 184 ? 'active' : 'fallback'
   }
 

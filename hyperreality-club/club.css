@@ -100,7 +100,6 @@ main{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,24vw,350px);mi
 .blendRow{display:flex;align-items:center;justify-content:space-between;font-size:14px;gap:8px;margin-bottom:10px}
 #blend,#agentTint{background:white;padding:5px 8px;border:1px solid #aaa;border-radius:0;cursor:pointer;min-width:48%}
 #tintRow{margin:12px 0 0}
-#floor[data-view=across]+#desk #colors{display:none}
 .sliders{display:grid;gap:9px}
 .slider{display:grid;grid-template-columns:1fr auto;align-items:center}
 .slider label,.slider output{font-size:14px}
@@ -335,4 +334,79 @@ dialog input{display:block;margin:9px 0}
 @media(max-width:700px){
  #roomMode{left:7px;top:6px;font-size:11px;padding:5px;gap:2px}
  #roomMode svg{width:11px;height:11px}
+}
+
+/* Across keeps the live seat map below a full-width panorama. */
+#roomControls,#viewControls{display:contents}
+#panorama{grid-column:1/-1;grid-row:1;border-bottom:1px solid var(--rule);scroll-margin-top:var(--bar)}
+main:has(#panorama:not([hidden])){
+ --available:calc(max(460px,100dvh) - var(--bar));
+ --strip:max(136px,calc(var(--available) / 3));
+ --side:min(calc(var(--available) - var(--strip)),calc(100vw - 300px));
+ display:grid;height:var(--available);
+ grid-template-columns:var(--side) minmax(0,1fr);
+ grid-template-rows:var(--strip) minmax(0,1fr)
+}
+#floor[data-view=across]{
+ grid-area:2/1;align-self:start;justify-self:center;width:var(--side);height:var(--side);container-type:inline-size
+}
+#club #floor[data-view=across] #stage{height:100%;min-height:0}
+@container (max-width:360px){
+ #floor[data-view=across] #roomMode{left:6px;top:6px;padding:4px;max-width:36%;font-size:11px}
+ #floor[data-view=across] #roomMode span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #floor #dragHint{display:none}
+ #floor #detach{right:6px;top:6px;min-width:38px;min-height:28px;padding:0 6px;font-size:13px}
+}
+main:has(#panorama:not([hidden])):has(#desk[hidden]){
+ --side:min(100vw,calc(var(--available) - var(--strip)));
+ grid-template-columns:1fr
+}
+#floor[data-view=across]+#desk{
+ grid-area:2/2;flex-flow:row-reverse wrap;align-content:flex-start;border-left:1px solid var(--rule);border-top:0;
+ padding:0;--pad:clamp(16px,1.85vw,32px);container-type:inline-size
+}
+#floor[data-view=across]+#desk :is(#viewControls,#roomControls){
+ display:flex;flex-direction:column;padding:0 var(--pad);min-width:0;width:100%
+}
+#floor[data-view=across]+#desk :is(#viewControls,#roomControls)>*{flex-shrink:0}
+#floor[data-view=across]+#desk #pov{order:0;border:0;padding:16px 0}
+#floor[data-view=across]+#desk #seating{border-top:1px solid var(--rule)}
+#floor[data-view=across]+#desk .deskTop{flex-wrap:wrap;column-gap:6px}
+#floor[data-view=across]+#desk .sliders{grid-template-columns:1fr;gap:6px}
+@container (max-width:519px){
+ #floor[data-view=across]+#desk:has(#talk:not([hidden])) #roomControls{order:-1}
+}
+@container (min-width:520px){
+ #floor[data-view=across]+#desk :is(#viewControls,#roomControls){
+   height:100%;width:50%;overflow:auto;scrollbar-width:thin
+ }
+ #floor[data-view=across]+#desk #viewControls{border-left:1px solid var(--rule)}
+ #floor[data-view=across]+#desk #seating{border-top:0}
+}
+@container (min-width:520px) and (max-width:610px){
+ #desk :is(#viewControls,#roomControls){--pad:12px}
+ #desk #routes{grid-template-columns:minmax(72px,1fr) 44px 44px 28px}
+ #desk .management button{padding:0 4px;font-size:13px;gap:3px}
+}
+@container (min-width:760px){
+ #floor[data-view=across]+#desk .sliders{grid-template-columns:1fr 1fr;gap:24px}
+}
+@media(max-width:620px){
+ main:has(#panorama:not([hidden])):has(#desk:not([hidden])){
+   --side:min(54vw,calc(var(--available) - var(--strip)));
+   height:auto;grid-template-rows:var(--strip) var(--side) auto
+ }
+ #floor[data-view=across]+#desk{display:contents;--pad:4vw}
+ #floor[data-view=across]+#desk #viewControls{
+   grid-area:2/2;border-left:1px solid var(--rule);overflow:auto;padding:0 10px;scrollbar-width:thin
+ }
+ #floor[data-view=across]+#desk #roomControls{grid-column:1/-1;border-top:1px solid var(--rule)}
+ #floor[data-view=across]+#desk #pov{padding:10px 0}
+ #floor[data-view=across]+#desk :is(.slider label,.slider output,#agentLink,.blendRow,#resetColors,#resetPov){font-size:12px}
+ #floor[data-view=across]+#desk #viewControls .sectionTitle{flex-wrap:wrap;gap:4px}
+ #floor[data-view=across]+#desk #viewControls h2{font-size:14px}
+ #floor[data-view=across]+#desk .blendRow{flex-wrap:wrap;gap:4px}
+ #floor[data-view=across]+#desk select{width:100%}
+ #floor[data-view=across]+#desk #agentLink input{flex-shrink:0}
+ #floor[data-view=across]+#desk #colors{margin-top:12px;padding-top:10px}
 }

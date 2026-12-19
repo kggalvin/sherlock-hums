@@ -163,24 +163,16 @@ function stroke(g,link){
 }
 
 export class Tubes {
-  constructor(canvas,voice){
-    this.canvas=canvas
+  constructor(voice){
     this.voice=voice
     this.local=new Input()
     this.mic=new Float32Array(512)
     this.channels=new Map()
-    this.links=[]
+    this.views=[]
     this.reduced=matchMedia('(prefers-reduced-motion: reduce)')
     this.reduced.addEventListener('change',this.motion)
   }
-  set(s,anchors,w,h,across){
-    const dpr=Math.min(devicePixelRatio||1,2)
-    const c=this.canvas
-    if(c.width!==Math.round(w*dpr))c.width=Math.round(w*dpr)
-    if(c.height!==Math.round(h*dpr))c.height=Math.round(h*dpr)
-    this.g=c.getContext('2d')
-    this.g.setTransform(dpr,0,0,dpr,0,0)
-    this.w=w;this.h=h
+  set(s,views){
     const roster=new Map(s.players.map(q=>[q.id,q]))
     const me=roster.get(s.me)
     const partners=new Set(connectionsFor(me,s.pair))
@@ -196,7 +188,25 @@ export class Tubes {
       ch.close()
       this.channels.delete(id)
     }
-    this.links=[]
+    // The focused chat is drawn last, above any coincident lines.
+    seats.sort((a,b)=>Number(a.id===s.pair)-Number(b.id===s.pair))
+    for(const q of seats){
+      const ch=this.channels.get(q.id)??new Channel()
+      this.channels.set(q.id,ch)
+      const agent=q.bot&&(q.id===s.pair||this.voice?.ensemble?.has(q.id))
+      ch.set(ctx,q,sending(q),agent?q.id:null,micChanged)
+    }
+    // One analyser and history per connection, projected into both views.
+    this.views=views.map(view=>this.project(view,s,me,seats,roster))
+    this.motion()
+  }
+  project({canvas,anchors,w,h,across},s,me,seats,roster){
+    const dpr=Math.min(devicePixelRatio||1,2)
+    if(canvas.width!==Math.round(w*dpr))canvas.width=Math.round(w*dpr)
+    if(canvas.height!==Math.round(h*dpr))canvas.height=Math.round(h*dpr)
+    const g=canvas.getContext('2d')
+    g.setTransform(dpr,0,0,dpr,0,0)
+    const links=[]
     // Draw each bystander edge once. Never pass its streams to an analyser.
     for(const q of s.players){
       if(q===me)continue
@@ -205,16 +215,10 @@ export class Tubes {
         const a=anchors.get(q.id),b=anchors.get(id),peer=roster.get(id)
         if(!peer||!a||!b||a.offscreen||b.offscreen)continue
         if(across&&(a.x<0||a.x>w||b.x<0||b.x>w))continue
-        this.links.push(arc(a,b,w,h,across,q.number<peer.number?1:-1,false))
+        links.push(arc(a,b,w,h,across,q.number<peer.number?1:-1,false))
       }
     }
-    // The focused chat is drawn last, above any coincident lines.
-    seats.sort((a,b)=>Number(a.id===s.pair)-Number(b.id===s.pair))
     for(const q of seats){
-      const ch=this.channels.get(q.id)??new Channel()
-      this.channels.set(q.id,ch)
-      const agent=q.bot&&(q.id===s.pair||this.voice?.ensemble?.has(q.id))
-      ch.set(ctx,q,sending(q),agent?q.id:null,micChanged)
       const b=anchors.get(q.id)
       if(!b)continue
       // Fan several Across connections out of the bottom of the view.
@@ -223,13 +227,13 @@ export class Tubes {
       if(!a)continue
       const link=arc(a,b,w,h,across,me.number<q.number?1:-1,true)
       link.id=q.id
-      link.channel=ch
-      this.links.push(link)
+      link.channel=this.channels.get(q.id)
+      links.push(link)
     }
-    this.motion()
+    return {g,w,h,links}
   }
   motion=()=>{
-    if(!this.g)return
+    if(!this.views.length)return
     if(!this.channels.size||this.reduced.matches){
       cancelAnimationFrame(this.frame)
       this.frame=null
@@ -254,10 +258,10 @@ export class Tubes {
     }
     if(dirty)this.draw()
   }
-  tint({a,b,channel}){
+  tint(g,{a,b,channel}){
     if(!channel)return 'rgba(64,49,156,.52)'
     if(!channel.active)return colours[0]
-    const gradient=this.g.createLinearGradient(a.x,a.y,b.x,b.y)
+    const gradient=g.createLinearGradient(a.x,a.y,b.x,b.y)
     for(let i=0;i<FRAMES;i++){
       const rms=Math.hypot(channel.outgoing.power[i],channel.incoming.power[FRAMES-1-i])
       const level=Math.min(1,(rms*5)**.78)
@@ -266,13 +270,15 @@ export class Tubes {
     return gradient
   }
   draw(){
-    const {g,w,h}=this
+    for(const view of this.views)this.drawView(view)
+  }
+  drawView({g,w,h,links}){
     g.clearRect(0,0,w,h)
     g.lineCap=g.lineJoin='round'
     const weight=Math.min(3,Math.max(2.15,Math.min(w,h)*.0036))
-    for(const link of this.links){
+    for(const link of links){
       g.lineWidth=link.mine?weight:1.5
-      g.strokeStyle=this.tint(link)
+      g.strokeStyle=this.tint(g,link)
       stroke(g,link)
     }
   }
@@ -283,8 +289,8 @@ export class Tubes {
     this.mic.fill(0)
     for(const ch of this.channels.values())ch.close()
     this.channels.clear()
-    this.links=[]
-    this.g?.clearRect(0,0,this.w,this.h)
-    this.frame=this.g=this.voice=null
+    for(const {g,w,h} of this.views)g.clearRect(0,0,w,h)
+    this.views=[]
+    this.frame=this.voice=null
   }
 }
