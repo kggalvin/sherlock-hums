@@ -1,4 +1,4 @@
-import {Procession,nest} from './nest.js?v=307e5605548a'
+import {Procession,nest} from './nest.js?v=e1652c58446c'
 import {dress,undress,scenery,photo} from './atelier.js?v=307e5605548a'
 import {sets,stories,common,rooms,roomIndex} from './scenes.mjs?v=307e5605548a'
 import {backdrop,table} from './salon.js?v=307e5605548a'

@@ -1,12 +1,14 @@
+import {AntVoices} from './earshot.mjs?v=e1652c58446c'
+import {inNest} from './colony.mjs?v=307e5605548a'
 import {rooms,roomIndex} from './scenes.mjs?v=307e5605548a'
 import {FilmStage,foley} from './cinema-stage.js?v=307e5605548a'
 import {StageCameras,portraitFeed} from './stage-camera.js?v=307e5605548a'
-import {Parlour} from './parlour.js?v=307e5605548a'
-import * as bill from './playbill.js?v=307e5605548a'
+import {Parlour} from './parlour.js?v=e1652c58446c'
+import * as bill from './playbill.js?v=e1652c58446c'
 import {publicMurder} from './murder.mjs?v=307e5605548a'
 import {call,disconnect} from './transport.js?v=307e5605548a'
 import {Voices,greetings} from './voices.js?v=96dde2dd0d50'
-import {Mesh} from './mesh.js?v=f5655ce48ba6'
+import {Mesh} from './mesh.js?v=e1652c58446c'
 import {Choir} from './choir.js?v=96dde2dd0d50'
 import {Ritual} from './ritual.js?v=e585a27fa6e7'
 import {ShoulderCast,partnerPortrait} from './shoulder-art.js?v=3575b7ef4bb2'
@@ -189,7 +191,7 @@ async function connect(op,name,code){
   mesh=new Mesh({maskCamera:state.props?portraitFeed:null,selfId:state.me,iceServers:ice||[],send:sendSignals,
     onStream:(id,stream)=>{const a=screens.get(id);if(a){a.stream=stream;media(a)}},
     onStatus:(id,status)=>{peers.set(id,status);showSupport()},
-    onLocal:st=>{local=st;tools();if(st.error)toast(st.error)}})
+    onLocal:st=>{local=st;if(antVoices)routeAntMic();tools();if(st.error)toast(st.error)}})
   update(result);schedule(100);
   if(nestHome&&['demo','create'].includes(op))await command('setRoom',{setting:6})
   const initialSet=new URLSearchParams(location.search).get('scene')
@@ -265,6 +267,7 @@ function syncJam(){
  })
 }
 function exit(reason=''){
+ stopAntVoices()
  disconnect();networkInfo=null
  cameras?.close();cameras=null;filmStage?.close();filmStage=null;parlour?.close();parlour=null
  identity=null;stash(null);clearTimeout(polling);mesh?.close();choir.hush()
@@ -302,12 +305,59 @@ function playHum(kind,offset=0){
  decorate()
  release=setTimeout(()=>{chant='silent';$('subtitle').hidden=true;decorate()},Math.max(500,seconds*1000))
 }
+// The colony is the only scene that replaces the outgoing microphone.
+let antVoices,rangeTimer
+function routeAntMic(){
+ mesh.setAudioOutputs(antVoices.update(s,choir.ctx,mesh.tracks.audio))
+}
+function stopAntVoices(){
+ if(!antVoices)return
+ clearInterval(rangeTimer)
+ antVoices.close();antVoices=null
+ for(const a of screens.values()){
+   a.el.classList.remove('in-earshot')
+   delete a.el.dataset.proximity
+ }
+}
+function syncAntVoices(){
+ if(stage||!mesh)return
+ if(!inNest(s)){
+   if(antVoices){stopAntVoices();mesh.setAudioOutputs(null)}
+   return
+ }
+ if(!antVoices){
+   antVoices=new AntVoices()
+   rangeTimer=setInterval(earshot,60)
+ }
+ routeAntMic()
+}
+function earshot(){
+ if(!antVoices)return
+ const names=[]
+ for(const q of s.players){
+   const a=screens.get(q.id)
+   if(!a||q.id===s.me||q.bot)continue
+   const level=antVoices.level(q.id),near=level>0
+   const value=level.toFixed(3)
+   if(a.el.dataset.proximity!==value)a.el.dataset.proximity=value
+   a.el.classList.toggle('in-earshot',near)
+   // Also silence late packets from a previous scene or distant player.
+   a.film.muted=!roomAudio||!near
+   if(near)names.push(q.name)
+ }
+ const label=parlour?.procession?.form?.querySelector('.earshot')
+ if(!label)return
+ const text=antVoices.unavailable?'Voice unavailable · try switching your mic off and on':
+   !antVoices.listeners.size?'Proximity voice · needs a second human':
+   'In earshot · '+(names.join(', ')||'No one nearby')
+ if(label.textContent!==text)label.textContent=text
+}
 function media(a){
  const {film,stream}=a
  if(film.srcObject!==stream)film.srcObject=stream
  const volume=s?.focus&&a.id!==s.focus&&!s.paused ? .32:1
  const mixed=jam?.route(a,{volume,roomAudio,agentAudio:choir.enabled})
- film.muted=a.id===s?.me||!roomAudio||!!mixed
+ film.muted=a.id===s?.me||!roomAudio||!!mixed||!!antVoices&&!antVoices.level(a.id)
  film.volume=volume
  film.hidden=!stream?.getVideoTracks().length
  if(cameras)cameras.sync(a)
@@ -430,6 +480,7 @@ function syncSeats(){
      parlour.update(s)
    }
  }
+ if(antVoices)earshot()
  partners.set(s,screens,grid)
  jam?.render()
 }
@@ -465,6 +516,7 @@ function advice(){
 }
 function update({state,messages}){
  const prev=s;s=state
+ syncAntVoices()
  const shift=prev?.phase!==s.phase||prev?.turn!==s.turn
  if(initial){
   $('front').hidden=true;$('studio').hidden=false;$('leave').hidden=!!stage
@@ -824,7 +876,7 @@ document.addEventListener('click',async e=>{
  if(k==='invoke'){if(await command(k,{kind:v}))close();return}
  if(await command(k))close()
 })
-window.addEventListener('pagehide',()=>{disconnect();mesh?.close();choir.hush();closeJam();clearTimeout(partnerClock);partners.close();voices.stop()})
+window.addEventListener('pagehide',()=>{stopAntVoices();disconnect();mesh?.close();choir.hush();closeJam();clearTimeout(partnerClock);partners.close();voices.stop()})
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 if(stage){
  setVoices(false)

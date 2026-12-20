@@ -20,3 +20,5 @@
 }
 #studio #tiles.parlour[data-set=nest] .tile .exhibit{inset:13% auto auto 15%}
 #tiles.parlour[data-set=nest] .letter{width:9%}
+.trailPost .earshot{display:block;margin:.1em 0 .6em;font-size:.92em;overflow-wrap:anywhere}
+#studio #tiles.parlour[data-set=nest] .tile.in-earshot .caption{box-shadow:inset 0 -2px #168366}

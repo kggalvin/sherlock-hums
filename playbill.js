@@ -20,7 +20,7 @@ const instructions={
  show:'Choose a line or improvise one. Perform it. Six scenes, then awards.'
 }
 export function help(format,nest=false){
- if(nest)return '<h4>The Queen Is Dead</h4><p>Find the poisoner. Every passing ant swaps a hint. Type a note and press Carry to send it privately at your next crossing. Turn around to change who you meet.</p><p>Choose an alibi, compare the props and open the witness clue. Vote together. A tie lets the poisoner escape.</p>'
+ if(nest)return '<h4>The Queen Is Dead</h4><p>Switch on Mic to talk. Voices fade in as you approach each other along the tunnel. Turn around just after passing to walk and talk together. Leaving the nest restores room audio.</p><p>Find the poisoner. Every passing ant swaps a hint. Type a note and press Carry to send it privately at your next crossing. Turn around to change who you meet.</p><p>Choose an alibi, compare the props and open the witness clue. Vote together. A tie lets the poisoner escape.</p>'
  const items=games.filter(([k])=>!format||format===k)
  return items.map(([k,n])=>'<details '+(format?'open':'')+'><summary>'+n+'</summary><p>'+instructions[k]+'</p></details>').join('')+
    '<p class="micro">Make it up. Pass anytime. Ask before recording. Mic and camera start off.</p>'
@@ -109,8 +109,9 @@ export function board(s,stage){
    if((s.format==='film')&&host)return title('Get in frame.')+sub('Invite friends or add a stand-in.')+
     line(btn(s.players.length===1?'Play with AI':s.format==='film'?'Cast →':'Warm up →','start'),s.standins?.length?btn('+ AI','bot','btn bordered'):'')+
     s.players.filter(q=>q.bot).map(q=>'<div class="player"><span>'+esc(q.name)+'</span>'+btn('Remove','remove','warning',q.id)+'</div>').join('')
-   if(!host)return title('Waiting for the host')+sub(gameTitle(s))
-   return title(gameTitle(s))+
+   const lobbyVoice=s.format==='murder'&&stories[s.setting]?.set==='nest'?sub('Proximity voice starts when the ants move.'):''
+   if(!host)return title('Waiting for the host')+sub(gameTitle(s))+lobbyVoice
+   return title(gameTitle(s))+lobbyVoice+
     (s.format==='mystery'?'<select id="casePick" aria-label="Case">'+s.cases.map((c,i)=>'<option value="'+i+'" '+(s.case.index===i?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select>':'')+
     line(btn('Start →','start'),s.standins?.length?btn('+ AI','bot','btn bordered'):'')+
     (s.format==='murder'&&s.players.length<3?sub('AI fills empty seats.'):'')+

@@ -65,7 +65,7 @@ export class Procession{
    if(stage)return
    const form=this.form=document.createElement('form')
    form.className='trailPost'
-   form.innerHTML='<div><b>Next crossing</b><button type="button">Turn around ↶</button></div><div><input required maxlength="96" aria-label="Note to next ant" placeholder="Leave a note for the next ant…"><button>Carry</button></div><small></small><details><summary>Received</summary><p></p></details>'
+   form.innerHTML='<span class="earshot"></span><div><b>Next crossing</b><button type="button">Turn around ↶</button></div><div><input required maxlength="96" aria-label="Note to next ant" placeholder="Leave a note for the next ant…"><button>Carry</button></div><small></small><details><summary>Received</summary><p></p></details>'
    grid.parentElement.after(form)
    const field=form.querySelector('input')
    form.querySelector('button').onclick=()=>command('ant',{action:'turn'})

@@ -17,6 +17,7 @@ export class Mesh {
   constructor({selfId, maskCamera, iceServers = [], send, onStream = noop, onStatus = noop, onLocal = noop}) {
     Object.assign(this, {selfId, maskCamera, iceServers, send, onStream, onStatus, onLocal})
     this.peers = new Map()
+    this.audioOutputs = null
     this.local = window.MediaStream ? new MediaStream() : null
     this.tracks = {audio: null, video: null}
     this.waiting = new Set()
@@ -190,14 +191,30 @@ export class Mesh {
     present(p.incoming, kinds.map(k => p.enabled[k] && p.received[k]), s => this.onStream(p.id, s))
   }
 
+  // A routed microphone must fail silent for any unlisted peer. Only
+  // changing the track map requires publication, never a gain change.
+  setAudioOutputs(outputs) {
+    if (this.closed || outputs === this.audioOutputs) return
+    this.audioOutputs = outputs
+    for (const p of this.peers.values()) {
+      if (p.pc) this._queue(p, () => this._publish(p))
+    }
+  }
+
+  _microphone(id) {
+    if (!this.tracks.audio || !this.audioOutputs) return this.tracks.audio
+    return this.audioOutputs.get(id) || null
+  }
+
   async _publish(p) {
     // Pre-negotiate both directions once, even for spectators with no devices.
     // replaceTrack(null) releases a source without renegotiating every peer.
     for (const {sender, receiver} of p.pc.getTransceivers()) {
-      const track = this.tracks[receiver.track.kind]
+      const kind = receiver.track.kind
+      const track = kind === 'audio' ? this._microphone(p.id) : this.tracks[kind]
       if (sender.track !== track) await sender.replaceTrack(track)
     }
-    this._send(p, 'media', {rev: ++p.sentRevision, mic: !!this.tracks.audio, cam: !!this.tracks.video})
+    this._send(p, 'media', {rev: ++p.sentRevision, mic: !!this._microphone(p.id), cam: !!this.tracks.video})
   }
 
   _connect(p) {
