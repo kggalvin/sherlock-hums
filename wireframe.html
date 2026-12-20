@@ -7,11 +7,11 @@
 <meta name="theme-color" content="#f6f5ef">
 <link rel="icon" href="./hmmms.svg">
 <title>Sherlock Hmmms · Little games</title>
-<link rel="modulepreload" href="./show.js?v=9786456c002a">
+<link rel="modulepreload" href="./show.js?v=96dde2dd0d50">
 <script src="./foyer.js?v=9786456c002a"></script>
 <link rel="stylesheet" href="./studio.css?v=995bac9b348a">
 <link rel="stylesheet" href="./shoulder-art.css?v=995bac9b348a">
-<link rel="stylesheet" href="./wire.css?v=f1d4902175fa">
+<link rel="stylesheet" href="./wire.css?v=96dde2dd0d50">
 <link rel="modulepreload" href="./wire-art.js?v=f1d4902175fa">
 </head>
 <body>
@@ -23,7 +23,7 @@
 <main id="front">
  <section class="showcase" aria-labelledby="showname">
   <h1 id="showname"><img src="./hmmms.svg" width="460" height="484" alt="Sherlock Hmmms · The AI Game Show"></h1>
-  <p class="genre">A live mystery for 1–6 players and three AI hosts.</p>
+  <p class="genre">1–8 players</p>
   <div class="start">
    <button class="btn primary" data-do="host">Host a show <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17 17 3M4 3h13v13" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
    <button class="btn bordered" data-do="join">Join by code</button>
@@ -32,12 +32,12 @@
   <button id="playClip" data-do="teaser"><svg viewBox="0 0 36 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1 10h4l2-5 4 11 3-14 4 16 3-15 4 12 3-9 2 4h5"/></svg> Hear the agents</button>
   <audio id="teaser" src="./agents-humming.mp3" preload="none"></audio>
  </section>
- <footer><span>Camera and mic optional</span><a href="./">Original edition ↗</a></footer>
+ <footer><span>Mic &amp; camera optional</span><a href="./">Original edition ↗</a></footer>
 </main>
 <main id="studio" hidden>
 <div class="bar">
   <div><span class="mono" id="phase"></span><h2 id="caseTitle"></h2></div>
-  <div class="invite"><button data-do="copy" id="code"></button><button class="btn primary" data-do="invite">Invite <b>+</b></button></div>
+  <div class="invite"><button id="gamesButton" class="btn bordered" data-do="games" hidden>Games</button><button data-do="copy" id="code"></button><button class="btn primary" data-do="invite">Invite <b>+</b></button></div>
 </div>
 <div class="stage">
   <section class="floor">
@@ -72,5 +72,5 @@
 <dialog id="sheet"><div class="bar"><h3 id="label"></h3><button id="x" aria-label="Close dialog" data-do="close">×</button></div><div id="inside"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>Turn on JavaScript to join the show.</noscript>
-<script type="module" src="./show.js?v=9786456c002a"></script>
+<script type="module" src="./show.js?v=96dde2dd0d50"></script>
 </body></html>

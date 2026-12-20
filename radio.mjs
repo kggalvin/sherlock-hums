@@ -1,4 +1,4 @@
-import * as cast from './standins.mjs?v=995bac9b348a'
+import * as cast from './standins.mjs?v=96dde2dd0d50'
 // Pirate Choir. The baton moves between callers, listeners and defectors.
 // Players draw contours with their hands or voice. No pitch recognition.
 const names=['Staircase','Waterfall','Cat’s cradle','Heartbeat']
@@ -90,7 +90,7 @@ export function view(r,p){
  const winners=ranked.filter(q=>q.score===ranked[0].score).map(q=>q.name)
  const verdict=winners.length>1?'Shared top score · '+winners.join(', '):'Highest approval goes to '+awards[0]+'.'
  return {
-  music:true, title:t.finished?'The pirate broadcast':display?names[t.cue]:r.phase==='listen'?'Steal the tune':name+' conducts',
+  music:true, title:t.finished?'The pirate broadcast':display?names[t.cue]:r.phase==='listen'?'Steal the tune':caller&&r.demo?'You conduct':name+' conducts',
   sub:t.finished?verdict:display?t.last:heard?'Match the shape of the four notes. A wrong answer creates a new voice.':'The conductor chooses a shape. Everyone else listens, watches and tries to match it.',
   task:t.finished?'Your improvised set list is ready.':display?'Sing your answer over everyone else’s. Each match scores one point.':heard?(caller?'Draw the four notes in the air. They’re following you.':'Which shape did you hear? Copy the conductor’s hand and choose an echo.'):(caller?'Choose a signal, then conduct its shape with your hand.':'Face '+name+'. Copy the gesture as soon as the four notes begin.'),
   progression:'Phrase '+t.bar+' / '+t.limit,leak:display?t.last:'',

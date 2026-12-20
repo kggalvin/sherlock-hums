@@ -1,6 +1,7 @@
+import {players as inkCast,recording} from './cast-names.js?v=96dde2dd0d50'
 import * as index from './voice-index.js?v=995bac9b348a'
 // Speech is controlled per device. Only local English synthesis and bundled clips are used.
-export const greetings=Object.freeze({
+const lines={
   Midge:'I clap for a living.',
   Hector:'I distrust the butter.',
   Pixel:'I can hear a crooked note.',
@@ -10,7 +11,8 @@ export const greetings=Object.freeze({
   Moth:'Welcome. I have a role for you.',
   Coil:'The plot just thickened.',
   Velvet:'Let me hear your smallest hum.'
-})
+}
+export const greetings=Object.freeze({...lines,...Object.fromEntries(inkCast.map(n=>[n,lines[recording(n)]]))})
 
 // Load one cast recording at a time, only on devices that play speech.
 // The file version belongs to the byte ranges, even after a Pages update.
@@ -27,7 +29,7 @@ function bank(file='voices.mp3'){
  return banks.get(file)
 }
 function clipFor(name,text){
- const key=name+'\n'+text
+ const key=recording(name)+'\n'+text
  const {clips}=index
  if(Object.hasOwn(clips,key))return clips[key]
  if(Object.hasOwn(clips,text))return clips[text]

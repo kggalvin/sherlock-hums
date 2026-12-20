@@ -1,4 +1,4 @@
-import * as cast from './standins.mjs?v=995bac9b348a'
+import * as cast from './standins.mjs?v=96dde2dd0d50'
 // Just Between Us Chatbots. The desk sees text and the clock, never the camera.
 // All times inside take are relative to r.since so pausing the main clock also
 // pauses the performers and the seven-second hold after the last response.
@@ -81,7 +81,7 @@ function enter(r,now) {
 
 export function begin(r,now) {
   const seats = members(r)
-  if (seats.length < 2 || seats.length > 6 || !humans(r).length) throw Error('Invite a friend or add a guest to start.')
+  if (seats.length < 2 || seats.length > (r.ink?8:6) || !humans(r).length) throw Error('Invite a friend or add a guest to start.')
   r.round = (r.round || 0) + 1
   const first = (r.demo || humans(r).length === 1) ? Math.max(0, seats.findIndex(p => p.id === r.host)) : roll() % seats.length
   const order = seats.slice(first).concat(seats.slice(0,first)).map(p => p.id)

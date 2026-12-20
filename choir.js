@@ -285,12 +285,14 @@ export class Choir {
   }
 
   sting(type) {
-    const notes=type==='join'?[55,62,69]:type==='verdict'?[38,50,57,66,73]:[79,74]
-    const g=this._group('bell',1.28,.3)
+    // Three motifs mark the clock, the questioning and the final curtain.
+    const score={alibi:[38,50,45,38],accuse:[57,58,50],verdict:[38,50,57,66,73]}
+    const notes=score[type]||(type==='join'?[55,62,69]:[79,74])
+    const g=this._group('bell',1.85,.27)
     if(!g)return
     const c=this.ctx
     notes.forEach((m,i)=>{
-      const delay=i*(type==='verdict'?.108:.071)
+      const delay=i*(type==='alibi'?.31:type==='accuse'?.19:type==='verdict'?.108:.071)
       for(const [k,ratio] of [1,2.011,2.71,4.14].entries()){
         const at=g.t+delay,o=c.createOscillator(),gain=c.createGain(),pan=c.createStereoPanner()
         const hz0=hz(m)*ratio,d=(type==='message'?.28:.8)/(1+k*.41)

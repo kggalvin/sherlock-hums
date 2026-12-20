@@ -1,3 +1,5 @@
+import {machine} from './mechanical.js?v=96dde2dd0d50'
+const etched=typeof document!=='undefined'&&document.documentElement.hasAttribute('data-wire')
 // Six paper familiars. All coordinates are relative to the stage, including
 // the flight between the video crop and the tiny meeting in the middle.
 const ink='#171223',cream='#fff4cf',fire='#ff6349',mint='#71efda',gold='#ffd059',iris='#cca9ff'
@@ -10,6 +12,7 @@ const diamond=(x,y,size,c)=>`<g transform="translate(${x} ${y}) scale(${size/10}
 const eye=(x,y,r,shift=-1)=>dot(x,y,r,cream)+dot(x+shift,y+1,r*.58,ink,ink,.2)+dot(x+shift-r*.2,y-r*.28,r*.18,cream,cream,.4)
 
 export function partnerPortrait(avatar){
+ if(etched)return machine(avatar)
  const i=colors[avatar]?Number(avatar):0,body=colors[i]
  const wing=path('M34 48C19 46 9 30 4 34C0 40 9 51 16 55Q-4 54 14 66Q6 76 34 70Z',cream)
     +line('M11 43L29 57M18 59L26 64',ink,2)
@@ -66,6 +69,20 @@ const el=(tag,cls,parent)=>{
 }
 const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const clamp=(n,a,b)=>Math.max(a,Math.min(n,b))
+// A visual signature, independent of votes, claims and whether the agent lied.
+export function spark(head){
+ const beam=head?.querySelector('.discharge')
+ if(!beam?.animate)return
+ const still=reduced()
+ beam.getAnimations().forEach(a=>a.cancel())
+ beam.animate(still?[{opacity:1},{opacity:1}]:[
+   {opacity:0,transform:'scale(.06, .68)'},
+   {opacity:1,transform:'scale(1,1)',offset:.19},
+   {opacity:1,transform:'scale(.93,.68)',offset:.43},
+   {opacity:1,transform:'scale(1.1,1)',offset:.64},
+   {opacity:0,transform:'scale(.12,.28)'}
+ ],{duration:still?770:1120,easing:'ease-out'})
+}
 const px=x=>x.toFixed(2)+'px'
 function place(node,x,y,d){
  node.style.width=px(d)
@@ -110,6 +127,7 @@ export class ShoulderCast{
        if(this.away)return
        entry.left=left
        this.layout()
+       spark(head)
        if(!reduced())image.animate([{rotate:'-12deg'},{rotate:'8deg'},{rotate:'0deg'}],{duration:480})
      }
      head.addEventListener('click',()=>switchSide(!entry.left))
@@ -121,6 +139,7 @@ export class ShoulderCast{
  }
  remove(id){
    const entry=this.members.get(id)
+   clearTimeout(entry?.fuse)
    entry?.flight?.cancel()
    entry?.spot.remove();entry?.head.remove()
    entry?.tile.classList.remove('has-partner','shoulder-left')
@@ -149,6 +168,14 @@ export class ShoulderCast{
    const moving=away!==this.away&&this.away!==undefined
    this.away=away
    this.layout(moving)
+   if(etched&&!s.paused&&this.turn!==s.turn){
+     this.turn=s.turn
+     let i=0
+     for(const m of this.members.values()){
+       clearTimeout(m.fuse)
+       if(!this.away)m.fuse=setTimeout(()=>{if(!this.grid?.classList.contains('shPaused'))spark(m.head)},(moving?950:480)+i++*200)
+     }
+   }
  }
  layout(moving=false){
    if(!this.grid||!this.members.size)return
@@ -176,12 +203,12 @@ export class ShoulderCast{
      const {tile,head,spot}=m
      const rect=tile.getBoundingClientRect()
      const video=!!tile.querySelector('video:not([hidden])')
-     const d=Math.min(145,rect.width*.405,rect.height*.57)
-     const offset=Math.max(d*.54,rect.width*(video?.19:.20))
+     const d=etched?Math.min(rect.width*.40,rect.height*.43):Math.min(145,rect.width*.405,rect.height*.57)
+     const offset=etched?Math.max(d*.495,video?rect.width*.225:rect.width*.57-rect.height*.225):Math.max(d*.54,rect.width*(video?.19:.20))
      const left=m.left
      tile.classList.toggle('shoulder-left',left)
      const x=left?offset:tile.clientWidth-offset
-     const y=Math.min(tile.clientHeight-d*.53,rect.height*(video?.688:.635))
+     const y=etched?rect.height*(video?.81:.772)-d*.435:Math.min(tile.clientHeight-d*.53,rect.height*(video?.688:.635))
      place(spot,x,y,d)
      spot.classList.toggle('vacant',this.away)
      head.classList.toggle('travelling',this.away)
@@ -231,6 +258,6 @@ export class ShoulderCast{
    for(const id of this.members.keys())this.remove(id)
    this.stage.remove()
    this.stage=this.grid=this.eye=this.disc=this.observer=null
-   this.away=undefined
+   this.turn=this.away=undefined
  }
 }

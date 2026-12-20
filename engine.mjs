@@ -1,13 +1,14 @@
+import * as murder from './murder.mjs?v=96dde2dd0d50'
 // The Bureau never receives media. It responds to player choices, reactions and elapsed time.
-import * as cast from './standins.mjs?v=995bac9b348a'
-import * as radio from './radio.mjs?v=995bac9b348a'
-import * as show from './takeover.mjs?v=995bac9b348a'
-import * as shoulder from './shoulder.mjs?v=995bac9b348a'
+import * as cast from './standins.mjs?v=96dde2dd0d50'
+import * as radio from './radio.mjs?v=96dde2dd0d50'
+import * as show from './takeover.mjs?v=96dde2dd0d50'
+import * as shoulder from './shoulder.mjs?v=96dde2dd0d50'
 import * as jam from './jam.mjs?v=995bac9b348a'
 import {cases} from './cases.mjs?v=995bac9b348a'
 
 // These programmes share turn tokens, timers and per-seat projections.
-const programmes=new Map(Object.entries({show,radio,shoulder,jam}))
+const programmes=new Map(Object.entries({murder,show,radio,shoulder,jam}))
 
 export class Fault extends Error {
   constructor(message,status=400){super(message);this.status=status}
@@ -29,11 +30,11 @@ function log(r,who,line){
   r.chat.push({who,line});r.chat=r.chat.slice(-32)
 }
 function seat(r,raw,bot=false,now){
-  check(r.players.length<6,'That room already has six players.')
+  check(r.players.length<(r.ink?8:6),'Room full.')
   const name=text(raw,24)
   check(name,'Choose a screen name.')
   check(!r.players.some(p=>p.name.toLowerCase()===name.toLowerCase()),'That name is taken. Try another.')
-  const avatar=bot?cast.head(name,r.players):[0,1,2,3,4,5].find(n=>!r.players.some(p=>p.avatar===n))
+  const avatar=bot?cast.head(name,r.players):[0,1,2,3,4,5,6,7].find(n=>!r.players.some(p=>p.avatar===n))
   const p={id:key(6),token:key(),name,avatar,bot,seen:now,score:0}
   r.players.push(p);return p
 }
@@ -43,13 +44,13 @@ export function add(r,name,now){
   return seat(r,name,false,now)
 }
 function addBot(r,now,requested){
-  const list=cast.available(r.players)
+  const list=cast.available(r.players,r.ink)
   const selected=requested==null?list[0]:list.find(q=>q.name===requested)
   check(selected,'Choose an available stand-in.')
   return seat(r,selected.name,true,now)
 }
-export function create(code,name,demo,now,format='mystery'){
-  const r={code,format:'mystery',phase:'lobby',players:[],chat:[],lock:false,demo,paused:false,director:true,lights:true,autoTwist:true,round:0,turn:0,index:0,brain:{},serial:0}
+export function create(code,name,demo,now,format='mystery',ink=false){
+  const r={code,ink,format:'mystery',phase:'lobby',players:[],chat:[],lock:false,demo,paused:false,director:true,lights:true,autoTwist:true,round:0,turn:0,index:0,brain:{},serial:0}
   const p=seat(r,name,false,now);r.host=p.id
   if(programmes.has(format))r.format=format
   if(demo){addBot(r,now);if(r.format==='show')addBot(r,now);begin(r,now)}
@@ -73,7 +74,11 @@ function choose(r,now){
 }
 function begin(r,now){
   check(r.phase==='lobby')
-  check(crew(r).length>=2&&crew(r).length<=6,'Invite a friend or add a guest first.')
+  if(r.format==='murder'){
+    const target=r.players.length===1||r.demo?4:3
+    while(crew(r).length<target)addBot(r,now)
+  }
+  check(crew(r).length>=2&&crew(r).length<=(r.ink?8:6),'Invite a friend or add a guest first.')
   check(crew(r).every(p=>alive(p,now)),'Wait for people to reconnect or remove their seats.')
   if(programmes.has(r.format))return programmes.get(r.format).begin(r,now)
   r.round++;r.solution=rnd(4);r.proofs=shuffled([0,1,2,3].filter(i=>i!==r.solution))
@@ -138,6 +143,7 @@ function depart(r,p,now){
   if(!r.host){r.closed=true;return}
   const needsPartner=r.take?.music||((r.take?.shoulder||r.take?.jam)&&!r.take.finished)
   if(crew(r).length<2&&(needsPartner||p.bot&&!['lobby','reveal'].includes(r.phase)&&!r.take?.finished)){reset(r);return}
+  if(r.take?.murder){reset(r);log(r,'Bureau','Cast changed. Deal again.');return}
   if(r.take)programmes.get(r.format).departed?.(r,now)
   if(['choose','act'].includes(r.phase)&&active(r)===p)finish(r,r.paused||now,true)
   if(r.phase==='vote'&&human(r).every(hasVoted))conclude(r,now)
@@ -172,6 +178,17 @@ export function change(r,p,b,now){
     check(['recognition','wonder','revolt','grief','suspicion'].includes(b.kind))
     check(!r.hum||now-r.hum.at>=4500,'Let the chorus breathe.')
     r.hum={kind:b.kind,at:now,by:p.id};return
+  }
+  if(cmd==='switchGame'){
+    host()
+    check(b.format==='mystery'||programmes.has(b.format))
+    reset(r);r.format=b.format
+    if(b.add)addBot(r,now,b.add)
+    if(b.start===true){
+      if(crew(r).length===1)addBot(r,now)
+      begin(r,now)
+    }
+    return
   }
   if(r.take&&['submit','cut','pass'].includes(cmd)){
     step();if(cmd==='cut')host()
@@ -225,10 +242,10 @@ export function view(r,p,now){
   const c=caseOf(r),actor=active(r),live=['choose','act'].includes(r.phase),acting=r.phase==='act',end=r.phase==='reveal'
   const proof=i=>({index:i,body:c.evidence[i]})
   return {
-    format:r.format,show:r.take?{...programmes.get(r.format).view(r,p,now),featured:r.focus}:null,
+    format:r.format,capacity:r.ink?8:6,show:r.take?{...programmes.get(r.format).view(r,p,now),featured:r.focus}:null,
     at:r.since||now,now,note:r.note&&now-r.note.at<1600?r.note:null,hum:r.hum&&now-r.hum.at<6000?r.hum:null,chant:r.take?r.chant:({choose:'suspicion',act:r.extra==null?'wonder':'revolt',vote:'grief',reveal:'recognition'})[r.phase],
     code:r.code,me:p.id,host:r.host,demo:r.demo,chat:r.chat,phase:r.phase,round:r.round,
-    standins:r.host===p.id&&crew(r).length<6?cast.available(crew(r)):[],
+    standins:r.host===p.id&&crew(r).length<(r.ink?8:6)?cast.available(crew(r),r.ink):[],
     players:crew(r).map(q=>({id:q.id,name:q.name,bot:q.bot,style:q.bot?cast.style(q):null,online:alive(q,now),avatar:q.avatar,
       mask:q.mask||'none',score:q.score,voted:hasVoted(q),vote:end||q===p?q.vote:null})),
     config:{director:r.director,lights:r.lights,lock:r.lock,autoTwist:r.autoTwist},

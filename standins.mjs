@@ -1,3 +1,4 @@
+import {players as inkCast,recording} from './cast-names.js?v=96dde2dd0d50'
 // Local performers. Each of the three programmes uses the same public persona.
 // No model, personal media or private seat data is needed for these decisions.
 const cast = [
@@ -11,18 +12,22 @@ const cast = [
 ].map(([name,style,move,dare,clap,reason,ear])=>({name,style,move,dare,clap,reason,ear}))
 const roll=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n
 const chance=percent=>roll(100)<percent
-const persona=p=>cast.find(a=>a.name===p.name)||cast[0]
+const persona=p=>cast.find(a=>a.name===recording(p.name))||cast[0]
 
 export function head(name,players) {
   // The solo host starts in slot zero. Keep a separate face for each visitor.
+  const slot=inkCast.indexOf(name)
+  if(slot!==-1)return inkCast.map((_,i)=>1+(i+slot)%inkCast.length).concat(0).find(i=>!players.some(p=>p.avatar===i))
   const start=cast.findIndex(c=>c.name===name)
   return cast.map((_,i)=>1+(i+start)%cast.length).find(i=>!players.some(p=>p.avatar===i))
 }
-export function available(players) {
-  return cast.filter(c=>!players.some(p=>p.name.toLowerCase()===c.name.toLowerCase()))
+const inkStyles=['Informer','Sleuth','Mimic','Siren','Saboteur','Witness','Double agent']
+export function available(players,ink=false) {
+  const deck=ink?inkCast.map((name,i)=>({name,style:inkStyles[i]})):cast
+  return deck.filter(c=>!players.some(p=>p.name.toLowerCase()===c.name.toLowerCase()))
     .map(({name,style})=>({name,style,avatar:head(name,players)}))
 }
-export const style=p=>persona(p).style
+export const style=p=>inkStyles[inkCast.indexOf(p.name)]??persona(p).style
 export const applause=p=>chance(persona(p).clap)
 export const selectKind=p=>chance(persona(p).dare)?'dare':'truth'
 

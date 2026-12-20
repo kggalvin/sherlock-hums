@@ -1,9 +1,11 @@
-import {call,disconnect} from './transport.js?v=e585a27fa6e7'
-import {Voices,greetings} from './voices.js?v=995bac9b348a'
+import * as bill from './playbill.js?v=96dde2dd0d50'
+import {publicMurder} from './murder.mjs?v=96dde2dd0d50'
+import {call,disconnect} from './transport.js?v=96dde2dd0d50'
+import {Voices,greetings} from './voices.js?v=96dde2dd0d50'
 import {Mesh} from './mesh.js?v=995bac9b348a'
-import {Choir} from './choir.js?v=995bac9b348a'
+import {Choir} from './choir.js?v=96dde2dd0d50'
 import {Ritual} from './ritual.js?v=e585a27fa6e7'
-import {ShoulderCast,partnerPortrait} from './shoulder-art.js?v=995bac9b348a'
+import {ShoulderCast,partnerPortrait,spark} from './shoulder-art.js?v=96dde2dd0d50'
 import qr from './qr.js?v=995bac9b348a'
 import {$,esc,icon,btn,line,rules,guest,formatName,shoulderName,jamName,programme,publicShoulder,renderBoard,renderFile} from './ui.js?v=995bac9b348a'
 import * as original from './art.js?v=995bac9b348a'
@@ -100,7 +102,7 @@ function sayLine(name,text,player){
 function announce(prev,shift){
  const reset=shift||!prev||s.paused!==prev.paused
  if(reset){clearTimeout(partnerClock);voices.stop();$('voiceCaptions').replaceChildren()}
- if(s.paused||s.show?.jam)return
+ if(s.paused||s.show?.jam||s.show?.murder)return
  if(s.show?.shoulder){
    // A short authored line is the only public audio from a partner.
    const q=partner()
@@ -146,7 +148,7 @@ async function connect(op,name,code){
   if(op==='resume')$('unlock').hidden=false
   else { setVoices(speak);await choir.unlock() }
   await artReady
-  const result=await call(op==='resume'?{...saved(),op}:{op,name,code,format:chooser})
+  const result=await call(op==='resume'?{...saved(),op}:{op,name,code,format:chooser,ink:wire})
   const {state,token,ice}=result
   identity={code:state.code,token:token||saved().token,host:state.host===state.me}
   stash(state.demo?null:identity);history.replaceState(null,'',location.pathname);close()
@@ -154,7 +156,7 @@ async function connect(op,name,code){
     onStream:(id,stream)=>{const a=screens.get(id);if(a){a.stream=stream;media(a)}},
     onStatus:(id,status)=>{peers.set(id,status);showSupport()},
     onLocal:st=>{local=st;tools();if(st.error)toast(st.error)}})
-  update(result);schedule(100);choir.sting('join')
+  update(result);schedule(100);if(!s.show?.murder)choir.sting('join')
  }catch(err){if(op==='resume'&&[401,404].includes(err.status))stash(null);toast(err.message)}finally{joining=false;if(submit){submit.disabled=false;submit.textContent=caption}}
 }
 function sendSignals(to,data){
@@ -207,7 +209,7 @@ function closeJam(){
 }
 function syncJam(){
  const active=s.show?.jam&&!s.show.finished
- document.querySelector('.voiceStrip').hidden=!!s.show?.jam
+ document.querySelector('.voiceStrip').hidden=!!s.show?.jam||!!s.show?.murder
  if(!active){closeJam();return}
  if(jam){jam.update(s);return}
  if(loadingJam)return
@@ -241,7 +243,8 @@ function sendScreen(){
  // The shared stage receives neither credentials nor the private notes or chat.
  const copy={...s,me:null,advice:'',secret:null,chat:[],
   players:s.players.map(q=>({...q,vote:s.phase==='reveal'?q.vote:null}))}
- if(copy.show?.shoulder)copy.show=publicShoulder(s)
+ if(copy.show?.murder)copy.show=publicMurder(copy.show)
+ else if(copy.show?.shoulder)copy.show=publicShoulder(s)
  else if(copy.show?.jam)copy.show={...s.show,target:null,canMix:false,canLevel:false}
  else if(copy.show)copy.show={...copy.show,task:'',choices:[],submitted:false,answers:copy.phase==='coup'&&!copy.show.progression.includes('Hold')?[]:copy.show.answers}
  tv.postMessage({display:copy})
@@ -255,7 +258,7 @@ function playHum(kind,offset=0){
  if(!kind)return
  clearTimeout(release);chant=kind
  const seconds=choir.chant(kind,Math.max(3,s.players.length),offset)||3.9
- $('subtitle').textContent='♫  '+promptText[kind];$('subtitle').hidden=false
+ $('subtitle').textContent='♫  '+promptText[kind];$('subtitle').hidden=wire
  decorate()
  release=setTimeout(()=>{chant='silent';$('subtitle').hidden=true;decorate()},Math.max(500,seconds*1000))
 }
@@ -329,7 +332,7 @@ function syncSeats(){
  for(const q of s.players){
   if(!screens.has(q.id)){
    const el=document.createElement('div');el.className='tile'+(q.id===s.me?' self':'');el.dataset.player=q.id
-   el.style.setProperty('--back',['#543444','#543d79','#185151','#74543d','#565074','#402c58','#255644'][q.avatar])
+   el.style.setProperty('--back',['#543444','#543d79','#185151','#74543d','#565074','#402c58','#255644','#574757'][q.avatar])
    el.innerHTML='<div class="mask">'+portrait(q.avatar)+'</div><video autoplay playsinline hidden></video><div class="aura"></div><div class="caption"></div><div class="tag"></div>'
    grid.append(el)
    screens.set(q.id,{id:q.id,el,film:el.querySelector('video'),mask:el.querySelector('.mask'),fx:new Ritual(el.querySelector('.aura')),stream:null})
@@ -337,12 +340,24 @@ function syncSeats(){
   const a=screens.get(q.id)
   a.el.querySelector('.caption').textContent=q.name+(q.bot?' · '+q.style:q.id===s.me?' · You':'')+(q.id===s.host?' ★':'')
   a.el.querySelector('.tag').textContent=!q.online?'Away':q.bot?standinTag(q):q.id===s.focus?'On air':q.score?q.score+' pts':'Live'
+  if(wire){
+   a.el.querySelector('.caption').textContent=q.id===s.me?'You':q.name
+   a.el.querySelector('.tag').textContent=!q.online?'Away':q.bot?'AI':q.id===s.focus?'On air':''
+   const claim=s.show?.claims?.find(c=>c.name===q.name)
+   let exhibit=a.el.querySelector('.exhibit')
+   if(claim&&!exhibit){
+     exhibit=document.createElement('div');exhibit.className='exhibit';a.el.append(exhibit)
+   }
+   if(exhibit)assign(exhibit,claim?bill.prop(claim.prop):'')
+   a.el.classList.toggle('suspect',!!claim&&claim.prop===s.show.clue.prop)
+   a.el.classList.toggle('killer',!!s.show?.finished&&q.name===s.show.killer)
+  }
   a.el.classList.toggle('focus',s.focus===q.id&&!s.paused)
   media(a)
  }
  if(!s.demo&&s.players.length===1)grid.insertAdjacentHTML('beforeend',btn('+ Invite a friend','invite','tile empty'))
  const surplus=grid.querySelector('.transmitter')
- if([3,5].includes(s.players.length)){
+ if([3,5,7].includes(s.players.length)){
    if(!surplus){
      const box=document.createElement('div');box.className='tile transmitter'
      box.innerHTML='<div class="mask">'+bureau()+'</div><div class="aura"></div><div class="caption">The Bureau</div><div class="tag">AI desk</div>'
@@ -359,7 +374,7 @@ function decorate(){
  const ride=s.show?.featured||s.actor
  relayFx?.set({mode:s.show?.music?'choir':s.phase,role:'Velvet',avatar:5,active:true,mask:'none',agent:false,chant})
  for(const q of s.players)screens.get(q.id)?.fx.set({mode:s.show?.music?'choir':s.phase,role:q.name,avatar:q.avatar,mask:q.mask,active:s.focus===q.id,chant,
-  agent:s.format!=='shoulder'&&(q.bot||chant!=='silent'||ride===q.id||(!stage&&openAgent&&q.id===s.me&&s.phase!=='lobby'))})
+  agent:s.format!=='murder'&&s.format!=='shoulder'&&(q.bot||chant!=='silent'||ride===q.id||(!stage&&openAgent&&q.id===s.me&&s.phase!=='lobby'))})
 }
 const adviceLines={
  Coil1:'Make one person believe you, then change sides.',
@@ -374,7 +389,7 @@ function advice(){
  if(!s||stage)return
  const tip=voice==='Coil'?'Coil1':voice==='Velvet'?'Velvet1':s.show?.music?'Moth1':s.show?'Moth2':
    s.phase==='vote'?'Moth3':s.phase==='act'?(s.actor===s.me?'Moth4':'Moth5'):''
- const text=s.advice||(s.format!=='shoulder'&&s.format!=='jam'&&openAgent&&adviceLines[tip])||''
+ const text=s.advice||(!wire&&s.format!=='shoulder'&&s.format!=='jam'&&openAgent&&adviceLines[tip])||''
  const el=$('advice')
  el.textContent=(s.advice?'Your agent':voice)+' · '+text
  el.hidden=!text
@@ -392,30 +407,46 @@ function update({state,messages}){
  if(!stage)sendScreen()
  $('status').textContent=stage?'TV screen':s.demo?'Demo':'In room'
  $('studio').dataset.format=s.format
+ $('studio').dataset.scene=s.phase
+ if(wire){
+   $('gamesButton').hidden=!admin()
+   $('gamesButton').textContent='Games'
+ }
+
  $('code').innerHTML=esc(pretty(s.code))+' '+icon('copy')
  $('code').title='Copy room code'
  $('code').hidden=!!s.demo
- document.querySelector('.invite [data-do=invite]').textContent=s.demo?'Invite an AI':'Invite +'
+ document.querySelector('.invite [data-do=invite]').textContent=s.demo?(wire?'+ AI':'Invite an AI'):'Invite +'
  $('stageFoot').hidden=!!s.demo||!stage||s.phase!=='lobby'
  if(!s.demo&&stage&&s.phase==='lobby'&&!$('stageFoot').textContent)$('stageFoot').innerHTML='<div class="qrLine">'+qrImage()+'<div><h3>Scan to join</h3><p>'+esc(location.host+location.pathname)+'</p></div></div>'
- $('caseTitle').textContent=programme(s)
+ $('caseTitle').textContent=bill.gameTitle(s)
  $('phase').textContent=({soundcheck:'Soundcheck',trade:'Trade places',takeover:'AI takeover',duet:'Duet',coda:'Coda',pack:'Pack in secret',huddle:'AI huddle',trust:'Trust or bluff',unmask:'Receipts',finale:'Final scores',lobby:'Studio lobby',vote:'The ballot',reveal:'Case closed',choose:'Case file',act:'On the air'})[s.phase]||s.phase
  document.documentElement.style.setProperty('--wash','var(--'+({coral:'red',amber:'gold'}[s.wash]||s.wash)+')')
  const who=speaker[s.phase]||'Moth'
  const companion=!s.show?.away&&partner()
  $('speaker').textContent=companion?companion.name+' · Your partner':who
- if(shift||!prev)document.querySelector('.agentFace').innerHTML=companion?partnerPortrait(companion.avatar):portrait(face[who.split(' ')[0]])
- $('tick').textContent=s.paused?'Paused':s.phase==='lobby'?s.players.length+' / 6':s.phase==='reveal'||s.show?.finished?'Final':(s.show?.shoulder||s.show?.jam)?Math.max(0,s.show.duration-s.elapsed)+'s':String(Math.floor(s.elapsed/60)).padStart(2,'0')+':'+String(s.elapsed%60).padStart(2,'0')
+ if(shift||!prev||prev.format!==s.format)document.querySelector('.agentFace').innerHTML=companion?partnerPortrait(companion.avatar):portrait(face[who.split(' ')[0]])
+ if(wire||s.format==='murder'){
+   $('phase').textContent=s.phase==='lobby'?'Lobby':s.show?.shoulder?'Round '+s.show.bar+' / '+s.show.limit:''
+   $('speaker').textContent=companion?.name||who.split(' ')[0]
+   if(s.format==='murder'){
+     $('speaker').textContent=({lobby:'Cast',alibi:'1 · Alibi',accuse:'2 · Vote',verdict:'3 · Verdict'})[s.phase]
+     if(shift||prev?.format!==s.format)document.querySelector('.agentFace').innerHTML=bill.prop(s.show?.finished?'verdict':s.show?.clue?.prop)
+   }
+ }
+ $('tick').textContent=s.paused?'Paused':s.phase==='lobby'?s.players.length+' / '+(s.capacity||6):s.phase==='reveal'||s.show?.finished?'Final':(s.show?.shoulder||s.show?.jam)?Math.max(0,s.show.duration-s.elapsed)+'s':String(Math.floor(s.elapsed/60)).padStart(2,'0')+':'+String(s.elapsed%60).padStart(2,'0')
  $('director').setAttribute('data-phase',s.phase)
  const previousPick=$('standin')?.value
  const old=$('answer'),draft=shift?'':old?.value,editing=old&&old===document.activeElement,start=old?.selectionStart
- if(assign($('director'),renderBoard(s,stage))&&$('answer')&&draft!=null){
+ if(assign($('director'),wire||s.format==='murder'?bill.board(s,stage):renderBoard(s,stage))&&$('answer')&&draft!=null){
   $('answer').value=draft
   if(editing){$('answer').focus({preventScroll:true});$('answer').setSelectionRange(start,start)}
  }
  if(previousPick&&previousPick!==$('standin')?.value)selectStandin(previousPick)
- assign($('casebook'),renderFile(s,stage))
- assign($('lower'),btn('Rules','rules','link')+' · '+btn('Open TV screen ↗','tv','link')+' · '+btn('Hear the agents','hum','link'))
+ const extra=wire||s.format==='murder'?bill.file(s,stage):renderFile(s,stage)
+ assign($('casebook'),extra)
+ $('casebook').parentElement.hidden=!extra
+ assign($('lower'),wire?btn('Rules','rules','link')+' · '+btn('TV ↗','tv','link'):btn('Rules','rules','link')+' · '+btn('Open TV screen ↗','tv','link')+' · '+btn('Hear the agents','hum','link'))
  syncJam();syncSeats();tools();advice();announce(prev,shift)
  for(const m of messages||[]){
    cursor=Math.max(cursor,m.id)
@@ -438,6 +469,8 @@ function update({state,messages}){
   if(s.phase==='reveal'||s.phase==='encore')choir.sting('verdict')
  }else if(prev&&s.players.length>prev.players.length)choir.sting('join')
  if(shift||s.paused)stopScore()
+ if(shift&&!s.paused&&s.show?.murder)choir.sting(s.phase)
+
  if(shift&&s.show?.musicCue&&!s.show.finished)scoreClock=setTimeout(()=>playScore(s.show),Math.max(0,s.at+960-s.now))
  if(s.note&&s.note.at!==oldNote){oldNote=s.note.at;if(s.note.by!==s.me)choir.sing(s.note.pitch)}
  if(s.paused&&prev&&!prev.paused)choir.hush()
@@ -446,11 +479,12 @@ function update({state,messages}){
 function signin(op,code=''){
  const join=op==='join'
  const otherGame=wire?'':'<p class="micro">Have a Hyperreality Club code? <a href="./hyperreality-club/?enter">Join the Club ↗</a></p>'
- modal(op,(join?'Join ':'Host ')+title,'<form id="signin">'+
+ modal(op,wire?(join?'Join':'Host'):(join?'Join ':'Host ')+title,'<form id="signin">'+
   (join?otherGame+'<label>Show code<input id="room" required autocomplete="off" value="'+esc(code)+'" placeholder="ABC" maxlength="'+(code.length===8?8:3)+'" autocapitalize="characters" autocorrect="off" spellcheck="false"></label>':'')+
   '<label>Screen name<input id="name" required autocomplete="off" placeholder="Your detective name" maxlength="24"></label>'+
+  (wire?'<p class="micro">'+(join?'Mic and camera off. Pass anytime.':'Keep this tab open. Anyone with the code can join.')+'</p>':
   '<ol><li>Make things up. Pass any prompt, for any reason.</li><li>Play to the camera or use text. Ask before recording anyone.</li><li>The agents can spotlight you. Only you can turn on your mic and camera.</li></ol>'+
-  (join?'<p class="micro">The host’s browser runs the room. Join people you trust and leave personal details out.</p>':'<p class="micro">Keep this tab open and awake to run the show. Anyone with the three-letter code can join. Codes are easy to guess.</p>')+
+  (join?'<p class="micro">The host’s browser runs the room. Join people you trust and leave personal details out.</p>':'<p class="micro">Keep this tab open and awake to run the show. Anyone with the three-letter code can join. Codes are easy to guess.</p>'))+
   '<button class="btn primary wide">'+(join?'Join the show':'Create room')+' →</button></form>')
  if(join&&code.length!==8)$('room').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,'')}
  $(join&&!code?'room':'name').focus()
@@ -479,8 +513,13 @@ function aiSample(){
 function inviteAI(){
  const list=s.standins||[]
  if(!admin())return '<p>Only the host can add AI stand-ins. You can hear Moth, Coil and Velvet under Agent.</p>'+voiceToggle()
- if(!list.length)return '<p>All six seats are filled. To add a stand-in, free a seat in the lobby first.</p>'+btn('Manage seats','desk','btn bordered')
+ if(!list.length)return '<p>Room full. To add a stand-in, free a seat in the lobby first.</p>'+btn('Manage seats','desk','btn bordered')
  const options=list.map(q=>'<option value="'+esc(q.name)+'">'+esc(q.name+' · '+q.style)+'</option>').join('')
+ if(wire)return '<label>AI player<select id="aiPersona">'+options+'</select></label>'+
+  '<div class="sample"><div class="audition" id="aiHead"></div><div><b id="aiStyle"></b><p id="aiGreeting"></p></div></div>'+
+  (s.phase==='lobby'?'':'<p>Adding a player restarts this game.</p>')+
+  '<div class="aiActions"><button class="btn bordered" id="hearAI" data-do="previewAI">Hear</button>'+
+  (s.phase==='lobby'?'<button class="btn" id="seatAI" data-do="addAI">Add</button>':'<button class="btn" data-do="restartAI">Add &amp; restart</button>')+'</div>'
  return '<p>Invite a built-in player with a voice and a part in the show. No model or sign-in required.</p>'+
   '<label>Pick an AI stand-in<select id="aiPersona">'+options+'</select></label>'+
   '<div class="sample"><div class="audition" id="aiHead" role="img"></div><div><b id="aiStyle"></b><p id="aiGreeting"></p></div></div>'+
@@ -506,7 +545,7 @@ function invite(ai=false){
  '<p id="inviteNetwork" role="status" hidden></p>'+
  '<p>Share privately with trusted friends. Anyone with the code can join an open lobby. Keep the host tab open and awake.</p>'+
  (['localhost','127.0.0.1','::1'].includes(location.hostname)?'<p class="warning">This address works on this computer. Use a second browser window, or share the published HTTPS address with other devices.</p>':'')+
- (s.players.length>=6?'<p class="warning">All six seats are filled.</p>':s.phase!=='lobby'||s.config.lock?'<p class="warning">Invitations are closed. Reopen the lobby before sending this link.</p>':''))
+ (s.players.length>=(s.capacity||6)?'<p class="warning">Room full.</p>':s.phase!=='lobby'||s.config.lock?'<p class="warning">Invitations are closed. Reopen the lobby before sending this link.</p>':''))
  networkStatus()
 }
 async function copy(value){
@@ -532,7 +571,7 @@ function desk(){
  const host=admin(),active=!['lobby','reveal'].includes(s.phase)&&!s.show?.finished
  modal('desk','Control room',
  '<h4>'+esc(guest(s,s.host)?.name)+' hosts</h4>'+
- '<p>Moth casts the next scene. Coil tries a twist, then learns from passes and applause. Velvet brings the voices together.</p>'+
+ (wire?'':'<p>Moth casts the next scene. Coil tries a twist, then learns from passes and applause. Velvet brings the voices together.</p>')+
  (host?(s.demo?'':toggle('Close the guest list','lock',s.config.lock))+toggle('Spotlight and lower other voices','director',s.config.director)+toggle('Stage light colours','lights',s.config.lights)+(!s.show?toggle('Allow second twists','autoTwist',s.config.autoTwist):''):'')+
  toggle('Hear other players here','listen',roomAudio)+voiceToggle()+
  (host&&active?line(btn(s.paused?'Resume':'Pause','pause'),s.paused?'':s.show?btn('Next act','cut','link'):s.phase==='vote'?btn('Close vote','reveal','link'):btn('Skip turn','skip','link')):'')+
@@ -543,8 +582,8 @@ function desk(){
 function agents(){
  const q=partner()
  modal('agent','Private line',
- (q?'<p>'+esc(q.name)+' is your partner for all three deliveries. You can move them to the other shoulder by tapping their face on your video.</p>':
- '<p>Borrow an agent for your ear. The small moon follows the performer into the frame.</p>'+
+ (q&&wire?'<button class="inspection" aria-label="Trigger '+esc(q.name)+' effect" data-do="spark">'+partnerPortrait(q.avatar)+'</button><p>'+esc(q.name)+' · Tap here to fire. Tap on video to switch sides.</p>':q?'<p>'+esc(q.name)+' is your partner for all three deliveries. You can move them to the other shoulder by tapping their face on your video.</p>':
+ (wire?'':'<p>Borrow an agent for your ear. The small moon follows the performer into the frame.</p>')+
  '<div class="programme">'+['Moth','Coil','Velvet'].map(n=>btn(n,'hire','smallbtn '+(voice===n&&openAgent?'picked':''),n)).join('')+'</div>')+
  voiceToggle(true)+
  '<div class="sample"><div class="audition" id="adviserHead">'+(q?partnerPortrait(q.avatar):portrait(face[voice]))+'</div>'+
@@ -555,9 +594,10 @@ function agents(){
  '<div class="programme">'+['none','oracle','star','ghost'].map(n=>btn(n,'mask','smallbtn '+(self().mask===n?'picked':''),n)).join('')+'</div>'+
  '<hr><h4>Conduct the room</h4><p>Send the agents a feeling. Everyone hears the corresponding hum unless they muted the show.</p>'+
  '<div class="programme">'+Object.keys(promptText).map(n=>btn(n,'invoke','smallbtn',n)).join('')+'</div>'+
- '<p class="micro">Moth, Coil and Velvet run here in your browser.</p>')
+ (wire?'':'<p class="micro">Moth, Coil and Velvet run here in your browser.</p>'))
 }
 function offerShow(){
+ if(wire)return modal('demo','Play solo',bill.menu('playDemo'))
  modal('demo','Choose your show','<p>Built-in stand-ins play alongside you. No camera, microphone or account needed.</p>'+
   '<button class="choice" data-do="playDemo" data-val="jam"><b>'+jamName+' →</b><span>Play a voice effects jam with Midge. Trade the mixer with the AI. Mic optional.</span></button>'+
   '<button class="choice" data-do="playDemo" data-val="shoulder"><b>'+shoulderName+' →</b><span>Mime a secret gift. Catch the tiny AI on your shoulder in a lie. Play with Midge.</span></button>'+
@@ -618,7 +658,7 @@ document.addEventListener('click',async e=>{
  if(k.startsWith('jam'))return
  if(k==='close')return close()
  $('teaser').pause()
- if(k==='rules')return modal('rules','How to play',rules+btn('Got it','close','btn primary wide'))
+ if(k==='rules')return modal('rules','How to play',(wire||s?.format==='murder'?bill.help(s?.format):rules)+btn('Got it','close','btn primary wide'))
  if(k==='voices'){
    if(!choir.enabled)return toast('Unmute show audio in the header first.')
    setVoices(!speak)
@@ -631,9 +671,9 @@ document.addEventListener('click',async e=>{
    if(jam)refreshAudio()
    soundLabel();return
  }
- if(k==='host'||k==='join'){chooser='mystery';return signin(k)}
+ if(k==='host'||k==='join'){chooser=wire?'murder':'mystery';return signin(k)}
  if(k==='demo')return offerShow()
- if(k==='playDemo'){chooser=v;return connect('demo','Pipkin')}
+ if(k==='playDemo'){chooser=v;return connect('demo',wire?'You':'Pipkin')}
  if(k==='tv'){
   if(!tv)return toast('This browser cannot open the separate TV window.')
   window.open(new URL('#tv='+screenKey,location.href).href,'_blank','noopener')
@@ -644,6 +684,17 @@ document.addEventListener('click',async e=>{
  if(k==='credits')return playbill()
  if(!s||stage)return
  choir.unlock()
+ if(k==='games')return modal('games','Games',
+   (s.phase==='lobby'?'':'<p>Switching ends this round for everyone.</p>')+bill.menu('switchGame',s.phase==='lobby'?null:s.format)+
+   (s.phase==='lobby'?'':btn('Back to lobby','reset','link')))
+ if(k==='switchGame'){
+   if(await command('switchGame',{format:v,start:s.phase!=='lobby'}))close()
+   return
+ }
+ if(k==='restartAI'){
+   if(await command('switchGame',{format:s.format,start:true,add:$('aiPersona').value}))close()
+   return
+ }
  if(k==='invite'||k==='invitePerson')return invite()
  if(k==='inviteAI')return invite(true)
  if(k==='previewAI'){
@@ -674,6 +725,7 @@ document.addEventListener('click',async e=>{
  }
  if(k==='hearAdvice'&&!$('advice').hidden)return preview(voice,face[voice],$('adviserHead'),$('advice').dataset.line)
  if(k==='copyInvite')return copy(getLink())
+ if(k==='spark')return spark(el)
  if(k==='agent')return agents()
  if(k==='chat')return chat()
  if(k==='desk')return desk()
@@ -691,7 +743,7 @@ document.addEventListener('click',async e=>{
  if(k==='ballot')return command('ballot',{choice:+v})
  if(k==='hum')return command('invoke',{kind:'wonder'})
  if(k==='note'){choir.sing(+v);return command('note',{pitch:+v})}
- if(k==='bot'||k==='start')return command(k,{persona:$('standin')?.value,fill:s.players.length===1})
+ if(k==='bot'||k==='start')return command(k,{persona:$('standin')?.value||s.standins?.[0]?.name,fill:s.players.length===1&&s.format!=='murder'})
  if(k==='format')return command('format',{format:v})
  if(k==='pick')return command('pick',{kind:v})
  if(k==='done')return command('done',{line:$('answer')?.value})

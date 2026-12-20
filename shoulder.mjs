@@ -1,6 +1,7 @@
+import {machines} from './cast-names.js?v=96dde2dd0d50'
 // Over Your Shoulder. Each partnership lasts three rounds. The only inputs
 // are button choices and the clock. A player's camera never enters the game.
-import * as cast from './standins.mjs?v=995bac9b348a'
+import * as cast from './standins.mjs?v=96dde2dd0d50'
 
 export const partnerNames=['Pip','Echo','Fig','Dot','Lux','Plum']
 export const partnerLines={
@@ -77,7 +78,7 @@ function pack(r,now){
 }
 export function begin(r,now){
   r.round++;r.paused=false
-  const castOrder=shuffle(partnerNames.map((name,avatar)=>({name,avatar})))
+  const castOrder=shuffle((r.ink?machines:partnerNames).map((name,avatar)=>({name,avatar})))
   const partners=seats(r).map((p,i)=>{
     p.score=0;p.vote=null
     return {id:p.id,...castOrder[i]}

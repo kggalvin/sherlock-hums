@@ -1,14 +1,14 @@
 # Sherlock Hums · GitHub Pages edition
 
-[Sherlock Hmmms · Wireframe](https://kggalvin.github.io/sherlock-hums/wireframe.html) and [Sherlock Hums · Original](https://kggalvin.github.io/sherlock-hums/) share the same rooms and five shows. The wireframe edition uses a local copy of Graphogram’s CC0 portrait rig in `portraits/`. [Little games](https://kggalvin.github.io/graphogram/games/) links to the other games.
+[Sherlock Hmmms · Wireframe](https://kggalvin.github.io/sherlock-hums/wireframe.html) and [Sherlock Hums · Original](https://kggalvin.github.io/sherlock-hums/) share invitation codes. [Little games](https://kggalvin.github.io/graphogram/games/) links to the other games. The wireframe edition uses Graphogram’s CC0 portrait rig in `portraits/`.
 
-New invitations use three letters. Both editions accept existing eight-character invitation links. Short codes are easy to guess, so lock the lobby once everyone has arrived.
+**Quick start** — In Wireframe, choose **Play solo → Midnight Murder**, or **Host a show** for up to eight participants including AI players. Original hosts can seat six. Share the three-letter code with friends. Both editions accept older eight-character links. Lock the lobby after everyone arrives. Keep the host tab open and awake. Leaving or reloading it ends the room.
 
-**Quick start.** Open the published page, choose a solo show or host a room for two to six players. Share an invitation privately with trusted guests. Keep the host tab open and awake throughout the call. Leaving, closing or reloading it ends the room. Guest tabs can usually reconnect after a reload while the host is still online.
+**Cast and games** — Use **+ AI** in the lobby or choose a player under **Invite + → Invite an AI**. Adding an AI during play deals a fresh round. The Wireframe host can use **Games** to end a round, clear its chat and switch games with the same cast and room code. Choose **Back to lobby** to invite more people.
 
-For an AI guest, use **Invite → Invite an AI**, choose one of the six heads and press **Hear** for a sample. Add the guest in the lobby. Solo shows open directly on the AI picker.
+**Midnight Murder** — One player is the killer. Show a prop or fake an alibi. Check the witness clue, question the two guests who claim the same prop, then vote. The killer escapes on a tie. Missing seats are filled automatically for small groups. In solo play, a scripted AI slips up in the first case. Deal again to play the killer yourself. Later deals are random. The host tab stores the full deal. Guests see their own card, and the TV view omits private cards. Play with a trusted host.
 
-**Over Your Shoulder** pairs every player with a winged partner for three deliveries. Pack a gift in secret. The partners fly away for seven seconds to switch parcels and sometimes forge labels. When they come back, mime your gift to its recipient. Watch the player who sent yours and decide whether to believe the partner on your shoulder. Tap your partner, or focus it and use the arrow keys, to move it to the other side. Placement follows the video frame. No face tracking is used.
+**Over Your Shoulder** — Pack a gift. Your shoulder partners leave for seven seconds to swap parcels and forge labels. Mime your gift and decide whether to believe your partner. Tap your partner on the video or focus it and use the arrow keys to switch shoulders. Open **Agent** and tap the drawing for a close-up effect. Placement follows the video frame without face tracking.
 
 **Voices** mutes the cast on your device. By default, the game plays the studio recordings, loading each additional character’s lines on demand. Choose **Agent → Speaking voice** for an English voice installed on your device, if available. Captions remain visible. Private suggestions are quiet unless you request playback. Use headphones to keep them private.
 
