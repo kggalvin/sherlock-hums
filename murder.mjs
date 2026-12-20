@@ -1,4 +1,4 @@
-import {rooms,roomIndex} from './scenes.mjs?v=e42f444b5d06'
+import {rooms,roomIndex} from './scenes.mjs?v=a7a6652082bc'
 // One killing, two claims to one prop, one sealed ballot.
 // Only the host stores the deal. AI votes use testimony and the public clue.
 const props=[

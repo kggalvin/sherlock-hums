@@ -1,6 +1,6 @@
 // GitHub Pages edition. One game lives in the host tab. Brokers only introduce
 // browsers. Room requests and media signalling travel over ordered data channels.
-import {handle,alphabetPattern} from './service.mjs?v=3575b7ef4bb2'
+import {handle,alphabetPattern} from './service.mjs?v=a7a6652082bc'
 import {memoryStore} from './storage.mjs?v=995bac9b348a'
 
 const label='sherlock-hums-v1'

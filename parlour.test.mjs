@@ -49,8 +49,8 @@ test('The host can change the room and premise without changing the deal',()=>{
  assert.throws(()=>act(0,'switchGame',{format:'snap'}))
 })
 
-test('All four scripts support two to eight readers, props and actor cues',()=>{
- assert.equal(scripts.length,4)
+test('All scripts support two to eight readers, props and actor cues',()=>{
+ assert.equal(scripts.length,10)
  for(let n=2;n<=8;n++){
    const {r,p,act}=room(n,'film')
    const current=()=>view(r,p,start).show
@@ -60,7 +60,9 @@ test('All four scripts support two to eight readers, props and actor cues',()=>{
      act(0,'cut',{action:'select',scene})
      const s=current()
      assert.equal(s.set,script.set)
-     assert.equal(s.count,script.lines.length+n-2)
+     const total=Math.max(n,script.roles.length)
+     assert.equal(s.roles.length,total)
+     assert.equal(s.count,script.lines.length+total-script.roles.length)
      assert.equal(filmProps[s.set].length,2)
      for(const item of filmProps[s.set]){
        const wearer=r.players[1].id
@@ -77,11 +79,27 @@ test('All four scripts support two to eight readers, props and actor cues',()=>{
        const actor=r.players.findIndex(q=>q.id===cue.actor)
        assert.ok(actor>=0)
        speakers.add(actor)
-       assert.throws(()=>act((actor+1)%n,'submit'))
+       assert.throws(()=>act((actor+1)%total,'submit'))
        act(actor,'submit')
      }
-     assert.equal(speakers.size,n)
+     assert.equal(speakers.size,total)
      assert.equal(r.phase,'wrapped')
    }
  }
+})
+
+test('A trio can borrow an actor, return its prop and restore the same two readers',()=>{
+ const {r,p,act}=room(2,'film')
+ const original=r.players.map(q=>q.id)
+ const trio=scripts.findIndex(s=>s.roles.length===3)
+ act(0,'cut',{action:'select',scene:trio})
+ const standIn=view(r,p,start).show.standIn
+ assert.ok(standIn&&r.players[2].bot)
+ act(0,'prop',{action:'wear',item:'cup',wearer:standIn,rev:0})
+ act(0,'cut',{action:'select',scene:0})
+ assert.deepEqual(r.players.map(q=>q.id),original)
+ assert.equal(r.props.cup.wearer,null)
+ act(0,'cut',{action:'select',scene:trio})
+ act(0,'reset')
+ assert.deepEqual(r.players.map(q=>q.id),original)
 })

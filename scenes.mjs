@@ -9,7 +9,9 @@ export const rooms=[
  ['Dead letter office','The postmaster died with an unmailed confession in his hand.','pencil','letter']
 ]
 export const filmProps={
- verona:['letter','rose'],train:['ticket','pencil'],lighthouse:['cup','watch'],observatory:['apple','glass']
+ verona:['letter','rose'],train:['ticket','pencil'],lighthouse:['cup','watch'],observatory:['apple','glass'],
+ salon:['bag','ticket'],heath:['cup','knife'],window:['ticket','pencil'],
+ shop:['watch','cup'],ship:['letter','watch'],customs:['apple','glass']
 }
 export const common=['hat','pipe','lens','knife']
 export const objects=[...new Set([...common,...rooms.flatMap(r=>r.slice(2)),...Object.values(filmProps).flat()])]

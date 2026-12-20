@@ -48,6 +48,116 @@ export const scripts=[
    [1,'Bite. Trace the missing crescent.','About that much?'],
    [0,'Tilt your head.','You’re a minute ahead of the moon.','dial'],
    [1,'Close your eyes. Hold very still.','Tell me when it catches up.']
+  ]},
+ {title:'The Handbag',set:'salon',roles:['Lady Bracknell','Jack'],
+  note:'After Oscar Wilde · The Importance of Being Earnest, Act I',
+  chorus:['We kept the receipt.','I recall the stitching.','There was a label.','It was very good leather.','It went with everything.','I carried it myself.'],
+  lines:[
+   [0,'Fold your hands. Interview a prospective son-in-law.','Now, Mr Worthing. Your parents?'],
+   [1,'Sit up straighter.','I seem to have been mislaid by both of them.'],
+   [0,'Lower your chin a fraction.','And the gentleman who brought you up?'],
+   [1,'Be quite precise.','Mr Cardew found me. In a handbag.'],
+   [0,'Let the silence run.','A handbag?','knock'],
+   [1,'Lift it by the handles.','Black leather. An ordinary size. It fastened beautifully.'],
+   [0,'Examine the stitching.','Where, precisely, was it handed in?'],
+   [1,'Produce the ticket.','The cloakroom at Victoria Station.','rails'],
+   [0,'Breathe in through the nose.','A cloakroom.'],
+   [1,'Try to improve matters.','The Brighton line.'],
+   [0,'Rise very slightly.','Find yourself a relation. Preferably two. Before the season ends.'],
+   [1,'Push the bag toward her.','I could have this sent round in a cab this afternoon.'],
+   [0,'Look from the bag to the audience.','You propose to introduce me to the luggage?']
+  ]},
+ {title:'Three Witches',set:'heath',roles:['First Witch','Second Witch','Third Witch'],
+  note:'After Shakespeare · Macbeth, Act I · A storm on the heath',
+  chorus:['A drum under the ground.','I smelt the iron.','The horses turned.','The moon was out at noon.','I saw a crown of flies.'],
+  lines:[
+   [0,'Lift the cup. Listen to it.','When shall we three meet again?','thunder'],
+   [1,'Catch a drop of rain on your tongue.','When the last blade has gone quiet.'],
+   [2,'Test the knife against the light.','When one man calls it victory.'],
+   [0,'Turn the cup upside down.','And the other?'],
+   [1,'Look at the empty ground.','The other will be under it.'],
+   [2,'Hold a finger against the sun.','We have till sundown.'],
+   [0,'Locate a distant figure.','Where shall we stand?'],
+   [1,'Point straight at the lens.','On the heath. In his path.'],
+   [2,'Lean close and say the name as a greeting.','Macbeth.','thunder'],
+   [0,'Raise the cup to a returning soldier.','Fair is foul,'],
+   [1,'Return the toast.','and foul is fair.'],
+   [2,'Blow across your palm until the others disappear.','Leave him the fog. Let him find his own way through it.']
+  ]},
+ {title:'A Return, Unused',set:'window',roles:['Passenger','Clerk'],
+  note:'Ticket window · The last departure · Ticket and pencil',
+  chorus:['I was behind him.','He read that ticket six times.','He let me go ahead.','He let everybody go ahead.','I heard the whistle.','He never got on.'],
+  lines:[
+   [0,'Slide the ticket under the lens.','I’d like to return this return.'],
+   [1,'Inspect both sides.','Have you returned?'],
+   [0,'Shake your head once.','No.'],
+   [1,'Peer over the ticket.','Then how did you get back?'],
+   [0,'Keep your eyes on the counter.','I never went.'],
+   [1,'Point with the pencil.','Then you want to return the going half.'],
+   [0,'Put two fingers on the ticket.','Both halves.'],
+   [1,'Cover half with your thumb.','The coming-back half is perfectly good.'],
+   [0,'Look up at last.','It brought me back, didn’t it?'],
+   [1,'Put the pencil down.','From where?'],
+   [0,'Glance over your shoulder.','The platform. You’d written your number on the back.','rails'],
+   [1,'Turn the ticket over slowly.','That’s the fare.'],
+   [0,'Begin to withdraw your hand.','Oh.'],
+   [1,'Catch the ticket. Pick up the pencil.','Wait. There’s room underneath.']
+  ]},
+ {title:'Half a Turn',set:'shop',roles:['Foreman','Fitter','Apprentice'],
+  note:'Railway watch shop · Tea break · Watch and teacup',
+  chorus:['Something went past my nose.','I saw it catch the light.','It struck the window.','It bounced off his collar.','I heard a little plink.'],
+  lines:[
+   [0,'Hold the watch inches from the lens.','Catch the mainspring when I tap.'],
+   [1,'Snatch a cup from the edge of the frame.','Ready.'],
+   [2,'Reach after it.','That’s my tea.'],
+   [0,'Tap the watch a beat too soon. Follow a speck with your eyes.','On three. One—','knock'],
+   [1,'Sweep the cup through the air. Freeze.','Got it!'],
+   [2,'Take the cup back. Drain it in one gulp.','Much obliged.'],
+   [0,'Hold out a pinched finger and thumb.','The spring, please.'],
+   [1,'Point proudly at the cup.','In there.'],
+   [2,'Look into the cup. Look into the lens.','It’s moved.'],
+   [0,'Press an ear to the edge of the frame.','Quiet.'],
+   [1,'Count the beats with one finger.','He’s running a little slow.','tick'],
+   [0,'Demonstrate a delicate winding motion.','Half a turn. Left ear.'],
+   [1,'Reach out of frame and twist.','There.'],
+   [2,'Jerk upright. Deliver this in a perfectly level voice.','The six fifteen to Bristol will depart from platform nine.','bell']
+  ]},
+ {title:'Ten to Twelve',set:'ship',roles:['Alf','Bert'],
+  note:'Mail liner · North Atlantic, 1913 · A letter and a watch',
+  chorus:['The mail room’s awash.','They’ve lowered the last cutter.','I can hear her plates going.','The ladder’s still clear.','Someone’s calling for the brothers.','They can’t hold her much longer.'],
+  lines:[
+   [0,'Look down over the rail.','One place in the cutter, Bert.','fog'],
+   [1,'Keep both hands on the wheel.','Time?'],
+   [0,'Cup the watch in your palm.','Ten to twelve.'],
+   [1,'Tip your head toward the ladder.','Still my watch, then. Up you go.'],
+   [0,'Offer the folded letter to the lens.','Read this before I go.'],
+   [1,'Unfold it against the wheel.','Dear Mum. I got Bert away safe.'],
+   [0,'Wind the watch below the frame.','Go on.'],
+   [1,'Turn the page over.','There’s nothing else.'],
+   [0,'Hold the dial up to him.','Midnight. I relieve you.','bell'],
+   [1,'Take one hand off the wheel.','You moved the hands.'],
+   [0,'Take his place at the wheel.','You never minded on Christmas Eve.'],
+   [1,'Fold the letter very carefully.','What do I put on the rest of this page?'],
+   [0,'Pull your collar tight.','Tell her I had my coat on.','fog']
+  ]},
+ {title:'Port of Entry',set:'customs',roles:['Inspector','Traveller','Deputy'],
+  note:'Customs house · A wet Tuesday · An apple and a spyglass',
+  chorus:['I’ve been in this queue since Friday.','They let my luggage through.','The small office closes at noon.','I can hear a typewriter.','I believe he’s back from lunch.'],
+  lines:[
+   [0,'Hold out a flat palm.','Anything to declare?'],
+   [1,'Produce the apple by its stalk.','One apple.'],
+   [0,'Train the spyglass on its skin.','Country of origin?'],
+   [1,'Turn the apple a quarter turn.','There. Just beyond the railway.'],
+   [0,'Adjust the focus with one finger.','There’s a customs officer in here.'],
+   [1,'Freeze with the apple raised.','Whatever you do, don’t blink.'],
+   [2,'Look up from a very small ledger.','Passport, please.','knock'],
+   [0,'Keep one eye wide open.','I haven’t entered your country.'],
+   [2,'Consult the ledger.','Your left eye arrived at nine fourteen.'],
+   [0,'Close that eye deliberately.','I withdraw it.'],
+   [2,'Stamp the desk once.','Departure.','knock'],
+   [0,'Open your eye to check.','Satisfied?'],
+   [2,'Stamp the desk again.','Welcome back.','knock'],
+   [1,'Slip the apple into your pocket.','I’d get the season ticket.']
   ]}
 ]
 function mark(r,now){
@@ -67,7 +177,7 @@ function scriptOf(r){
  const t=r.take,script=scripts[t.script],seats=cast(r)
  const players=seats.map((_,i)=>seats[(t.offset+i)%seats.length].id)
  // A live chorus for larger casts. Give each witness one cutaway.
- const inserts=players.slice(2).map((_,j)=>[j+2,'Speak to the lens, then turn away.',
+ const inserts=players.slice(script.roles.length).map((_,j)=>[j+script.roles.length,'Speak to the lens, then turn away.',
    (script.chorus||(t.script?['I found the pencil.','That train ran empty.','I heard him buy the tickets.','She wore a veil.','I saw her board.','I know that address.']:
     ['Someone is in the garden.','Keep the shutters closed.','That boy has come before.','I heard a name.','The gate is open.','I will say nothing.']))[j]])
  return {...script,players,lines:[...script.lines.slice(0,4),...inserts,...script.lines.slice(4)]}
@@ -90,6 +200,6 @@ export function command(r,p,b,now){
 export function view(r){
  const {title,set,note,roles,players,lines}=scriptOf(r),t=r.take
  const [seat,direction,text,sound]=lines[t.index]||[]
- return {...t,title,set,note,roles:players.map((id,i)=>({id,name:roles[i]||'Witness '+(i-1)})),
+ return {...t,title,set,note,leads:roles.length,roles:players.map((id,i)=>({id,name:roles[i]||'Witness '+(i-roles.length+1)})),
   direction,text,sound,actor:players[seat],count:lines.length,answers:[]}
 }

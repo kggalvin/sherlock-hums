@@ -80,7 +80,7 @@ The spoken scripts were rendered offline using [Kokoro-82M](https://huggingface.
 
 ## [Cold Read](https://kggalvin.github.io/sherlock-hums/wireframe.html?game=film)
 
-Choose a script, recast if desired and press Action. The current actor passes each line to the next reader. The director can also advance, rewind or call another take. Optional device voices read the stand-in roles. Extra players get a cutaway as a witness. The room does not record. In a live staging, substitute printed cue cards and sound operators for the browser prompts.
+Choose a script for two or three, recast if desired and press **Action**. If a trio needs a third reader, a temporary stand-in joins for that scene. The current actor passes each line to the next reader. The director can also advance, rewind or call another take. Optional device voices read the stand-in roles. Extra players get a cutaway as a witness. The room does not record. In a live staging, substitute printed cue cards and sound operators for the browser prompts.
 
 Each script has two movable objects. Tap to pick one up, drag to place it in the shot, or tap again to return it. The stills come from the Library of Congress.
 
@@ -90,6 +90,12 @@ Each script has two movable objects. Tap to pick one up, drag to place it in the
 | The Last Train | Ticket and pencil | [Track level, Pennsylvania Station](https://www.loc.gov/resource/det.4a23720/) |
 | The Outgoing Tide | Teacup and watch | [Portland Head Light](https://www.loc.gov/resource/det.4a10697/) |
 | First Contact | Apple and spyglass | [Naval Observatory transit telescope](https://loc.gov/pictures/resource/npcc.19429/) |
+| The Handbag, after Oscar Wilde’s [The Importance of Being Earnest, Act I](https://www.gutenberg.org/files/844/844-h/844-h.htm) | Handbag and ticket | [Corcoran House drawing room](https://www.loc.gov/item/2009631996/) |
+| Three Witches, after Shakespeare’s [Macbeth, Act I](https://www.gutenberg.org/files/1533/1533-h/1533-h.htm) | Teacup and knife | [Callander, Scotland](https://www.loc.gov/resource/ppmsc.07541/) |
+| A Return, Unused | Ticket and pencil | [Railroad station concourse](https://www.loc.gov/resource/det.4a27712/) |
+| Half a Turn | Watch and teacup | [Chicago locomotive repair shop](https://www.loc.gov/item/2017841246/) |
+| Ten to Twelve | Letter and watch | [Forward deck of Imperator](https://www.loc.gov/item/2014693491/) |
+| Port of Entry | Apple and spyglass | [Office in the Sun Building](https://www.loc.gov/resource/cph.3b30034/) |
 
 ## [Sticky Fingers](https://kggalvin.github.io/sherlock-hums/sticky.html)
 

@@ -1,4 +1,4 @@
-import {scripts} from './cinema.mjs?v=e42f444b5d06'
+import {scripts} from './cinema.mjs?v=a7a6652082bc'
 import {btn,line,esc,guest,programme,renderBoard,renderFile} from './ui.js?v=3575b7ef4bb2'
 export const games=[
  ['murder','Midnight Murder','Find the killer'],
@@ -94,8 +94,10 @@ export function board(s,stage){
  if(t?.film){
    const cast=t.roles.map((role,i)=>'<div class="player"><span>'+esc(role.name)+'</span><b>'+esc(role.id===s.me?'You':guest(s,role.id).name)+'</b></div>').join('')
    if(t.finished)return title('Cut.')+sub(t.title)+(host?btn('Another take','film','btn primary','reset'):'')+cast
-   if(s.phase==='casting')return (host?scripts.map((script,i)=>btn(script.title,'scene','candidate'+(t.script===i?' selected':''),i)).join(''):title(t.title))+
-    sub(t.note)+cast+(host?line(btn('Recast','film','btn bordered','rotate'),btn('Action','film','btn primary','next')):sub('Waiting for action.'))
+   if(s.phase==='casting')return (host?'<div class="scripts">'+scripts.map((script,i)=>
+     '<button class="candidate'+(t.script===i?' selected':'')+'" data-do="scene" data-val="'+i+'" aria-pressed="'+(t.script===i)+'">'+
+     esc(script.title)+'<small>'+script.roles.length+' parts</small></button>').join('')+'</div>':title(t.title))+
+    sub(t.note)+(t.standIn?tag("One extra AI reader"):"")+cast+(host?line(btn('Recast','film','btn bordered','rotate'),btn('Action','film','btn primary','next')):sub('Waiting for action.'))
    const mine=t.actor===s.me&&!stage,role=t.roles.find(q=>q.id===t.actor),next=t.index===t.count-1?'Cut':'Next line'
    return tag((t.index+1)+' / '+t.count+' · '+role.name)+title(mine?'Your line':guest(s,t.actor).name)+
     '<blockquote>'+esc(t.text)+'</blockquote><p><i>'+esc(t.direction)+'</i></p>'+

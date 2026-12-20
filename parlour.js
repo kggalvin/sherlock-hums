@@ -1,8 +1,12 @@
-import {common,rooms,roomIndex} from './scenes.mjs?v=e42f444b5d06'
-import {backdrop,table} from './salon.js?v=e42f444b5d06'
+import {common,rooms,roomIndex} from './scenes.mjs?v=a7a6652082bc'
+import {backdrop,table} from './salon.js?v=a7a6652082bc'
 const ink='#181815',paper='#fffef6'
 const svg=(view,body)=>'<svg viewBox="'+view+'" aria-hidden="true" fill="'+paper+'" stroke="'+ink+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'+body+'</svg>'
 const props={
+ bag:{name:'Black leather handbag',width:.138,art:svg('0 0 160 123',
+ '<path d="M51 46C43 -7 117 -7 109 46" fill="none" stroke-width="9"/><path d="M51 45C45 -6 116 -5 109 45" fill="none" stroke="white"/>'+
+ '<path d="M26 37H134L155 91L146 115H14L5 91Z" fill="#222"/><path d="M9 91Q80 126 151 91M21 67H139L86 84H74Z" fill="none" stroke="white" stroke-width="1.3"/>'+
+ '<rect x="22" y="37" width="116" height="7" rx="3"/><rect x="70" y="73" width="20" height="13" rx="3"/><circle cx="74" cy="32" r="5"/><circle cx="86" cy="32" r="5"/><circle cx="80" cy="79" r="2" fill="#111"/>')},
  rose:{name:'Rose',width:.116,art:svg('0 0 110 80',
  '<path d="M7 74Q50 48 76 32" fill="none" stroke-width="4"/><path d="M22 65Q22 32 43 32Q46 49 22 65ZM42 54Q59 39 84 60Q64 68 42 54Z" fill="#74736c"/><path d="M56 19Q52 4 72 6Q84 -2 91 9Q111 11 102 28Q100 48 85 41Q70 56 63 38Q42 35 56 19Z" fill="#35342e"/><path stroke="#eee" fill="none" d="M60 15Q69 8 87 24Q77 39 70 26Q65 14 91 11M59 19Q54 38 88 38Q102 27 95 18M29 54L39 38M52 55L75 60"/>')},
  watch:{name:'Pocket watch',width:.086,art:svg('0 0 80 85',
@@ -157,7 +161,7 @@ export class PropShelf{
    if(key==='comb')place(el,cx+.03*w,Math.max(.065,cy+size*.22),.83*size)
    if(key==='watch')place(el,cx,y-.47*w,w*.28)
    if(key==='rose')place(el,cx+sign*w*.25,y-.44*w,w*.4)
-   if(['letter','pencil','ticket','cup','apple','fan'].includes(key)){
+   if(['letter','pencil','ticket','cup','apple','fan','bag'].includes(key)){
      const width=w*(key==='apple'?.37:key==='cup'?.46:.52)
      const px=clamp(cx-sign*w*.26,width*.51,1-width*.51)
      place(el,px,y-.48*w,width)

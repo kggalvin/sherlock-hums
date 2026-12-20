@@ -1,6 +1,6 @@
-import {rooms,objects} from './scenes.mjs?v=e42f444b5d06'
-import * as film from './cinema.mjs?v=e42f444b5d06'
-import * as murder from './murder.mjs?v=e42f444b5d06'
+import {rooms,objects} from './scenes.mjs?v=a7a6652082bc'
+import * as film from './cinema.mjs?v=a7a6652082bc'
+import * as murder from './murder.mjs?v=a7a6652082bc'
 // The Bureau never receives media. It responds to player choices, reactions and elapsed time.
 import * as cast from './standins.mjs?v=96dde2dd0d50'
 import * as radio from './radio.mjs?v=96dde2dd0d50'
@@ -156,7 +156,16 @@ function finish(r,now,pass){
 function extra(r){
   r.extra=pick([0,1,2,3].filter(k=>k!==r.twist));r.wash=pick(washes.filter(k=>k!==r.wash))
 }
+// A three-part script can borrow a voice without changing the regular cast.
+function releaseStandIn(r){
+  const id=r.take?.film&&r.take.standIn
+  if(!id)return
+  for(const prop of Object.values(r.props||{}))if(prop.wearer===id)returnProp(prop)
+  r.players=r.players.filter(q=>q.id!==id)
+  delete r.take.standIn
+}
 function reset(r){
+  releaseStandIn(r)
   r.players=crew(r);r.hum=null;r.note=null;r.turn=0;r.chat=[];r.phase='lobby';r.paused=false;r.current=null;r.order=null;r.take=null;r.focus=null;r.chant=null;r.evidence=[]
   for(const p of r.players){p.vote=null;p.score=0;p.advice=''}
   r.index=(r.index+1)%cases.length
@@ -237,6 +246,12 @@ export function change(r,p,b,now){
   if(r.take&&['submit','cut','pass'].includes(cmd)){
     step();if(cmd==='cut')host()
     try{programmes.get(r.format).command(r,p,b,now)}catch(e){throw new Fault(e.message)}
+    if(r.take?.film&&cmd==='cut'&&b.action==='select'){
+      const size=film.scripts[r.take.script].roles.length
+      if(size===2)releaseStandIn(r)
+      if(crew(r).length<size)r.take.standIn=addBot(r,now).id
+      r.take.offset%=crew(r).length
+    }
     return
   }
   if(cmd==='leave'){depart(r,p,now);return}
