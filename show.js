@@ -235,7 +235,10 @@ function command(op,b={}){
   }finally{
     if(op==='sync'){
       const riding=s?.show?.jam&&!s.paused&&['duet','takeover'].includes(s.phase)
-      schedule(riding?270:s?.players.some(q=>q.id!==s.me&&!q.bot&&!peers.has(q.id))?370:780)
+      // Ant turns change relative speed abruptly. Refresh the predicted
+      // path quickly enough to turn on the crossing cue and stay in range.
+      const walking=antVoices&&s?.show?.trail&&!s.paused&&!s.show.finished
+      schedule(walking?200:riding?270:s?.players.some(q=>q.id!==s.me&&!q.bot&&!peers.has(q.id))?370:780)
     }
   }
  }
@@ -349,7 +352,7 @@ function earshot(){
  if(!label)return
  const text=antVoices.unavailable?'Voice unavailable · try switching your mic off and on':
    !antVoices.listeners.size?'Proximity voice · needs a second human':
-   'In earshot · '+(names.join(', ')||'No one nearby')
+   names.length?'In earshot · '+names.join(', '):'No one in earshot · Voices fade with distance'
  if(label.textContent!==text)label.textContent=text
 }
 function media(a){
