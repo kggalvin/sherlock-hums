@@ -42,15 +42,16 @@ export function unpack(encoded){
 export function begin(r,now){
  r.round++;r.paused=false;r.since=now;r.phase='lineup'
  r.current='snap-'+r.round;r.chant=null;r.focus=null;r.wash='amber'
- const order=deck(),leaders=seats(r).map(p=>p.id)
- const cards={},marks={},bots={}
- for(const [n,p] of seats(r).entries()){
+ // One deck per room. Bar i means exactly the same outline to every seat.
+ const players=seats(r),leaders=players.map(p=>p.id)
+ const cards=deck().slice(0,bars),marks={},bots={}
+ const solo=r.demo&&players.length===2&&players[1].bot
+ for(const p of players){
    p.score=0;p.vote=null
-   cards[p.id]=Array.from({length:bars},(_,j)=>order[(j+n)%order.length])
    marks[p.id]=Array(bars).fill(null)
    if(p.bot)bots[p.id]=Array.from({length:bars},()=>({dx:roll(29)-14,dy:roll(21)-10,scale:.68+roll(39)/100}))
  }
- r.take={snap:true,cards,marks,bots,leaders,mode:'random',limit:bars,finished:false}
+ r.take={snap:true,solo,cards,marks,bots,leaders,mode:'random',limit:bars,finished:false}
 }
 export function command(r,p,b,now){
  const t=r.take
@@ -58,7 +59,7 @@ export function command(r,p,b,now){
    if(t.finished){begin(r,now);r.take.hands=t.hands;return}
    if(r.phase!=='lineup')throw Error('The countdown is running.')
    if(b.mode==='tag'){
-     t.mode='tag'
+     t.mode='tag';t.solo=false
      t.limit=t.leaders.length*(t.leaders.length<4?2:1)
    }
    if(b.input==='hands'||b.input==='body'){t.hands=b.input==='hands';return}
@@ -66,7 +67,7 @@ export function command(r,p,b,now){
    return
  }
  const i=b.bar,id=b.bot||p.id
- if(b.bot&&(p.id!==r.host||!t.bots[id]||!t.leaders.includes(id)))throw Error('Invalid stand-in.')
+ if(b.bot&&(t.solo||p.id!==r.host||!t.bots[id]||!t.leaders.includes(id)))throw Error('Invalid stand-in.')
  if(b.op!=='submit'||r.phase!=='posing'||!Number.isInteger(i)||i<0||i>=t.limit)throw Error('Missed the shutter.')
  const tag=t.mode==='tag',setting=tag&&id===t.leaders[i%t.leaders.length]
  const age=now-r.since-shutter(tag?2*i+(setting?0:1):i)
@@ -77,6 +78,7 @@ export function command(r,p,b,now){
    t.outline=b.outline;t.outlineBar=i
    return
  }
+ if(tag&&t.outlineBar!==i)throw Error('No pose captured.')
  // As in a parlor game we trust each browser to report its own score.
  if(!Number.isInteger(b.score)||b.score<0||b.score>100)throw Error('Invalid score.')
  if(t.marks[id][i]!==null)return
@@ -86,11 +88,12 @@ export function command(r,p,b,now){
 export function tick(r,now){
  const t=r.take
  if(r.phase!=='posing')return false
- if(t.outline&&now-r.since>=lead+2*(t.outlineBar+1)*period){
+ if(t.outline&&t.outlineBar<t.limit-1&&now-r.since>=lead+2*(t.outlineBar+1)*period){
    delete t.outline;delete t.outlineBar
    return true
  }
  if(now-r.since<shutter(t.limit*(t.mode==='tag'?2:1)-1)+3000)return false
+ delete t.outline;delete t.outlineBar
  r.phase='results';t.finished=true;r.current+='-end';r.since=now
  return true
 }

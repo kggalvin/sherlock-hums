@@ -1,4 +1,4 @@
-import {beat,period,lead,targets,overlap,pack,unpack,side} from './snap.mjs?v=a917fab9926d'
+import {beat,period,lead,targets,overlap,pack,unpack,side} from './snap.mjs?v=f5655ce48ba6'
 
 // Normalized target outlines. The path painted in the viewfinder is also
 // rasterized for scoring, with the same crop and orientation.
@@ -98,6 +98,7 @@ export class ShapeRound{
    }else if(!s.paused&&Math.abs(this.epoch-start)>180)this.epoch=start
    this.s=s
    this.grid.classList.add('shapeGrid')
+   this.grid.classList.toggle('practice',!!s.show.solo)
    this.grid.classList.toggle('crowd',s.players.length>2)
    for(const [i,p] of s.players.entries()){
      const a=this.screens.get(p.id)
@@ -110,6 +111,8 @@ export class ShapeRound{
        a.el.append(el)
        this.cards.set(p.id,{el,drawing,g:drawing.getContext('2d'),mark:el.lastChild,path:el.querySelector('path')})
      }
+     a.el.classList.toggle('reserve',s.show.solo&&p.bot)
+     if(p.bot)a.el.querySelector('.caption').textContent=s.demo&&s.players.length===2?'AI partner':p.name+' · AI'
      a.el.style.order=p.id===s.me?-1:i
    }
    for(const id of this.cards.keys())if(!s.players.some(p=>p.id===id))this.cards.delete(id)
@@ -122,8 +125,8 @@ export class ShapeRound{
  }
  close(){
    this.stop()
-   this.strip.remove();this.grid.classList.remove('shapeGrid','crowd')
-   for(const card of this.cards.values()){card.el.parentElement?.style.removeProperty('order');card.el.remove()}
+   this.strip.remove();this.grid.classList.remove('shapeGrid','crowd','practice')
+   for(const card of this.cards.values()){card.el.parentElement?.classList.remove('reserve');card.el.parentElement?.style.removeProperty('order');card.el.remove()}
    this.cards.clear()
  }
  draw(){
@@ -136,10 +139,11 @@ export class ShapeRound{
    const progress=time-k*period,n=Math.floor(progress/beat),i=tag?k>>1:k
    const leader=tag?t.leaders[i%t.leaders.length]:null
    const setting=tag&&k%2===0
-   const name=s.players.find(p=>p.id===leader)?.name
+   const person=s.players.find(p=>p.id===leader)
+   const name=person?.bot&&s.demo&&s.players.length===2?'AI':person?.name
    const freeze=active&&n>=3,take=freeze&&this.frozen!==k&&!s.paused
    const [round,call,goal]=this.strip.children
-   const me=t.cards[s.me]?.[i]
+   const me=t.cards[i]
    const put=(el,text)=>{if(el.textContent!==text)el.textContent=text}
    if(t.outlineBar===i&&t.outline&&this.outline!==t.outline){
      const bits=unpack(t.outline)
@@ -147,10 +151,11 @@ export class ShapeRound{
      this.outline=t.outline
    }
    const copy=tag&&!setting&&t.outlineBar===i?this.custom:null
-   put(round,(i+1)+' / '+t.limit)
-   put(call,s.paused?'Paused':ended?'Finish':!active?'Warm up':time<0?'Ready':n<3?String(3-n):n===3?'Snap!':'Hold')
+   const missed=tag&&!setting&&!copy
+   put(round,!active&&!ended?t.solo?'Solo':s.players.length+' players':(i+1)+' / '+t.limit)
+   put(call,s.paused?'Paused':ended?'Finish':missed?'No pose':!active?'Warm up':time<0?'Ready':n<3?String(3-n):n===3?'Snap!':'Hold')
    put(goal,ended?'':!tag?me==null?'':(t.hands?gestures:targets)[me]:
-     setting?leader===s.me?'Strike a pose':name+' sets':!copy?'House shape':leader===s.me?'Your pose':'Copy '+name)
+     setting?leader===s.me?'Make a pose':name+' poses':!copy?'Skip':leader===s.me?'Your pose':'Match '+name)
    this.strip.classList.toggle('click',freeze&&n===3)
    if(active&&!s.paused){
      const next=Math.ceil((time-42)/beat),index=next%6
@@ -162,24 +167,28 @@ export class ShapeRound{
    }
    for(const p of s.players){
      const a=this.screens.get(p.id),card=this.cards.get(p.id)
-     if(!a||!card)continue
+     if(!a||!card||t.solo&&p.bot)continue
      const {g,drawing,el,path,mark}=card,bot=t.bots[p.id]?.[i]
-     const target=t.cards[leader||p.id][i],shape=copy||paths[target]
+     const target=t.cards[i],shape=tag?(copy||''):paths[target]
      const setter=leader===p.id
      if(card.target!==shape||card.k!==k||card.turn!==s.turn){
        card.target=shape;card.k=k;card.turn=s.turn
-       path.setAttribute('d',setting?'':shape)
+       path.setAttribute('d',shape)
        el.classList.toggle('tracing',!!copy)
        el.classList.toggle('setter',setter)
        el.style.setProperty('--target',colors[target%colors.length])
        card.result=null
      }
      const valid=bot||a.matte==='active'&&now-a.lastFrame<300
-     if(!s.paused&&(!freeze||take)&&!ended){
+     // Keep the captured outline in the leader's pane while others match it.
+     if(!s.paused&&(!freeze||take||!tag&&n>3)&&!ended){
        g.clearRect(0,0,320,320)
-       if(bot){
+       if(setter&&!setting&&copy){
+         stencil(g,copy)
+       }else if(bot){
          const drift=active?Math.max(0,1-progress/(3*beat)):0
-         stencil(g,setting?paths[t.cards[p.id][i]]:shape,{...bot,dx:bot.dx+drift*14,dy:bot.dy-drift*9})
+         const pose=setting&&setter?paths[target]:shape
+         if(pose)stencil(g,pose,{...bot,dx:bot.dx+drift*14,dy:bot.dy-drift*9})
        }else if(a.canvas&&!a.canvas.hidden){
          g.save();g.translate(320,0);g.scale(-1,1)
          g.drawImage(a.canvas,0,0);g.restore()
@@ -187,7 +196,7 @@ export class ShapeRound{
      }
      const submit=p.id===s.me||bot&&s.me===s.host
      const key=p.id+'-'+k
-     if(take&&valid&&progress<3*beat+320&&setting===setter&&submit&&!this.stage&&!this.shots.has(key)){
+     if(take&&!missed&&valid&&progress<3*beat+320&&setting===setter&&submit&&!this.stage&&!this.shots.has(key)){
        this.shots.add(key)
        const foreground=sample(ctx=>ctx.drawImage(drawing,0,0,side,side))
        const outline=pack(foreground)
@@ -199,9 +208,9 @@ export class ShapeRound{
        }
      }
      const score=t.marks[p.id]?.[i]??card.result
-     const status=ended?p.score+' pts':setting&&!setter?'Watch':!setting&&setter?'Setter':
+     const status=ended?p.score+' pts':missed?'Skipped':setting&&!setter?'Watch':!setting&&setter?'Target':
        freeze?setting?t.outlineBar===i?'Set!':'—':score==null?'—':'+'+score:
-       valid?setting?'Pose!':'':!a.track?'Cam off':a.matte==='fallback'?t.hands?'Show hands':'No mask':t.hands?'Loading hands…':'Masking…'
+       valid?setting?'Pose!':tag?'Match':'':!a.track?'Cam off':a.matte==='fallback'?t.hands?'Show hands':'No mask':t.hands?'Loading hands…':'Masking…'
      put(mark,status)
      el.classList.toggle('frozen',freeze||ended)
    }

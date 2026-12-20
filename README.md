@@ -16,8 +16,8 @@
 
 Choose **Play solo** or host a room. In warm-up, select **Body** or **Hands only** before turning on your camera. Changing input turns the camera off for everyone. Each player turns it back on locally.
 
-* **Shape Snap** gives each player eight shapes at 100 BPM. Match the shape on beat four. The browser scores the intersection of silhouette and target divided by their union, up to 100 points. The host accepts scores on trust. Stand-ins use simulated outlines.
-* **Tag** alternates making and copying poses. Each player leads equally often. The leader sends a temporary 64 × 64 one-bit mask. The rest of the group scores against that mask. A missed pose gets a house shape. A missing mask earns no points.
+* **Shape Snap** gives everyone the same shape on each of eight rounds at 100 BPM. Solo shows one camera and a personal score. Host a game and invite a second person for two live cameras. Match the shape on beat four. The browser scores the intersection of silhouette and target divided by their union, up to 100 points. The host accepts scores on trust. Stand-ins use simulated outlines.
+* **Tag** alternates making and copying poses. Each player leads equally often. The leader sends a temporary 64 × 64 one-bit mask. The rest of the group scores against that mask. A missed pose skips the challenge. In solo Tag, a stand-in takes the other role. A missing mask earns no points.
 * **Hands only** downloads the local MediaPipe runtime and model on demand. The dedicated worker sends coordinates to the page. Only generated hand shapes go on the video track. Other local games can call `trackHands(video, onHands, onError)` in `hands.js`, then call the returned stop function. `traceHands(ctx, hands)` draws the silhouette. Each game controls camera permission and owns the input track.
 * **Body** uses the Graphogram portrait feed. The fallback is a fixed crop that can show background and cannot score. Camera and mic are optional for watching.
 

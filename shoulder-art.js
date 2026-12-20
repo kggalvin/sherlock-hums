@@ -1,4 +1,4 @@
-import {machine,discharge} from './mechanical.js?v=a917fab9926d'
+import {machine,discharge} from './mechanical.js?v=f5655ce48ba6'
 const etched=typeof document!=='undefined'&&document.documentElement.hasAttribute('data-wire')
 // Six paper familiars. All coordinates are relative to the stage, including
 // the flight between the video crop and the tiny meeting in the middle.

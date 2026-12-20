@@ -109,3 +109,20 @@
 #studio #tiles.movie .caption{bottom:11%;left:50%;transform:translateX(-50%);background:#f7f3e8;color:#171612;border:0;font:italic clamp(11px,1.4vw,18px)/1.2 Georgia,serif}
 #studio #tiles.movie .onCue .caption{color:white;background:#812918}
 #studio #tiles.movie .tile:not([data-slot="0"],[data-slot="1"]) .caption{font-size:9px}
+
+/* Both live competitors get equal real estate. Solo has one viewfinder. */
+#studio #tiles.shapeGrid .tile.reserve{display:none}
+#studio #tiles.shapeGrid[data-count="2"]{grid-template-columns:1fr 1fr!important}
+#studio #tiles.shapeGrid[data-count="2"] .self{grid-row:auto;grid-column:auto}
+#studio #tiles.shapeGrid.practice[data-count]{grid-template-columns:1fr!important}
+#studio[data-format=snap] .film:has(.practice){max-width:min(100%,56svh);margin:auto}
+#studio #tiles.shapeGrid.practice .self{width:100%}
+#studio #tiles.shapeGrid .pose.tracing.setter svg{fill-opacity:.18}
+#studio .snapStrip span{font-size:clamp(12px,1.45vw,18px)}
+#director .modes{display:grid;grid-template-columns:1fr 1fr;gap:.6em}
+#director .modes .btn{padding:.7rem .25rem}
+#studio[data-format=snap] #director .modes p{font-size:.87rem;margin:.45em 0 0}
+@media(max-width:700px){
+ #studio[data-format=snap][data-scene=lineup] .agents{display:none}
+ #studio[data-format=snap][data-scene=lineup] #director{padding:.7rem}
+}

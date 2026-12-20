@@ -1,5 +1,5 @@
-import * as film from './cinema.mjs?v=a917fab9926d'
-import * as snap from './snap.mjs?v=a917fab9926d'
+import * as film from './cinema.mjs?v=f5655ce48ba6'
+import * as snap from './snap.mjs?v=f5655ce48ba6'
 import * as murder from './murder.mjs?v=96dde2dd0d50'
 // The Bureau never receives media. It responds to player choices, reactions and elapsed time.
 import * as cast from './standins.mjs?v=96dde2dd0d50'

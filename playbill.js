@@ -1,4 +1,4 @@
-import {scripts} from './cinema.mjs?v=a917fab9926d'
+import {scripts} from './cinema.mjs?v=f5655ce48ba6'
 import {btn,line,esc,guest,programme,renderBoard,renderFile} from './ui.js?v=995bac9b348a'
 export const games=[
  ['murder','Midnight Murder','Find the killer'],
@@ -12,7 +12,7 @@ export const games=[
 ]
 const instructions={
  film:'Choose a scene and rotate the cast. Turn on your camera and mic when ready. Read your cue, then pass the line. The host can advance, go back or change scenes. Computer parts use available device voices. No recording is made.',
- snap:'The host can choose Hands only before starting. Turn your camera on after choosing. Shape Snap gives you eight targets. In Tag, one player strikes a pose and everyone else copies it. Take turns leading. On each snap you score up to 100 for overlap. Empty space and spill count against you. A missing pose becomes a house target. Stand-ins are simulated.',
+ snap:'The host can choose Hands only before starting. Turn your camera on after choosing. Everyone gets the same eight targets in Shape Snap. Play solo for a personal score. In Tag, one player strikes a pose and everyone else copies it. Take turns leading. On each snap you score up to 100 for overlap. Empty space and spill count against you. If a pose is missed, the turn is skipped. Stand-ins are simulated.',
  murder:'One player is the killer. Show your alibi or fake one. Two people claim the same prop. Check the witness clue, question them and vote. The killer escapes on a tie.',
  shoulder:'Choose a gift. When the agents return, mime it. Check the other player’s mime against your agent’s claim. Tap your agent to switch shoulders. Correct guess +2. Clear mime +1.',
  mystery:'Tell a truth, take a dare or pass. Each turn clears a suspect. Vote for the one left.',
@@ -106,20 +106,20 @@ export function board(s,stage){
     (host?btn('Change scene','film','link','reset'):'')
  }
  if(t?.snap){
-   if(s.phase==='lineup')return title('3, 2, 1, snap.')+
+   if(s.phase==='lineup')return ''+
      (host?line(btn('Body','input','smallbtn '+(!t.hands?'picked':''),'body'),btn('Hands only','input','smallbtn '+(t.hands?'picked':''),'hands')):'')+
      sub(t.hands?'Tap Hands. Only a drawn silhouette is shared.':'Tap Cam. Step back until your hands fit.')+
-     (host?btn('Shape Snap','playShapes','btn primary wide','random')+sub('Eight random shapes.')+
-       btn('Tag','playShapes','btn bordered wide','tag')+sub('Take turns setting the pose. Everyone else copies it.'):sub('Waiting for the host.'))
-   const scores=s.players.slice().sort((a,b)=>b.score-a.score)
+     (host?'<div class="modes"><div>'+btn('Shape Snap','playShapes','btn primary wide','random')+sub(t.solo?'Eight shapes. One camera.':'Same shape. Same beat.')+
+       '</div><div>'+btn('Tag','playShapes','btn bordered wide','tag')+sub(t.solo?'Trade poses with an AI.':'Trade poses.')+'</div></div>':sub('Waiting for the host.'))
+   const scores=s.players.filter(p=>!t.solo||!p.bot).sort((a,b)=>b.score-a.score)
    const winners=scores.filter(q=>q.score===scores[0].score)
-   return (t.finished?title(!scores[0].score?'No matches':winners.length===1?winners[0].name+' wins':'Tie!'):tag('Score'))+
-    scores.map(q=>'<div class="player"><span>'+esc(q.name)+(q.bot?' · AI':'')+'</span><b>'+q.score+'</b></div>').join('')+
+   return (t.finished?title(t.solo?scores[0].score+' / 800':!scores[0].score?'No matches':winners.length!==1?'Tie!':winners[0].name==='You'?'You win':winners[0].bot&&s.demo&&s.players.length===2?'AI partner wins':winners[0].name+' wins'):tag('Score'))+
+    scores.map(q=>'<div class="player"><span>'+(q.bot&&s.demo&&s.players.length===2?'AI partner':esc(q.name)+(q.bot?' · AI':''))+'</span><b>'+q.score+'</b></div>').join('')+
     (host?t.finished?line(btn('Play again','cut'),btn('Games','games','btn bordered')):btn('Pause','pause','link'):'')
  }
  if(s.phase==='lobby'){
    if((s.format==='snap'||s.format==='film')&&host)return title('Get in frame.')+sub('Invite friends or add a stand-in.')+
-    line(btn('Warm up →','start'),s.standins?.length?btn('+ AI','bot','btn bordered'):'')+
+    line(btn(s.players.length===1?'Play with AI':s.format==='film'?'Cast →':'Warm up →','start'),s.standins?.length?btn('+ AI','bot','btn bordered'):'')+
     s.players.filter(q=>q.bot).map(q=>'<div class="player"><span>'+esc(q.name)+'</span>'+btn('Remove','remove','warning',q.id)+'</div>').join('')
    if(!host)return title('Waiting for the host')+sub(gameTitle(s))
    return '<div class="formats">'+games.map(([k,n])=>btn(n,'format','smallbtn '+(s.format===k?'picked':''),k)).join('')+'</div>'+

@@ -30,7 +30,7 @@ export function traceHands(g,hands){
 // Coordinates cover its centered square, x and y normalized to [0,1].
 // Consumers own their video and call the returned function to stop.
 export function trackHands(video,onHands,onError){
- const worker=new Worker(new URL('./hand-worker.js?v=a917fab9926d',import.meta.url))
+ const worker=new Worker(new URL('./hand-worker.js?v=f5655ce48ba6',import.meta.url))
  let timer,closed=false,watchdog
  function finish(){
    closed=true;worker.terminate();clearTimeout(timer);clearTimeout(watchdog)

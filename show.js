@@ -1,16 +1,16 @@
-import {FilmStage,foley} from './cinema-stage.js?v=a917fab9926d'
-import {handFeed} from './hands.js?v=a917fab9926d'
-import {StageCameras,portraitFeed} from './stage-camera.js?v=a917fab9926d'
-import {Parlour} from './parlour.js?v=a917fab9926d'
-import {ShapeRound} from './shape-player.js?v=a917fab9926d'
-import * as bill from './playbill.js?v=a917fab9926d'
+import {FilmStage,foley} from './cinema-stage.js?v=f5655ce48ba6'
+import {handFeed} from './hands.js?v=f5655ce48ba6'
+import {StageCameras,portraitFeed} from './stage-camera.js?v=f5655ce48ba6'
+import {Parlour} from './parlour.js?v=f5655ce48ba6'
+import {ShapeRound} from './shape-player.js?v=f5655ce48ba6'
+import * as bill from './playbill.js?v=f5655ce48ba6'
 import {publicMurder} from './murder.mjs?v=96dde2dd0d50'
-import {call,disconnect} from './transport.js?v=a917fab9926d'
+import {call,disconnect} from './transport.js?v=f5655ce48ba6'
 import {Voices,greetings} from './voices.js?v=96dde2dd0d50'
-import {Mesh} from './mesh.js?v=a917fab9926d'
+import {Mesh} from './mesh.js?v=f5655ce48ba6'
 import {Choir} from './choir.js?v=96dde2dd0d50'
 import {Ritual} from './ritual.js?v=e585a27fa6e7'
-import {ShoulderCast,partnerPortrait} from './shoulder-art.js?v=a917fab9926d'
+import {ShoulderCast,partnerPortrait} from './shoulder-art.js?v=f5655ce48ba6'
 import qr from './qr.js?v=995bac9b348a'
 import {$,esc,icon,btn,line,rules,guest,formatName,shoulderName,jamName,programme,publicShoulder,renderBoard,renderFile} from './ui.js?v=995bac9b348a'
 import * as original from './art.js?v=995bac9b348a'
@@ -467,7 +467,7 @@ function update({state,messages}){
   initial=false;seenChat=s.chat.length
  }
  if(!stage)sendScreen()
- $('status').textContent=stage?'TV screen':s.demo?'Demo':'In room'
+ $('status').textContent=stage?'TV screen':s.demo?s.format==='snap'?'Solo':'Demo':'In room'
  // A change of camera type always requires a fresh local camera press.
  if(mesh&&!!s.show?.hands!==!!prev?.show?.hands){
    mesh.setMask(s.show?.hands?source=>handFeed(source,toast):s.props?portraitFeed:null)

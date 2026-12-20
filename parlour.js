@@ -1,4 +1,4 @@
-import {backdrop,table} from './salon.js?v=a917fab9926d'
+import {backdrop,table} from './salon.js?v=f5655ce48ba6'
 const ink='#181815',paper='#fffef6'
 const svg=(view,body)=>'<svg viewBox="'+view+'" aria-hidden="true" fill="'+paper+'" stroke="'+ink+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'+body+'</svg>'
 const props={
