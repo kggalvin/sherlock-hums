@@ -1,4 +1,4 @@
-import {machine,discharge} from './mechanical.js?v=a6e315d81629'
+import {machine,discharge} from './mechanical.js?v=e9b7b435186d'
 const etched=typeof document!=='undefined'&&document.documentElement.hasAttribute('data-wire')
 // Six paper familiars. All coordinates are relative to the stage, including
 // the flight between the video crop and the tiny meeting in the middle.
@@ -261,7 +261,11 @@ export class ShoulderCast{
        {transform:'translate(0,2px) rotate(-5deg) scale(.95)',offset:.89})
    }
    frames.push({transform:'translate(0,0) rotate(0deg) scale(1)'})
-   const flight=head.animate(frames,{duration:720,delay:i*27,easing:'cubic-bezier(.35,0,.19,1)',fill:'backwards'})
+   // A substitution splice. The prop vanishes before the new exposure.
+   const flight=etched?head.animate([
+     {...frames[0],opacity:1},{...frames[0],opacity:0,offset:.36},
+     {transform:'translateY(-3px)',opacity:0,offset:.64},{transform:'translateY(0)',opacity:1}
+   ],{duration:580,delay:i*48,easing:'steps(8,end)',fill:'backwards'}):head.animate(frames,{duration:720,delay:i*27,easing:'cubic-bezier(.35,0,.19,1)',fill:'backwards'})
    m.flight=flight
    flight.onfinish=()=>{
       if(m.flight!==flight)return

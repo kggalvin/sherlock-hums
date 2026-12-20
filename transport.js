@@ -1,10 +1,10 @@
 // GitHub Pages edition. One game lives in the host tab. Brokers only introduce
 // browsers. Room requests and media signalling travel over ordered data channels.
-import {handle,alphabetPattern} from './service.mjs?v=a6e315d81629'
+import {handle,alphabetPattern} from './service.mjs?v=e9b7b435186d'
 import {memoryStore} from './storage.mjs?v=995bac9b348a'
 
 const label='sherlock-hums-v1'
-const allowed=new Set(['join','resume','sync','send','leave','say','mask','note','invoke',
+const allowed=new Set(['join','resume','sync','send','leave','say','mask','prop','note','invoke',
   'pick','done','pass','clap','twist','ballot','submit'])
 const problem=(status,message)=>Object.assign(new Error(message),{status})
 const expired=()=>problem(401,'This seat expired. Join again from the invitation.')

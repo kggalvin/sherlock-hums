@@ -1,3 +1,4 @@
+import * as snap from './snap.mjs?v=e9b7b435186d'
 import * as murder from './murder.mjs?v=96dde2dd0d50'
 // The Bureau never receives media. It responds to player choices, reactions and elapsed time.
 import * as cast from './standins.mjs?v=96dde2dd0d50'
@@ -8,7 +9,7 @@ import * as jam from './jam.mjs?v=995bac9b348a'
 import {cases} from './cases.mjs?v=995bac9b348a'
 
 // These programmes share turn tokens, timers and per-seat projections.
-const programmes=new Map(Object.entries({murder,show,radio,shoulder,jam}))
+const programmes=new Map(Object.entries({murder,show,radio,shoulder,jam,snap}))
 
 export class Fault extends Error {
   constructor(message,status=400){super(message);this.status=status}
@@ -26,6 +27,29 @@ const crew=r=>r.players.filter(p=>!p.gone)
 const human=r=>crew(r).filter(p=>!p.bot)
 const caseOf=r=>cases[r.index]
 const washes=['amber','lilac','mint','coral']
+// The host arbitrates one copy of each object. Coordinates are fractions
+// of the stage, independent of a guest's screen size.
+const objects=['hat','pipe','knife','lens']
+function returnProp(item){
+  item.wearer=null;item.x=null;item.y=null;item.rev++
+}
+function moveProp(r,p,b){
+  check(r.props&&objects.includes(b.item),'That prop is unavailable.')
+  const item=r.props[b.item]
+  check(item.rev===b.rev,'Someone moved it first.')
+  const canDress=id=>id===p.id||crew(r).some(q=>q.id===id&&q.bot)
+  check(!item.wearer||canDress(item.wearer),'That belongs to another player.')
+  if(b.action==='wear'){
+    check(canDress(b.wearer),'Choose yourself or an AI.')
+    item.wearer=b.wearer;item.rev++
+  }else if(b.action==='drop'){
+    check([b.x,b.y].every(v=>Number.isFinite(v)&&v>=0&&v<=1),'Keep it in the room.')
+    item.x=b.x;item.y=b.y;item.wearer=null;item.rev++
+  }else{
+    check(b.action==='return')
+    returnProp(item)
+  }
+}
 function log(r,who,line){
   r.chat.push({who,line});r.chat=r.chat.slice(-32)
 }
@@ -51,6 +75,7 @@ function addBot(r,now,requested){
 }
 export function create(code,name,demo,now,format='mystery',ink=false){
   const r={code,ink,format:'mystery',phase:'lobby',players:[],chat:[],lock:false,demo,paused:false,director:true,lights:true,autoTwist:true,round:0,turn:0,index:0,brain:{},serial:0}
+  if(ink)r.props=Object.fromEntries(objects.map(key=>[key,{wearer:null,x:null,y:null,rev:0}]))
   const p=seat(r,name,false,now);r.host=p.id
   if(programmes.has(format))r.format=format
   if(demo){addBot(r,now);if(r.format==='show')addBot(r,now);begin(r,now)}
@@ -138,12 +163,13 @@ function reset(r){
 }
 function depart(r,p,now){
   p.gone=true;p.token=null
+  for(const item of Object.values(r.props||{}))if(item.wearer===p.id)returnProp(item)
   if(r.phase==='lobby')r.players=crew(r)
   if(r.host===p.id){r.closed=true;return}
   if(!r.host){r.closed=true;return}
   const needsPartner=r.take?.music||((r.take?.shoulder||r.take?.jam)&&!r.take.finished)
   if(crew(r).length<2&&(needsPartner||p.bot&&!['lobby','reveal'].includes(r.phase)&&!r.take?.finished)){reset(r);return}
-  if(r.take?.murder){reset(r);log(r,'Bureau','Cast changed. Deal again.');return}
+  if(r.take?.snap||r.take?.murder){reset(r);log(r,'Bureau','Cast changed. Deal again.');return}
   if(r.take)programmes.get(r.format).departed?.(r,now)
   if(['choose','act'].includes(r.phase)&&active(r)===p)finish(r,r.paused||now,true)
   if(r.phase==='vote'&&human(r).every(hasVoted))conclude(r,now)
@@ -168,6 +194,12 @@ export function change(r,p,b,now){
   const cmd=b.op
   const host=()=>check(p.id===r.host,'Only the host can do that.',403)
   const step=()=>check(!r.paused&&b.turn===r.current,'That turn has ended or is paused.')
+  if(cmd==='prop')return moveProp(r,p,b)
+  if(cmd==='resetProps'){
+    host()
+    for(const item of Object.values(r.props||{}))returnProp(item)
+    return
+  }
   if(cmd==='mask'){check(['none','oracle','star','ghost'].includes(b.mask));p.mask=b.mask;return}
   if(cmd==='note'){
     check([55,57,59,62,64].includes(b.pitch))
@@ -242,7 +274,7 @@ export function view(r,p,now){
   const c=caseOf(r),actor=active(r),live=['choose','act'].includes(r.phase),acting=r.phase==='act',end=r.phase==='reveal'
   const proof=i=>({index:i,body:c.evidence[i]})
   return {
-    format:r.format,capacity:r.ink?8:6,show:r.take?{...programmes.get(r.format).view(r,p,now),featured:r.focus}:null,
+    format:r.format,props:r.props&&structuredClone(r.props),capacity:r.ink?8:6,show:r.take?{...programmes.get(r.format).view(r,p,now),featured:r.focus}:null,
     at:r.since||now,now,note:r.note&&now-r.note.at<1600?r.note:null,hum:r.hum&&now-r.hum.at<6000?r.hum:null,chant:r.take?r.chant:({choose:'suspicion',act:r.extra==null?'wonder':'revolt',vote:'grief',reveal:'recognition'})[r.phase],
     code:r.code,me:p.id,host:r.host,demo:r.demo,chat:r.chat,phase:r.phase,round:r.round,
     standins:r.host===p.id&&crew(r).length<(r.ink?8:6)?cast.available(crew(r),r.ink):[],

@@ -215,30 +215,35 @@ button.shoulderPartner:hover .partnerName,.shoulderPartner.is-speaking .partnerN
    the lighter panels legible against windows and pale walls. */
 .shoulderSpot .automaton{filter:drop-shadow(0 0 .65px #fffbe8) drop-shadow(0 1px 1px #140d194a)}
 video:not([hidden])~.shoulderSpot .automaton{filter:drop-shadow(0 0 .8px #fffbe8) drop-shadow(0 0 .65px #fffbe8) drop-shadow(0 1px 1.3px #100c18db)}
+.automaton{filter:saturate(.8)}
 @media(prefers-reduced-motion:no-preference){
- :is(.shPortrait,.inspection) .spring{transform-origin:0 0;animation:peerOver 7.9s ease-in-out var(--lag) infinite}
- :is(.shPortrait,.inspection) .glanceSide{animation:sideEye 6.2s ease-in-out var(--lag) infinite}
- :is(.shPortrait,.inspection) .optics{transform-box:fill-box;transform-origin:center;animation:refocus 6.7s ease-in-out var(--lag) infinite}
- :is(.shPortrait,.inspection) .pincer{transform-origin:0 0;animation:clutch 8.1s ease-in-out var(--lag) infinite}
+ :is(.shPortrait,.inspection) .spring{transform-origin:0 0;animation:peerOver 14.3s steps(2,end) var(--lag) infinite}
+ :is(.shPortrait,.inspection) .glanceSide{animation:sideEye 11.8s steps(1,end) var(--lag) infinite}
+ :is(.shPortrait,.inspection) .optics{transform-box:fill-box;transform-origin:center;animation:refocus 9.7s steps(1,end) var(--lag) infinite}
+ :is(.shPortrait,.inspection) .pincer{transform-origin:0 0;animation:clutch 16s steps(3,end) var(--lag) infinite}
+ :is(.shPortrait,.inspection) .escapement{transform-origin:0 0;animation:windBack 11.2s steps(4,end) var(--lag) infinite}
+}
+@keyframes windBack{
+ 0%,52%,100%{transform:rotate(0)}
+ 56%,78%{transform:rotate(90deg)}
+ 84%,90%{transform:rotate(-90deg)}
+ 94%{transform:rotate(0)}
 }
 @keyframes peerOver{
- 0%,22%,57%,100%{transform:rotate(0)}
- 30%,44%{transform:rotate(-19deg)}
- 50%{transform:rotate(4deg)}
+ 0%,59%,78%,100%{transform:rotate(0)}
+ 62%,76%{transform:rotate(-10deg)}
 }
 @keyframes sideEye{
- 0%,10%,36%,100%{transform:translate(0,0)}
- 14%,30%{transform:translate(8px,-1px)}
+ 0%,39%,78%,100%{transform:translate(0,0)}
+ 41%,75%{transform:translate(7px,0)}
 }
 @keyframes refocus{
- 0%,12%,43%,70%,74%,100%{transform:translateX(0) scaleY(1)}
- 16%,36%{transform:translateX(4px) scaleY(.77)}
- 72%{transform:translateX(0) scaleY(.07)}
+ 0%,51%,54%,100%{transform:scaleY(1)}
+ 52%{transform:scaleY(.04)}
 }
 @keyframes clutch{
- 0%,44%,72%,100%{transform:rotate(0)}
- 51%,60%{transform:rotate(17deg)}
- 65%{transform:rotate(11deg)}
+ 0%,72%,85%,100%{transform:rotate(0)}
+ 75%,82%{transform:rotate(12deg)}
 }
 .automaton .discharge{opacity:0;transform-box:fill-box;transform-origin:100% 75%;pointer-events:none}
 .inspection{display:block;width:63%;margin:0 auto;aspect-ratio:1}

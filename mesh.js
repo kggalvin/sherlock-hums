@@ -14,8 +14,8 @@ function present(stream, tracks, notify) {
 }
 
 export class Mesh {
-  constructor({selfId, iceServers = [], send, onStream = noop, onStatus = noop, onLocal = noop}) {
-    Object.assign(this, {selfId, iceServers, send, onStream, onStatus, onLocal})
+  constructor({selfId, maskCamera, iceServers = [], send, onStream = noop, onStatus = noop, onLocal = noop}) {
+    Object.assign(this, {selfId, maskCamera, iceServers, send, onStream, onStatus, onLocal})
     this.peers = new Map()
     this.local = window.MediaStream ? new MediaStream() : null
     this.tracks = {audio: null, video: null}
@@ -30,15 +30,33 @@ export class Mesh {
       busy: this.waiting.size > 0, error: this.error})
   }
 
+  setMask(maskCamera) {
+    this.maskCamera=maskCamera
+    if (this.tracks.video) {
+      this._stop('video')
+      this._changed()
+    }
+  }
   toggleMic() { return this._toggle('audio') }
   toggleCam() { return this._toggle('video') }
+
+  _stop(kind) {
+    const track=this.tracks[kind]
+    this.tracks[kind]=null
+    if(kind==='video'&&this.camera){
+      this.camera.source.onended=null
+      this.camera.source.stop()
+      this.camera.feed.close()
+      this.camera=null
+    }
+    if(track){track.onended=null;track.stop()}
+  }
 
   async _toggle(kind) {
     if (this.closed || this.waiting.has(kind)) return
     this.error = ''
     if (this.tracks[kind]) {
-      this.tracks[kind].stop()
-      this.tracks[kind] = null
+      this._stop(kind)
       this._changed()
       return
     }
@@ -48,21 +66,35 @@ export class Mesh {
       this._localStatus()
       return
     }
+    const mask=this.maskCamera
     this.waiting.add(kind)
     this._localStatus()
     try {
       const constraints = kind === 'audio' ? {echoCancellation: true, noiseSuppression: true} :
         {facingMode: 'user', width: {ideal: 480}, height: {ideal: 270}, frameRate: {ideal: 15, max: 20}}
       const capture = await navigator.mediaDevices.getUserMedia({[kind]: constraints})
-      if (this.closed) {
+      if (this.closed || kind==='video'&&mask!==this.maskCamera) {
         capture.getTracks().forEach(t => t.stop())
         return
       }
-      const track = capture.getTracks()[0]
+      const source = capture.getTracks()[0]
+      let track = source
+      if(kind==='video'&&this.maskCamera){
+        // A masked room never publishes the input from getUserMedia.
+        try{
+          const feed=this.maskCamera(source)
+          this.camera={source,feed}
+          track=feed.track
+        }catch{
+          source.stop()
+          this.error='Camera masking unavailable. Camera remains off.'
+          return
+        }
+      }
       this.tracks[kind] = track
-      track.onended = () => {
+      source.onended = track.onended = () => {
         if (this.closed || this.tracks[kind] !== track) return
-        this.tracks[kind] = null
+        this._stop(kind)
         this.error = label + ' disconnected. Try again.'
         this._changed()
       }
@@ -254,8 +286,7 @@ export class Mesh {
   close() {
     this.closed = true
     for (const p of this.peers.values()) this._drop(p)
-    for (const track of this.local?.getTracks() || []) track.stop()
-    this.tracks = {audio: null, video: null}
+    for (const kind of kinds) this._stop(kind)
     this.onStream(this.selfId, null)
   }
 }

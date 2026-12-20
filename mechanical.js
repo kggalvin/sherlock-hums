@@ -169,7 +169,7 @@ function vortex(i){
  const frames=times(15,j=>rot(j*theta*180/Math.PI,group('scale('+scale**j+')',
    path('M-31-31H31V31H-31Z',paper,1)+
    path(theta>0?'M-31-31H-21L-31 21Z M31 31H21L31-21Z':'M-31-31H21L-31-21Z M31 31H-21L31 21Z',j%3?ink:shade,.55))))
- return path('M-33-33H33V33H-33Z',ink)+frames+ring(0,0,4.2,inlay)+ring(0,0,1.9,ink)
+ return path('M-33-33H33V33H-33Z',ink)+'<svg x="-32" y="-32" width="64" height="64" viewBox="-32 -32 64 64" overflow="hidden"><g class="escapement">'+frames+'</g></svg>'+ring(0,0,4.2,inlay)+ring(0,0,1.9,ink)
 }
 function flap(side,i){
  return group('translate('+(side<0?81:164)+' 0) scale('+side+' 1)',

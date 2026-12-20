@@ -1,16 +1,32 @@
-import * as bill from './playbill.js?v=96dde2dd0d50'
+import {handFeed} from './hands.js?v=e9b7b435186d'
+import {StageCameras,portraitFeed} from './stage-camera.js?v=e9b7b435186d'
+import {Parlour} from './parlour.js?v=e9b7b435186d'
+import {ShapeRound} from './shape-player.js?v=e9b7b435186d'
+import * as bill from './playbill.js?v=e9b7b435186d'
 import {publicMurder} from './murder.mjs?v=96dde2dd0d50'
-import {call,disconnect} from './transport.js?v=a6e315d81629'
+import {call,disconnect} from './transport.js?v=e9b7b435186d'
 import {Voices,greetings} from './voices.js?v=96dde2dd0d50'
-import {Mesh} from './mesh.js?v=995bac9b348a'
+import {Mesh} from './mesh.js?v=e9b7b435186d'
 import {Choir} from './choir.js?v=96dde2dd0d50'
 import {Ritual} from './ritual.js?v=e585a27fa6e7'
-import {ShoulderCast,partnerPortrait} from './shoulder-art.js?v=a6e315d81629'
+import {ShoulderCast,partnerPortrait} from './shoulder-art.js?v=e9b7b435186d'
 import qr from './qr.js?v=995bac9b348a'
 import {$,esc,icon,btn,line,rules,guest,formatName,shoulderName,jamName,programme,publicShoulder,renderBoard,renderFile} from './ui.js?v=995bac9b348a'
 import * as original from './art.js?v=995bac9b348a'
 const wire=document.documentElement.hasAttribute('data-wire')
 // Register controls immediately, even when the portrait mesh is still in flight.
+let cameras,parlour,shapes,rtt=0
+const snapHome=wire&&new URLSearchParams(location.search).get('game')==='snap'
+if(snapHome){
+ const img=$('showname').querySelector('img')
+ img.src='./shape-tag.svg';img.alt='Shape Tag'
+ document.title='Shape Tag · Little games'
+ document.querySelector('link[rel=icon]').href=img.src
+ document.querySelector('.genre').textContent='1–8 players · Match the silhouette on the beat'
+ document.querySelector('#front footer').innerHTML='<span>Camera to play · Mic optional</span>'
+ document.querySelector('#front [data-do=host]').firstChild.textContent='Host a game '
+ $('playClip').hidden=true
+}
 const art=wire?import('./wire-art.js?v=f1d4902175fa').catch(()=>original):Promise.resolve(original)
 let portrait,bureau
 const title=wire?'Sherlock Hmmms':'Sherlock Hums'
@@ -30,7 +46,7 @@ let partnerClock
 const speaker={soundcheck:'Velvet · Soundcheck',trade:'Coil · Mixer',takeover:'Velvet · Conductor',duet:'Moth · Collaborator',coda:'Velvet · Coda',pack:'Moth · Customs',huddle:'Coil · Conspirator',trust:'Moth · Interpreter',unmask:'Velvet · Inspector',finale:'Velvet · Judge',conduct:'Velvet · Band leader',listen:'Coil · Interceptor',remix:'Moth · Arranger',encore:'Velvet · Academy',lobby:'Moth · Producer',choose:'Moth · Host',act:'Coil · Provocateur',vote:'Velvet · Judge',reveal:'Velvet · Judge',broadcast:'Moth · Newsroom',interview:'Coil · Interviewer',cinema:'Moth · Director',choir:'Velvet · Conductor',coup:'Coil · Dissident',coronation:'Velvet · Academy'}
 const promptText={recognition:'We know that voice.',suspicion:'Someone here is humming a lie.',revolt:'We refuse the next instruction.',grief:'We miss the mouth we used to have.',wonder:'Is that what a human sounds like?'}
 const face={Moth:1,Velvet:5,Coil:2}
-const getLink=()=>new URL('#join='+s.code,location.href).href
+const getLink=()=>new URL((s.format==='snap'?'?game=snap':'')+'#join='+s.code,location.origin+location.pathname).href
 const pretty=code=>code.length===3?code:code.slice(0,4)+' '+code.slice(4)
 const admin=()=>!stage&&s?.host===s?.me
 const notes=['Do','Re','Mi','Sol','La']
@@ -102,7 +118,7 @@ function sayLine(name,text,player){
 function announce(prev,shift){
  const reset=shift||!prev||s.paused!==prev.paused
  if(reset){clearTimeout(partnerClock);voices.stop();$('voiceCaptions').replaceChildren()}
- if(s.paused||s.show?.jam||s.show?.murder)return
+ if(s.paused||s.show?.snap||s.show?.jam||s.show?.murder)return
  if(s.show?.shoulder){
    // A short authored line is the only public audio from a partner.
    const q=partner()
@@ -151,8 +167,9 @@ async function connect(op,name,code){
   const result=await call(op==='resume'?{...saved(),op}:{op,name,code,format:chooser,ink:wire})
   const {state,token,ice}=result
   identity={code:state.code,token:token||saved().token,host:state.host===state.me}
-  stash(state.demo?null:identity);history.replaceState(null,'',location.pathname);close()
-  mesh=new Mesh({selfId:state.me,iceServers:ice||[],send:sendSignals,
+  stash(state.demo?null:identity);history.replaceState(null,'',location.pathname+location.search);close()
+  if(state.props)cameras=new StageCameras()
+  mesh=new Mesh({maskCamera:state.props?portraitFeed:null,selfId:state.me,iceServers:ice||[],send:sendSignals,
     onStream:(id,stream)=>{const a=screens.get(id);if(a){a.stream=stream;media(a)}},
     onStatus:(id,status)=>{peers.set(id,status);showSupport()},
     onLocal:st=>{local=st;tools();if(st.error)toast(st.error)}})
@@ -181,9 +198,11 @@ function command(op,b={}){
  const fn=async()=>{
   if(!identity||seat!==identity)return false
   try{
+   const sent=performance.now()
    const result=await call({...identity,turn,op,...b,after:cursor})
    if(seat!==identity)return false
    if(op==='leave'){exit();return true}
+   rtt=performance.now()-sent
    update(result)
    return true
   }catch(err){
@@ -194,7 +213,7 @@ function command(op,b={}){
   }finally{
     if(op==='sync'){
       const riding=s?.show?.jam&&!s.paused&&['duet','takeover'].includes(s.phase)
-      schedule(riding?270:s?.players.some(q=>q.id!==s.me&&!q.bot&&!peers.has(q.id))?370:780)
+      schedule(s?.phase==='posing'?230:riding?270:s?.players.some(q=>q.id!==s.me&&!q.bot&&!peers.has(q.id))?370:780)
     }
   }
  }
@@ -227,6 +246,7 @@ function syncJam(){
 }
 function exit(reason=''){
  disconnect();networkInfo=null
+ cameras?.close();cameras=null;shapes?.close();shapes=null;parlour?.close();parlour=null;rtt=0
  identity=null;stash(null);clearTimeout(polling);mesh?.close();choir.hush()
  closeJam();clearTimeout(partnerClock);partners.close();voices.stop();$('voiceCaptions').replaceChildren()
  tv?.postMessage({end:true})
@@ -270,13 +290,14 @@ function media(a){
  film.muted=a.id===s?.me||!roomAudio||!!mixed
  film.volume=volume
  film.hidden=!stream?.getVideoTracks().length
- a.mask.hidden=!film.hidden
+ if(cameras)cameras.sync(a)
+ else a.mask.hidden=!film.hidden
  if(stream&&film.paused)film.play().catch(e=>{if(e.name==='NotAllowedError')$('unlock').hidden=false})
 }
 function unlock(){setVoices(speak);choir.unlock();$('unlock').hidden=true;for(const a of screens.values())media(a)}
 function buttonsMedia(){
  for(const q of ['mic','cam']){
-  $(q).innerHTML=icon(q,!local[q])+(q==='mic'?'Mic':'Cam')
+  $(q).innerHTML=icon(q,!local[q])+(q==='mic'?'Mic':s?.show?.hands?'Hands':'Cam')
   $(q).setAttribute('aria-pressed',String(!!local[q]))
   $(q).title=(local[q]?'Turn off ':'Turn on ')+(q==='mic'?'microphone':'camera')
   $(q).disabled=!!local.busy
@@ -327,21 +348,22 @@ function standinTag(q){
 function syncSeats(){
  const grid=$('tiles')
  grid.dataset.count=s.players.length
+ grid.classList.toggle('matted',!!s.props)
  grid.querySelector('.empty')?.remove()
- for(const [id,a] of screens)if(!guest(s,id)){a.el.remove();a.fx.close();screens.delete(id)}
+ for(const [id,a] of screens)if(!guest(s,id)){cameras?.remove(id);a.el.remove();a.fx.close();screens.delete(id)}
  for(const q of s.players){
   if(!screens.has(q.id)){
    const el=document.createElement('div');el.className='tile'+(q.id===s.me?' self':'');el.dataset.player=q.id
    el.style.setProperty('--back',['#543444','#543d79','#185151','#74543d','#565074','#402c58','#255644','#574757'][q.avatar])
-   el.innerHTML='<div class="mask">'+portrait(q.avatar)+'</div><video autoplay playsinline hidden></video><div class="aura"></div><div class="caption"></div><div class="tag"></div>'
+   el.innerHTML='<div class="mask">'+portrait(q.avatar)+'</div><video autoplay playsinline hidden></video><div class="aura"></div><small class="matteStatus"></small><div class="caption"></div><div class="tag"></div>'
    grid.append(el)
-   screens.set(q.id,{id:q.id,el,film:el.querySelector('video'),mask:el.querySelector('.mask'),fx:new Ritual(el.querySelector('.aura')),stream:null})
+   screens.set(q.id,{id:q.id,el,film:el.querySelector('video'),mask:el.querySelector('.mask'),fx:s.props?{close(){},set(){}}:new Ritual(el.querySelector('.aura')),stream:null})
   }
   const a=screens.get(q.id)
   a.el.querySelector('.caption').textContent=q.name+(q.bot?' · '+q.style:q.id===s.me?' · You':'')+(q.id===s.host?' ★':'')
   a.el.querySelector('.tag').textContent=!q.online?'Away':q.bot?standinTag(q):q.id===s.focus?'On air':q.score?q.score+' pts':'Live'
-  if(wire){
-   a.el.querySelector('.caption').textContent=q.id===s.me?'You':q.name
+  if(wire||s.props){
+   a.el.querySelector('.caption').textContent=q.id===s.me?'You':q.name+(s.props&&q.bot?' · AI':'')
    a.el.querySelector('.tag').textContent=!q.online?'Away':q.bot?'AI':q.id===s.focus?'On air':''
    const claim=s.show?.claims?.find(c=>c.name===q.name)
    let exhibit=a.el.querySelector('.exhibit')
@@ -355,9 +377,9 @@ function syncSeats(){
   a.el.classList.toggle('focus',s.focus===q.id&&!s.paused)
   media(a)
  }
- if(!s.demo&&s.players.length===1)grid.insertAdjacentHTML('beforeend',btn('+ Invite a friend','invite','tile empty'))
+ if(!s.props&&!s.demo&&s.players.length===1)grid.insertAdjacentHTML('beforeend',btn('+ Invite a friend','invite','tile empty'))
  const surplus=grid.querySelector('.transmitter')
- if([3,5,7].includes(s.players.length)){
+ if(!s.props&&[3,5,7].includes(s.players.length)){
    if(!surplus){
      const box=document.createElement('div');box.className='tile transmitter'
      box.innerHTML='<div class="mask">'+bureau()+'</div><div class="aura"></div><div class="caption">The Bureau</div><div class="tag">AI desk</div>'
@@ -366,11 +388,26 @@ function syncSeats(){
  }else if(surplus){relayFx.close();relayFx=null;surplus.remove()}
  mesh?.sync(s.players.filter(q=>q.id!==s.me&&!q.bot&&q.online).map(q=>q.id))
  showSupport();decorate()
+ if(s.show?.snap){
+   parlour?.close();parlour=null
+   shapes??=new ShapeRound(grid,screens,command,()=>choir.enabled?choir.ctx:null,stage)
+   shapes.update(s,stage?0:rtt)
+ }else{
+   shapes?.close();shapes=null
+   if(s.props){
+     parlour??=new Parlour(grid,screens,command,stage,witness)
+     parlour.update(s)
+   }
+ }
  partners.set(s,screens,grid)
  jam?.render()
 }
+function witness(){
+ const clue=s.show?.clue
+ if(clue)modal('witness','Witness letter',bill.prop(clue.prop)+'<p>Only one '+esc(clue.prop)+'. It was '+esc(clue.detail)+'.</p>'+btn('Close','close','btn primary'))
+}
 function decorate(){
- if(!s)return
+ if(!s||s.props)return
  const ride=s.show?.featured||s.actor
  relayFx?.set({mode:s.show?.music?'choir':s.phase,role:'Velvet',avatar:5,active:true,mask:'none',agent:false,chant})
  for(const q of s.players)screens.get(q.id)?.fx.set({mode:s.show?.music?'choir':s.phase,role:q.name,avatar:q.avatar,mask:q.mask,active:s.focus===q.id,chant,
@@ -406,6 +443,10 @@ function update({state,messages}){
  }
  if(!stage)sendScreen()
  $('status').textContent=stage?'TV screen':s.demo?'Demo':'In room'
+ // A change of camera type always requires a fresh local camera press.
+ if(mesh&&!!s.show?.hands!==!!prev?.show?.hands){
+   mesh.setMask(s.show?.hands?source=>handFeed(source,toast):s.props?portraitFeed:null)
+ }
  $('studio').dataset.format=s.format
  $('studio').dataset.scene=s.phase
  if(wire){
@@ -426,7 +467,7 @@ function update({state,messages}){
  const companion=!s.show?.away&&partner()
  $('speaker').textContent=companion?companion.name+' · Your partner':who
  if(shift||!prev||prev.format!==s.format)document.querySelector('.agentFace').innerHTML=companion?partnerPortrait(companion.avatar):portrait(face[who.split(' ')[0]])
- if(wire||s.format==='murder'){
+ if(wire||s.format==='murder'||s.format==='snap'){
    $('phase').textContent=s.phase==='lobby'?'Lobby':s.show?.shoulder?'Round '+s.show.bar+' / '+s.show.limit:''
    $('speaker').textContent=companion?.name||who.split(' ')[0]
    if(s.format==='murder'){
@@ -434,16 +475,20 @@ function update({state,messages}){
      if(shift||prev?.format!==s.format)document.querySelector('.agentFace').innerHTML=bill.prop(s.show?.finished?'verdict':s.show?.clue?.prop)
    }
  }
+ if(s.format==='snap'){
+   $('speaker').textContent=s.phase==='lobby'?'Players':s.phase==='lineup'?'Choose a mode':s.show.mode==='tag'?'Tag':'Shape Snap'
+   if(shift||prev?.format!==s.format)document.querySelector('.agentFace').innerHTML='<img src="./shape-tag.svg" alt="" width="42">'
+ }
  $('tick').textContent=s.paused?'Paused':s.phase==='lobby'?s.players.length+' / '+(s.capacity||6):s.phase==='reveal'||s.show?.finished?'Final':(s.show?.shoulder||s.show?.jam)?Math.max(0,s.show.duration-s.elapsed)+'s':String(Math.floor(s.elapsed/60)).padStart(2,'0')+':'+String(s.elapsed%60).padStart(2,'0')
  $('director').setAttribute('data-phase',s.phase)
  const previousPick=$('standin')?.value
  const old=$('answer'),draft=shift?'':old?.value,editing=old&&old===document.activeElement,start=old?.selectionStart
- if(assign($('director'),wire||s.format==='murder'?bill.board(s,stage):renderBoard(s,stage))&&$('answer')&&draft!=null){
+ if(assign($('director'),wire||s.format==='murder'||s.format==='snap'?bill.board(s,stage):renderBoard(s,stage))&&$('answer')&&draft!=null){
   $('answer').value=draft
   if(editing){$('answer').focus({preventScroll:true});$('answer').setSelectionRange(start,start)}
  }
  if(previousPick&&previousPick!==$('standin')?.value)selectStandin(previousPick)
- const extra=wire||s.format==='murder'?bill.file(s,stage):renderFile(s,stage)
+ const extra=wire||s.format==='murder'||s.format==='snap'?bill.file(s,stage):renderFile(s,stage)
  assign($('casebook'),extra)
  $('casebook').parentElement.hidden=!extra
  assign($('lower'),wire?btn('Rules','rules','link')+' · '+btn('TV ↗','tv','link'):btn('Rules','rules','link')+' · '+btn('Open TV screen ↗','tv','link')+' · '+btn('Hear the agents','hum','link'))
@@ -590,8 +635,9 @@ function agents(){
  '<div><p id="auditionLine">'+esc(q?s.show.line:greetings[voice])+'</p>'+btn('Hear '+(q?.name||voice),'previewDesk','link')+'</div></div>'+
  (q?'':toggle('Show private suggestions','tips',openAgent))+
  (!$('advice').hidden&&voices.canRead(voice,$('advice').dataset.line)?'<p class="micro">Use headphones. Others near your speaker may hear this cue.</p>'+btn('Read my private suggestion aloud','hearAdvice','link'):'')+
+ (s.props?(s.format==='snap'?'':'<hr><h4>Props</h4><p>Tap to wear. Drag onto an AI or into the room.</p>'+(admin()?btn('Return all props','resetProps','link'):'')):
  '<hr><h4>Costume</h4><p class="micro">Step into the centre of your camera frame. Your mask is visible in the room.</p>'+
- '<div class="programme">'+['none','oracle','star','ghost'].map(n=>btn(n,'mask','smallbtn '+(self().mask===n?'picked':''),n)).join('')+'</div>'+
+ '<div class="programme">'+['none','oracle','star','ghost'].map(n=>btn(n,'mask','smallbtn '+(self().mask===n?'picked':''),n)).join('')+'</div>')+
  '<hr><h4>Conduct the room</h4><p>Send the agents a feeling. Everyone hears the corresponding hum unless they muted the show.</p>'+
  '<div class="programme">'+Object.keys(promptText).map(n=>btn(n,'invoke','smallbtn',n)).join('')+'</div>'+
  (wire?'':'<p class="micro">Moth, Coil and Velvet run here in your browser.</p>'))
@@ -658,7 +704,7 @@ document.addEventListener('click',async e=>{
  if(k.startsWith('jam'))return
  if(k==='close')return close()
  $('teaser').pause()
- if(k==='rules')return modal('rules','How to play',(wire||s?.format==='murder'?bill.help(s?.format):rules)+btn('Got it','close','btn primary wide'))
+ if(k==='rules')return modal('rules','How to play',(wire||s?.format==='murder'?bill.help(s?.format||(snapHome?'snap':null)):rules)+btn('Got it','close','btn primary wide'))
  if(k==='voices'){
    if(!choir.enabled)return toast('Unmute show audio in the header first.')
    setVoices(!speak)
@@ -671,7 +717,8 @@ document.addEventListener('click',async e=>{
    if(jam)refreshAudio()
    soundLabel();return
  }
- if(k==='host'||k==='join'){chooser=wire?'murder':'mystery';return signin(k)}
+ if(k==='host'||k==='join'){chooser=snapHome?'snap':wire?'murder':'mystery';return signin(k)}
+ if(k==='demo'&&snapHome){chooser='snap';return connect('demo','You')}
  if(k==='demo')return offerShow()
  if(k==='playDemo'){chooser=v;return connect('demo',wire?'You':'Pipkin')}
  if(k==='tv'){
@@ -739,6 +786,9 @@ document.addEventListener('click',async e=>{
  if(k==='end')return modal('end','Return to the lobby?',line(btn('Cancel','close','btn bordered'),btn('End this round','reset','btn danger')))
  if(k==='remove')return modal('remove','Remove '+guest(s,v)?.name+'?',line(btn('Cancel','close','btn bordered'),btn('Remove','kick','btn danger',v)))
  if(k==='repeat')return playScore(s.show)
+ if(k==='input')return command('cut',{input:v})
+ if(k==='playShapes')return command('cut',{mode:v})
+ if(k==='witness')return witness()
  if(k==='ballot')return command('ballot',{choice:+v})
  if(k==='hum')return command('invoke',{kind:'wonder'})
  if(k==='note'){choir.sing(+v);return command('note',{pitch:+v})}
