@@ -1,6 +1,6 @@
 # Sherlock Hums · GitHub Pages edition
 
-[Sherlock Hmmms · Wireframe](https://kggalvin.github.io/sherlock-hums/wireframe.html) and [Sherlock Hums · Original](https://kggalvin.github.io/sherlock-hums/) open separate investigation rooms. [gamebrain](https://kggalvin.github.io/graphogram/games/) links to the other games. The wireframe edition uses Graphogram’s CC0 portrait rig in `portraits/`.
+[Sherlock Hmmms · Wireframe](https://kggalvin.github.io/sherlock-hums/wireframe.html) and [Sherlock Hums · Original](https://kggalvin.github.io/sherlock-hums/) open separate investigation rooms. [gamebrain](https://kggalvin.github.io/gamebrain/playtest/) links to the other games. The wireframe edition uses Graphogram’s CC0 portrait rig in `portraits/`.
 
 **Quick start** — In Wireframe, choose **Play solo**, or **Host a show** for up to eight participants including AI players. Original hosts can seat six. Share the three-letter code with friends. Both editions accept older eight-character links. Lock the lobby after everyone arrives. Keep the host tab open and awake. Leaving or reloading it ends the room.
 
@@ -121,7 +121,7 @@ In Midnight Murder, choose **Scene**. The original six rooms are joined by a nes
 
 [Live from My House](https://kggalvin.github.io/graphogram/games/cold-read.html?scene=news) begins with a fictional script. **Load news & weather** fetches a recent space headline from [Spaceflight News API](https://api.spaceflightnewsapi.net/v4/docs/) unless the director supplies a headline. The optional city goes to [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api) and its coordinates are used to fetch [modelled conditions](https://open-meteo.com/en/docs). Weather data by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), rounded and converted for reading. This is a noncommercial prototype. Check region, source and UTC times before reading. Each take uses a fixed edition, so load again for new data. [The Good Suit](https://kggalvin.github.io/graphogram/games/cold-read.html&scene=mirror) cycles the wardrobe at each affirmation.
 
-### [The Wrong Body](https://kggalvin.github.io/sherlock-hums/lab/)
+### [outta body](https://kggalvin.github.io/sherlock-hums/lab/)
 
 A dozen camera and performance studies share a 1–5 player room. Start alone with the buttons or motion controls. Invite a friend and admit them when prompted. Use the experiment selector to change games without leaving the room. A seat change restarts the current exercise. The camera and microphone are optional. The lab sends full video to admitted peers if enabled. Keep rooms private. The host relays gesture data and decides the score.
 
@@ -135,6 +135,6 @@ The browser fetches the MediaPipe face or pose model on demand when using the ca
 
 [Mafia](https://kggalvin.github.io/sherlock-hums/lab/mafia.html) takes 1–5 people and fills 5–8 seats with rule-based players. Choose at least seven seats for two conspirators. Act at night, discuss the witness list and vote during the day. The trusted host holds the deal and sends each player their own view. Players who leave are replaced by bots.
 
-Both games have separate room codes and connect to [gamebrain playtests](https://kggalvin.github.io/graphogram/games/playtest.html). To test with others, share a playtest link first, then a room code. **Rate** lets each tester decide whether to send their answers.
+Both games have separate room codes and connect to [gamebrain playtests](https://kggalvin.github.io/gamebrain/playtest/results.html). To test with others, share a playtest link first, then a room code. **Rate** lets each tester decide whether to send their answers.
 
 The costumed sets use the same face model as the lab for head position and angle. A single worker fits cutouts locally without changing the call’s tracks. If the model cannot load, the wardrobe follows an estimate from the matte.
