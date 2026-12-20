@@ -2,8 +2,8 @@ import {stylePlate} from './identities.js?v=307e5605548a'
 import {acts,countIn,parts,book,role,verbs,words,clamp,fresh,visible,tick,action,instruction} from './repertoire.mjs?v=307e5605548a'
 import {plate,clearCuts} from './plates.js?v=307e5605548a'
 import {Tracker,safe} from './tracking.js'
-import {Room} from './room.js'
-import {mount,validCard} from './improv.js?v=7ff94a6'
+import {Room} from './room.js?v=3'
+import {mount,validCard} from './improv.js?v=3'
 const $=id=>document.getElementById(id)
 const devices=$('devices'),panel=devices.parentElement
 const face=$('print'),initial=()=>({p:[.5,.5],seen:false,manual:false,jaw:false})

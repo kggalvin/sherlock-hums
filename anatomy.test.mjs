@@ -57,7 +57,12 @@ test('Beat window, altered print, composite target and catalogue',()=>{
  reg.rows.forEach(p=>p.p=reg.s.target)
  reg.run(16);assert.equal(reg.s.points,1)
  assert.equal(new Set(book.map(q=>q.id)).size,12)
- assert.equal(new Set(cards.map(q=>q.name)).size,36)
+ assert.equal(new Set(cards.map(q=>q.name)).size,48)
+ assert.equal(cards.filter(c=>c.tradition==='Team challenges').length,12)
+ for(const c of cards){
+   assert.ok(c.play.length<=360&&c.solo.length<=360&&c.min>=2&&c.min<=5)
+   assert.ok(reply(c,0,'')?.length)
+ }
  assert.ok(cards.every(c=>c.play&&c.solo&&reply(c,1,'Who is at the door?')))
 })
 

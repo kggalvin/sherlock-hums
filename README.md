@@ -127,6 +127,14 @@ A dozen camera and performance studies share a 1–5 player room. Start alone wi
 
 In Exquisite Assembly, choose Camera or start with paper. Each countdown leads to one expression. Hold the expression or tap Print. Each browser keeps five small crops in memory until the cast or round changes. After the last cut, drag the face or use arrow keys and cue an action on every screen. Print style and color stay local.
 
-The browser fetches the MediaPipe face or pose model on demand when using the camera. Manual controls remain available. The Understudy includes 36 original exercise adaptations, a rule-based partner and a browser language model option where supported. See the [research, controls and test plan](./lab/field-notes.html). Run the tests with `node --test *.test.mjs`.
+The browser fetches the MediaPipe face or pose model on demand when using the camera. Manual controls remain available. [Improv Studio](https://kggalvin.github.io/sherlock-hums/lab/improv.html) and The Understudy share 48 original exercises, a rule-based partner and a browser language model option where supported. Extend the library with **Write an exercise** or add a row with its opening cue to `lab/improv-cards.mjs`. See the [research, controls and test plan](./lab/field-notes.html). Run the tests with `node --test *.test.mjs`.
+
+## Group games
+
+[Improv Studio](https://kggalvin.github.io/sherlock-hums/lab/improv.html) opens the current exercise beside the video cast. Use **Exercises** to search the library or write your own, **Shuffle** to draw within the current filter, and **Humans only** for unassisted turns. Each device can enable spoken cues or its local model when available. The generated partner receives typed offers. It does not listen to the call.
+
+[Mafia](https://kggalvin.github.io/sherlock-hums/lab/mafia.html) takes 1–5 people and fills 5–8 seats with rule-based players. Choose at least seven seats for two conspirators. Act at night, discuss the witness list and vote during the day. The trusted host holds the deal and sends each player their own view. Players who leave are replaced by bots.
+
+Both games have separate room codes and connect to [gamebrain playtests](https://kggalvin.github.io/graphogram/games/playtest.html). To test with others, share a playtest link first, then a room code. **Rate** lets each tester decide whether to send their answers.
 
 The costumed sets use the same face model as the lab for head position and angle. A single worker fits cutouts locally without changing the call’s tracks. If the model cannot load, the wardrobe follows an estimate from the matte.

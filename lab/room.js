@@ -1,12 +1,13 @@
 import {Mesh} from '../mesh.js?v=f5655ce48ba6'
-const label='little-anatomy-v1',iceServers=[{urls:'stun:stun.l.google.com:19302'}]
+const iceServers=[{urls:'stun:stun.l.google.com:19302'}]
 const makeCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(3)),i=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[i%24]).join('')
 const send=(c,msg)=>{
  if(!c?.open||((msg.type==='input'||msg.type==='frame')&&c.dataChannel?.bufferedAmount>30000))return
  try{c.send(JSON.stringify(msg))}catch{c.close()}
 }
 export class Room{
- constructor(ui){
+ constructor(ui,label='little-anatomy-v1'){
+   this.label=label
    this.ui=ui
    this.id=crypto.getRandomValues(new Uint32Array(2)).join('-')
    this.ids=[this.id];this.host=true;this.links=new Map()
@@ -16,6 +17,7 @@ export class Room{
  emit(type,data,to){
    const msg={type,data,to,from:this.id}
    if(!this.host)send(this.link,msg)
+   else if(type==='frame'&&to!==undefined)send(this.links.get(to),msg)
    else this.distribute(msg)
  }
  distribute(msg){
@@ -44,6 +46,7 @@ export class Room{
    try{
      const {Peer}=await import('../peer.js?v=995bac9b348a')
      if(this.closed)return
+     const label=this.label
      const target=label+'-'+this.code,options={secure:true,debug:0,config:{iceServers}}
      const peer=this.peer=code?new Peer(options):new Peer(target,options)
      peer.on('call',call=>call.close())
