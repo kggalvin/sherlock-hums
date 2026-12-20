@@ -1,3 +1,4 @@
+import {rooms,roomIndex} from './scenes.mjs?v=e42f444b5d06'
 // One killing, two claims to one prop, one sealed ballot.
 // Only the host stores the deal. AI votes use testimony and the public clue.
 const props=[
@@ -5,7 +6,6 @@ const props=[
  ['cane','ivory','ebony'],['watch','gold','steel'],['fan','silk','paper'],
  ['scarf','striped','plain'],['ring','ruby','pearl']
 ]
-const scenes=['A guest killed the pianist at midnight.','A guest stabbed the magician backstage.','A guest poisoned the tenor before his high note.']
 const roll=n=>crypto.getRandomValues(new Uint32Array(1))[0]%n
 const pick=a=>a[roll(a.length)]
 const seats=r=>r.players.filter(p=>!p.gone)
@@ -27,7 +27,7 @@ export function begin(r,now){
   }
   const owner=pick(players.filter(p=>p!==killer))
   r.round++;r.paused=false
-  r.take={murder:true,tutorial,killer:killer.id,owner:owner.id,cards,scene:scenes[(r.round-1)%scenes.length],
+  r.take={murder:true,tutorial,killer:killer.id,owner:owner.id,cards,
     claims:{},ballots:{},finished:false}
   enter(r,'alibi',now)
 }
@@ -102,7 +102,7 @@ export function view(r,p){
   const t=r.take,players=seats(r),first=r.phase==='alibi',killer=p.id===t.killer
   const name=id=>players.find(p=>p.id===id)?.name
   const clue=t.cards[t.owner],item=t.cards[p.id]||clue
-  const result={murder:true,scene:t.scene,finished:t.finished,answers:[],
+  const result={murder:true,scene:rooms[roomIndex(r)][1],finished:t.finished,answers:[],
     mine:{killer,submitted:first?!!t.claims[p.id]:Object.hasOwn(t.ballots,p.id),
       choices:first?(killer?[0,1]:[item.detail]).map(d=>label(item.prop,d)):[]}}
   if(!first){

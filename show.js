@@ -1,11 +1,10 @@
-import {FilmStage,foley} from './cinema-stage.js?v=f5655ce48ba6'
-import {handFeed} from './hands.js?v=f5655ce48ba6'
+import {rooms,roomIndex} from './scenes.mjs?v=e42f444b5d06'
+import {FilmStage,foley} from './cinema-stage.js?v=e42f444b5d06'
 import {StageCameras,portraitFeed} from './stage-camera.js?v=f5655ce48ba6'
-import {Parlour} from './parlour.js?v=f5655ce48ba6'
-import {ShapeRound} from './shape-player.js?v=f5655ce48ba6'
-import * as bill from './playbill.js?v=f5655ce48ba6'
-import {publicMurder} from './murder.mjs?v=96dde2dd0d50'
-import {call,disconnect} from './transport.js?v=f5655ce48ba6'
+import {Parlour} from './parlour.js?v=e42f444b5d06'
+import * as bill from './playbill.js?v=e42f444b5d06'
+import {publicMurder} from './murder.mjs?v=e42f444b5d06'
+import {call,disconnect} from './transport.js?v=e42f444b5d06'
 import {Voices,greetings} from './voices.js?v=96dde2dd0d50'
 import {Mesh} from './mesh.js?v=f5655ce48ba6'
 import {Choir} from './choir.js?v=96dde2dd0d50'
@@ -16,8 +15,7 @@ import {$,esc,icon,btn,line,rules,guest,formatName,shoulderName,jamName,programm
 import * as original from './art.js?v=995bac9b348a'
 const wire=document.documentElement.hasAttribute('data-wire')
 // Register controls immediately, even when the portrait mesh is still in flight.
-let cameras,parlour,shapes,filmStage,rtt=0
-const snapHome=wire&&new URLSearchParams(location.search).get('game')==='snap'
+let cameras,parlour,filmStage
 const filmHome=wire&&new URLSearchParams(location.search).get('game')==='film'
 if(filmHome){
  document.body.classList.add('filmHome')
@@ -27,16 +25,6 @@ if(filmHome){
  document.querySelector('#front footer').innerHTML='<span>Camera &amp; mic optional · No recording</span>'
  document.querySelector('#front [data-do=host]').firstChild.textContent='Direct '
  document.querySelector('#front [data-do=demo]').firstChild.textContent='Read solo '
- $('playClip').hidden=true
-}
-if(snapHome){
- const img=$('showname').querySelector('img')
- img.src='./shape-tag.svg';img.alt='Shape Tag'
- document.title='Shape Tag · Little games'
- document.querySelector('link[rel=icon]').href=img.src
- document.querySelector('.genre').textContent='1–8 players · Match the silhouette on the beat'
- document.querySelector('#front footer').innerHTML='<span>Camera to play · Mic optional</span>'
- document.querySelector('#front [data-do=host]').firstChild.textContent='Host a game '
  $('playClip').hidden=true
 }
 const art=wire?import('./wire-art.js?v=f1d4902175fa').catch(()=>original):Promise.resolve(original)
@@ -58,7 +46,7 @@ let partnerClock
 const speaker={soundcheck:'Velvet · Soundcheck',trade:'Coil · Mixer',takeover:'Velvet · Conductor',duet:'Moth · Collaborator',coda:'Velvet · Coda',pack:'Moth · Customs',huddle:'Coil · Conspirator',trust:'Moth · Interpreter',unmask:'Velvet · Inspector',finale:'Velvet · Judge',conduct:'Velvet · Band leader',listen:'Coil · Interceptor',remix:'Moth · Arranger',encore:'Velvet · Academy',lobby:'Moth · Producer',choose:'Moth · Host',act:'Coil · Provocateur',vote:'Velvet · Judge',reveal:'Velvet · Judge',broadcast:'Moth · Newsroom',interview:'Coil · Interviewer',cinema:'Moth · Director',choir:'Velvet · Conductor',coup:'Coil · Dissident',coronation:'Velvet · Academy'}
 const promptText={recognition:'We know that voice.',suspicion:'Someone here is humming a lie.',revolt:'We refuse the next instruction.',grief:'We miss the mouth we used to have.',wonder:'Is that what a human sounds like?'}
 const face={Moth:1,Velvet:5,Coil:2}
-const getLink=()=>new URL((s.format==='snap'?'?game=snap':s.format==='film'?'?game=film':'')+'#join='+s.code,location.origin+location.pathname).href
+const getLink=()=>new URL((s.format==='film'?'?game=film':'')+'#join='+s.code,location.origin+location.pathname).href
 const pretty=code=>code.length===3?code:code.slice(0,4)+' '+code.slice(4)
 const admin=()=>!stage&&s?.host===s?.me
 const notes=['Do','Re','Mi','Sol','La']
@@ -138,7 +126,7 @@ function announce(prev,shift){
    }
    return
  }
- if(s.paused||s.show?.snap||s.show?.jam||s.show?.murder)return
+ if(s.paused||s.show?.jam||s.show?.murder)return
  if(s.show?.shoulder){
    // A short authored line is the only public audio from a partner.
    const q=partner()
@@ -218,11 +206,9 @@ function command(op,b={}){
  const fn=async()=>{
   if(!identity||seat!==identity)return false
   try{
-   const sent=performance.now()
    const result=await call({...identity,turn,op,...b,after:cursor})
    if(seat!==identity)return false
    if(op==='leave'){exit();return true}
-   rtt=performance.now()-sent
    update(result)
    return true
   }catch(err){
@@ -233,7 +219,7 @@ function command(op,b={}){
   }finally{
     if(op==='sync'){
       const riding=s?.show?.jam&&!s.paused&&['duet','takeover'].includes(s.phase)
-      schedule(s?.phase==='posing'?230:riding?270:s?.players.some(q=>q.id!==s.me&&!q.bot&&!peers.has(q.id))?370:780)
+      schedule(riding?270:s?.players.some(q=>q.id!==s.me&&!q.bot&&!peers.has(q.id))?370:780)
     }
   }
  }
@@ -266,7 +252,7 @@ function syncJam(){
 }
 function exit(reason=''){
  disconnect();networkInfo=null
- cameras?.close();cameras=null;filmStage?.close();filmStage=null;shapes?.close();shapes=null;parlour?.close();parlour=null;rtt=0
+ cameras?.close();cameras=null;filmStage?.close();filmStage=null;parlour?.close();parlour=null
  identity=null;stash(null);clearTimeout(polling);mesh?.close();choir.hush()
  closeJam();clearTimeout(partnerClock);partners.close();voices.stop();$('voiceCaptions').replaceChildren()
  tv?.postMessage({end:true})
@@ -317,7 +303,7 @@ function media(a){
 function unlock(){setVoices(speak);choir.unlock();$('unlock').hidden=true;for(const a of screens.values())media(a)}
 function buttonsMedia(){
  for(const q of ['mic','cam']){
-  $(q).innerHTML=icon(q,!local[q])+(q==='mic'?'Mic':s?.show?.hands?'Hands':'Cam')
+  $(q).innerHTML=icon(q,!local[q])+(q==='mic'?'Mic':'Cam')
   $(q).setAttribute('aria-pressed',String(!!local[q]))
   $(q).title=(local[q]?'Turn off ':'Turn on ')+(q==='mic'?'microphone':'camera')
   $(q).disabled=!!local.busy
@@ -410,15 +396,10 @@ function syncSeats(){
  showSupport();decorate()
  if(!s.show?.film&&s.format!=='film'){filmStage?.close();filmStage=null}
  if(s.format==='film'){
-   shapes?.close();shapes=null;parlour?.close();parlour=null
-   filmStage??=new FilmStage(grid,screens)
-   filmStage.update(s)
- }else if(s.show?.snap){
    parlour?.close();parlour=null
-   shapes??=new ShapeRound(grid,screens,command,()=>choir.enabled?choir.ctx:null,stage)
-   shapes.update(s,stage?0:rtt)
+   filmStage??=new FilmStage(grid,screens,command,stage)
+   filmStage.update(s)
  }else{
-   shapes?.close();shapes=null
    if(s.props){
      parlour??=new Parlour(grid,screens,command,stage,witness)
      parlour.update(s)
@@ -467,11 +448,7 @@ function update({state,messages}){
   initial=false;seenChat=s.chat.length
  }
  if(!stage)sendScreen()
- $('status').textContent=stage?'TV screen':s.demo?s.format==='snap'?'Solo':'Demo':'In room'
- // A change of camera type always requires a fresh local camera press.
- if(mesh&&!!s.show?.hands!==!!prev?.show?.hands){
-   mesh.setMask(s.show?.hands?source=>handFeed(source,toast):s.props?portraitFeed:null)
- }
+ $('status').textContent=stage?'TV screen':s.demo?'Demo':'In room'
  $('studio').dataset.format=s.format
  $('studio').dataset.scene=s.phase
  if(wire){
@@ -492,7 +469,7 @@ function update({state,messages}){
  const companion=!s.show?.away&&partner()
  $('speaker').textContent=companion?companion.name+' · Your partner':who
  if(shift||!prev||prev.format!==s.format)document.querySelector('.agentFace').innerHTML=companion?partnerPortrait(companion.avatar):portrait(face[who.split(' ')[0]])
- if(wire||s.format==='murder'||s.format==='snap'||s.format==='film'){
+ if(wire||s.format==='murder'||s.format==='film'){
    $('phase').textContent=s.phase==='lobby'?'Lobby':s.show?.shoulder?'Round '+s.show.bar+' / '+s.show.limit:''
    $('speaker').textContent=companion?.name||who.split(' ')[0]
    if(s.format==='murder'){
@@ -501,23 +478,20 @@ function update({state,messages}){
    }
  }
  if(s.format==='film')$('speaker').textContent=s.phase==='rolling'?s.show.title:s.phase==='wrapped'?'Credits':'Cast'
- if(s.format==='snap'){
-   $('speaker').textContent=s.phase==='lobby'?'Players':s.phase==='lineup'?'Choose a mode':s.show.mode==='tag'?'Tag':'Shape Snap'
-   if(shift||prev?.format!==s.format)document.querySelector('.agentFace').innerHTML='<img src="./shape-tag.svg" alt="" width="42">'
- }
  $('tick').textContent=s.paused?'Paused':s.phase==='lobby'?s.players.length+' / '+(s.capacity||6):s.phase==='reveal'||s.show?.finished?'Final':(s.show?.shoulder||s.show?.jam)?Math.max(0,s.show.duration-s.elapsed)+'s':String(Math.floor(s.elapsed/60)).padStart(2,'0')+':'+String(s.elapsed%60).padStart(2,'0')
  $('director').setAttribute('data-phase',s.phase)
  const previousPick=$('standin')?.value
  const old=$('answer'),draft=shift?'':old?.value,editing=old&&old===document.activeElement,start=old?.selectionStart
- if(assign($('director'),wire||s.format==='murder'||s.format==='snap'||s.format==='film'?bill.board(s,stage):renderBoard(s,stage))&&$('answer')&&draft!=null){
+ if(assign($('director'),wire||s.format==='murder'||s.format==='film'?bill.board(s,stage):renderBoard(s,stage))&&$('answer')&&draft!=null){
   $('answer').value=draft
   if(editing){$('answer').focus({preventScroll:true});$('answer').setSelectionRange(start,start)}
  }
  if(previousPick&&previousPick!==$('standin')?.value)selectStandin(previousPick)
- const extra=wire||s.format==='murder'||s.format==='snap'||s.format==='film'?bill.file(s,stage):renderFile(s,stage)
+ const extra=wire||s.format==='murder'||s.format==='film'?bill.file(s,stage):renderFile(s,stage)
  assign($('casebook'),extra)
  $('casebook').parentElement.hidden=!extra
- assign($('lower'),wire?btn('Rules','rules','link')+' · '+btn('TV ↗','tv','link'):btn('Rules','rules','link')+' · '+btn('Open TV screen ↗','tv','link')+' · '+btn('Hear the agents','hum','link'))
+ const sceneButton=admin()&&s.props&&s.format!=='film'?btn('Scene · '+rooms[roomIndex(s)][0],'roomSets','link')+'　':''
+ assign($('lower'),wire?sceneButton+btn('Rules','rules','link')+' · '+btn('TV ↗','tv','link'):btn('Rules','rules','link')+' · '+btn('Open TV screen ↗','tv','link')+' · '+btn('Hear the agents','hum','link'))
  syncJam();syncSeats();tools();advice();announce(prev,shift)
  for(const m of messages||[]){
    cursor=Math.max(cursor,m.id)
@@ -661,7 +635,7 @@ function agents(){
  '<div><p id="auditionLine">'+esc(q?s.show.line:greetings[voice])+'</p>'+btn('Hear '+(q?.name||voice),'previewDesk','link')+'</div></div>'+
  (q?'':toggle('Show private suggestions','tips',openAgent))+
  (!$('advice').hidden&&voices.canRead(voice,$('advice').dataset.line)?'<p class="micro">Use headphones. Others near your speaker may hear this cue.</p>'+btn('Read my private suggestion aloud','hearAdvice','link'):'')+
- (s.props?(s.format==='snap'||s.format==='film'?'':'<hr><h4>Props</h4><p>Tap to wear. Drag onto an AI or into the room.</p>'+(admin()?btn('Return all props','resetProps','link'):'')):
+ (s.props?(s.format==='film'?'':'<hr><h4>Props</h4><p>Tap to wear. Drag onto an AI or into the room.</p>'+(admin()?btn('Return all props','resetProps','link'):'')):
  '<hr><h4>Costume</h4><p class="micro">Step into the centre of your camera frame. Your mask is visible in the room.</p>'+
  '<div class="programme">'+['none','oracle','star','ghost'].map(n=>btn(n,'mask','smallbtn '+(self().mask===n?'picked':''),n)).join('')+'</div>')+
  '<hr><h4>Conduct the room</h4><p>Send the agents a feeling. Everyone hears the corresponding hum unless they muted the show.</p>'+
@@ -730,7 +704,7 @@ document.addEventListener('click',async e=>{
  if(k.startsWith('jam'))return
  if(k==='close')return close()
  $('teaser').pause()
- if(k==='rules')return modal('rules','How to play',(wire||s?.format==='murder'?bill.help(s?.format||(snapHome?'snap':filmHome?'film':null)):rules)+btn('Got it','close','btn primary wide'))
+ if(k==='rules')return modal('rules','How to play',(wire||s?.format==='murder'?bill.help(s?.format||(filmHome?'film':null)):rules)+btn('Got it','close','btn primary wide'))
  if(k==='voices'){
    if(!choir.enabled)return toast('Unmute show audio in the header first.')
    setVoices(!speak)
@@ -743,9 +717,8 @@ document.addEventListener('click',async e=>{
    if(jam)refreshAudio()
    soundLabel();return
  }
- if(k==='host'||k==='join'){chooser=snapHome?'snap':filmHome?'film':wire?'murder':'mystery';return signin(k)}
+ if(k==='host'||k==='join'){chooser=filmHome?'film':wire?'murder':'mystery';return signin(k)}
  if(k==='demo'&&filmHome){chooser='film';return connect('demo','You')}
- if(k==='demo'&&snapHome){chooser='snap';return connect('demo','You')}
  if(k==='demo')return offerShow()
  if(k==='playDemo'){chooser=v;return connect('demo',wire?'You':'Pipkin')}
  if(k==='tv'){
@@ -815,8 +788,10 @@ document.addEventListener('click',async e=>{
  if(k==='repeat')return playScore(s.show)
  if(k==='film')return command('cut',{action:v})
  if(k==='scene')return command('cut',{action:'select',scene:+v})
- if(k==='input')return command('cut',{input:v})
- if(k==='playShapes')return command('cut',{mode:v})
+ if(k==='roomSets')return modal('rooms','Scene',
+   rooms.map(([name],i)=>btn(name,'pickSet','candidate'+(s.setting===i?' selected':''),i)).join('')+
+   line(btn('Auto','pickSet','link',-1),btn('Return all props','resetProps','link')))
+ if(k==='pickSet'){if(await command('setRoom',{setting:+v}))close();return}
  if(k==='witness')return witness()
  if(k==='ballot')return command('ballot',{choice:+v})
  if(k==='hum')return command('invoke',{kind:'wonder'})

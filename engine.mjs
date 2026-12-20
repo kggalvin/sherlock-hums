@@ -1,6 +1,6 @@
-import * as film from './cinema.mjs?v=f5655ce48ba6'
-import * as snap from './snap.mjs?v=f5655ce48ba6'
-import * as murder from './murder.mjs?v=96dde2dd0d50'
+import {rooms,objects} from './scenes.mjs?v=e42f444b5d06'
+import * as film from './cinema.mjs?v=e42f444b5d06'
+import * as murder from './murder.mjs?v=e42f444b5d06'
 // The Bureau never receives media. It responds to player choices, reactions and elapsed time.
 import * as cast from './standins.mjs?v=96dde2dd0d50'
 import * as radio from './radio.mjs?v=96dde2dd0d50'
@@ -10,7 +10,7 @@ import * as jam from './jam.mjs?v=995bac9b348a'
 import {cases} from './cases.mjs?v=995bac9b348a'
 
 // These programmes share turn tokens, timers and per-seat projections.
-const programmes=new Map(Object.entries({murder,show,radio,shoulder,jam,snap,film}))
+const programmes=new Map(Object.entries({murder,show,radio,shoulder,jam,film}))
 
 export class Fault extends Error {
   constructor(message,status=400){super(message);this.status=status}
@@ -30,7 +30,6 @@ const caseOf=r=>cases[r.index]
 const washes=['amber','lilac','mint','coral']
 // The host arbitrates one copy of each object. Coordinates are fractions
 // of the stage, independent of a guest's screen size.
-const objects=['hat','pipe','knife','lens']
 function returnProp(item){
   item.wearer=null;item.x=null;item.y=null;item.rev++
 }
@@ -170,7 +169,7 @@ function depart(r,p,now){
   if(!r.host){r.closed=true;return}
   const needsPartner=r.take?.music||((r.take?.shoulder||r.take?.jam)&&!r.take.finished)
   if(crew(r).length<2&&(needsPartner||p.bot&&!['lobby','reveal'].includes(r.phase)&&!r.take?.finished)){reset(r);return}
-  if(r.take?.snap||r.take?.film||r.take?.murder){reset(r);log(r,'Bureau','Cast changed. Deal again.');return}
+  if(r.take?.film||r.take?.murder){reset(r);log(r,'Bureau','Cast changed. Deal again.');return}
   if(r.take)programmes.get(r.format).departed?.(r,now)
   if(['choose','act'].includes(r.phase)&&active(r)===p)finish(r,r.paused||now,true)
   if(r.phase==='vote'&&human(r).every(hasVoted))conclude(r,now)
@@ -195,6 +194,12 @@ export function change(r,p,b,now){
   const cmd=b.op
   const host=()=>check(p.id===r.host,'Only the host can do that.',403)
   const step=()=>check(!r.paused&&b.turn===r.current,'That turn has ended or is paused.')
+  if(cmd==='setRoom'){
+    host()
+    check(r.props&&Number.isInteger(b.setting)&&b.setting>=-1&&b.setting<rooms.length)
+    r.setting=b.setting
+    return
+  }
   if(cmd==='prop')return moveProp(r,p,b)
   if(cmd==='resetProps'){
     host()
@@ -275,7 +280,7 @@ export function view(r,p,now){
   const c=caseOf(r),actor=active(r),live=['choose','act'].includes(r.phase),acting=r.phase==='act',end=r.phase==='reveal'
   const proof=i=>({index:i,body:c.evidence[i]})
   return {
-    format:r.format,props:r.props&&structuredClone(r.props),capacity:r.ink?8:6,show:r.take?{...programmes.get(r.format).view(r,p,now),featured:r.focus}:null,
+    format:r.format,setting:r.setting??-1,props:r.props&&structuredClone(r.props),capacity:r.ink?8:6,show:r.take?{...programmes.get(r.format).view(r,p,now),featured:r.focus}:null,
     at:r.since||now,now,note:r.note&&now-r.note.at<1600?r.note:null,hum:r.hum&&now-r.hum.at<6000?r.hum:null,chant:r.take?r.chant:({choose:'suspicion',act:r.extra==null?'wonder':'revolt',vote:'grief',reveal:'recognition'})[r.phase],
     code:r.code,me:p.id,host:r.host,demo:r.demo,chat:r.chat,phase:r.phase,round:r.round,
     standins:r.host===p.id&&crew(r).length<(r.ink?8:6)?cast.available(crew(r),r.ink):[],

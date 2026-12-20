@@ -1,7 +1,29 @@
-import {backdrop,table} from './salon.js?v=f5655ce48ba6'
+import {common,rooms,roomIndex} from './scenes.mjs?v=e42f444b5d06'
+import {backdrop,table} from './salon.js?v=e42f444b5d06'
 const ink='#181815',paper='#fffef6'
 const svg=(view,body)=>'<svg viewBox="'+view+'" aria-hidden="true" fill="'+paper+'" stroke="'+ink+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'+body+'</svg>'
 const props={
+ rose:{name:'Rose',width:.116,art:svg('0 0 110 80',
+ '<path d="M7 74Q50 48 76 32" fill="none" stroke-width="4"/><path d="M22 65Q22 32 43 32Q46 49 22 65ZM42 54Q59 39 84 60Q64 68 42 54Z" fill="#74736c"/><path d="M56 19Q52 4 72 6Q84 -2 91 9Q111 11 102 28Q100 48 85 41Q70 56 63 38Q42 35 56 19Z" fill="#35342e"/><path stroke="#eee" fill="none" d="M60 15Q69 8 87 24Q77 39 70 26Q65 14 91 11M59 19Q54 38 88 38Q102 27 95 18M29 54L39 38M52 55L75 60"/>')},
+ watch:{name:'Pocket watch',width:.086,art:svg('0 0 80 85',
+ '<circle cx="40" cy="10" r="8"/><path d="M33 13H47V23H33Z" fill="#292820"/><circle cx="40" cy="49" r="34" fill="#55544e"/><circle cx="40" cy="49" r="29"/><circle cx="40" cy="49" r="24" fill="none" stroke-width="4" stroke-dasharray="1.3 11.26"/><path d="M40 29V49L55 54" stroke-width="3"/><circle cx="40" cy="49" r="3" fill="#12120f"/>')},
+ comb:{name:'Tortoiseshell comb',width:.122,art:svg('0 0 112 65',
+ '<path d="M5 12Q55 -5 107 12V25H5Z" fill="#33322e"/>'+Array.from({length:20},(_,i)=>'<path d="M'+(6+i*5)+' 24l2 36 2-36Z" fill="#464640"/>').join('')+'<path d="M12 16Q55 1 97 16" stroke="#fff" fill="none"/>')},
+ ticket:{name:'Rail ticket',width:.129,art:svg('0 0 128 76',
+ '<path d="M4 4H124V26Q106 38 124 48V72H4V48Q22 36 4 26Z" fill="#e7e2d5"/><path d="M21 12H109V64H21Z" fill="none"/><path d="M24 20H86M24 55H86M95 12V64" stroke-dasharray="3 3"/><text x="27" y="44" font-family="serif" font-size="18" fill="#25231e" stroke="none">ONE WAY</text><circle cx="100" cy="43" r="5" fill="#171714"/>')},
+ pencil:{name:'Pencil',width:.142,art:svg('0 0 155 44',
+ '<path d="M3 39L23 26 145 4 150 18 26 39Z" fill="#94948f"/><path d="M3 39L23 26 26 39Z"/><path d="M3 39L13 34 14 39Z" fill="#171714"/><path d="M26 32L132 12M130 7L135 20M135 6L140 19" fill="none"/>')},
+ glass:{name:'Spyglass',width:.148,art:svg('0 0 150 70',
+ '<path d="M8 9L135 26V43L8 62Z" fill="#33312c"/><path d="M22 21L128 31" stroke="#fff" stroke-width="3"/><path d="M6 5H18V65H6ZM51 13H60V58H51ZM93 19H100V51H93ZM132 20H145V49H132Z" fill="#aba99f"/><ellipse cx="7" cy="35" rx="6" ry="30" fill="#5e605c"/>')},
+ apple:{name:'Apple',width:.086,art:svg('0 0 90 99',
+ '<path d="M44 34Q51 9 36 4M46 21Q55 2 79 9Q61 30 46 21" fill="#67675f" stroke-width="4"/><path d="M45 29Q5 12 5 49Q8 91 29 95L45 91 59 95Q80 98 85 53Q87 14 45 29Z" fill="#3a3832"/><path d="M17 57Q12 35 29 35M32 84Q58 88 73 64" fill="none" stroke="#f5f4e9" stroke-width="3"/>')},
+ cup:{name:'Cracked teacup',width:.117,art:svg('0 0 110 80',
+ '<path d="M70 24C112 4 119 56 74 54L77 46C106 47 104 17 75 31Z"/><ellipse cx="48" cy="68" rx="44" ry="8" fill="#999993"/><path d="M9 18Q11 66 40 66H57Q82 64 86 18Z"/><ellipse cx="47" cy="18" rx="39" ry="10" fill="#aba9a0"/><ellipse cx="47" cy="20" rx="31" ry="6" fill="#26251e"/><path d="M61 29L51 39 58 41 48 57M18 46Q43 57 78 45" fill="none"/>')},
+ fan:{name:'Folding fan',width:.128,art:svg('0 0 130 90',
+ '<path d="M65 84L3 35Q65 -23 127 35Z" fill="#d8d5c7"/>'+Array.from({length:12},(_,i)=>'<path transform="rotate('+(i*9-49.5)+' 65 84)" d="M65 84L62 7H68Z" fill="#252522"/>').join('')+'<circle cx="65" cy="84" r="4"/>')},
+ letter:{name:'Confession',width:.105,art:svg('0 0 115 93',
+ '<path d="M9 4H103L107 86 54 83 48 89 6 87Z"/><path d="M21 17H65M21 25H91M21 33H84M21 41H94M21 49H64M21 57H89M21 65H53" stroke-width="1.4"/><circle cx="86" cy="70" r="14" fill="#22211e"/><circle cx="86" cy="70" r="10" stroke="#fff" fill="none"/>')},
+
  hat:{name:'Top hat',x:.085,y:.192,width:.145,art:svg('0 0 140 99',
   '<path fill="#181815" d="M6 68Q70 84 134 64Q140 83 79 91Q13 92 6 68Z"/><path fill="#292925" d="M30 13Q67 22 111 10L104 76Q68 89 37 78Z"/><ellipse cx="70" cy="12" rx="41" ry="7" fill="#46463f"/><path fill="#aaa99f" d="M36 60Q71 68 106 57L105 70Q69 79 37 72Z"/><path d="M42 23 47 57M50 26 52 57M12 72Q73 92 130 68" stroke="#f1f0e8" fill="none" stroke-width="1.3"/><path d="M93 61 102 58 102 67 94 69Z"/>')},
  pipe:{name:'Pipe',x:.231,y:.869,width:.135,art:svg('0 0 130 74',
@@ -31,26 +53,32 @@ function seats(n){
    return {x,y,w,back}
  }))
 }
-export class Parlour{
- constructor(grid,screens,command,stage,inspect){
+export class PropShelf{
+ constructor(grid,screens,command,stage){
    Object.assign(this,{grid,screens,command,stage})
-   grid.classList.add('parlour')
-   this.wall=layer(grid,'scenery')
-   this.front=layer(grid,'oak')
-   this.front.innerHTML=table()
-   this.note=layer(grid,'letter','button')
-   this.note.hidden=true
-   this.note.disabled=!!stage
-   this.note.title='Inspect the witness letter'
-   this.note.setAttribute('aria-label',this.note.title)
-   this.note.innerHTML=svg('0 0 144 76','<path d="M5 6H139V70H5Z"/><path d="M6 69 61 24H83L139 69M5 6 71 48 139 6Z"/><circle cx="72" cy="43" r="12" fill="#232320"/><text x="72" y="49" text-anchor="middle" font-family="Georgia" font-size="18" stroke="none">?</text>')
-   this.note.onclick=inspect
    this.items={}
-   for(const [key,p] of Object.entries(props)){
-     const el=this.items[key]=layer(grid,'object','button')
-     el.innerHTML=p.art;el.dataset.item=key;el.disabled=!!stage
-     if(!stage)this.bind(key,el)
+ }
+ display(s,layout){
+   this.state=s;this.layout=layout
+   for(const [key,el] of Object.entries(this.items)){
+     if(!layout[key]){
+       if(this.drag?.el===el)this.drag=null
+       el.remove();delete this.items[key]
+     }
    }
+   for(const key in layout){
+     if(!this.items[key]){
+       const el=this.items[key]=layer(this.grid,'object','button')
+       el.innerHTML=props[key].art;el.dataset.item=key;el.disabled=!!this.stage
+       if(!this.stage)this.bind(key,el)
+     }
+     if(!s.props[key].wearer)this.items[key].style.removeProperty('z-index')
+     this.position(key)
+   }
+ }
+ clear(){
+   for(const el of Object.values(this.items))el.remove()
+   this.items={};this.drag=null
  }
  bind(key,el){
    const post=(action,data={},rev=this.state.props[key].rev)=>this.command('prop',{item:key,action,rev,...data})
@@ -100,8 +128,8 @@ export class Parlour{
      if(!e.key.startsWith('Arrow'))return
      e.preventDefault()
      const item=this.state.props[key]
-     const x=(item.x??props[key].x)+.03*((e.key==='ArrowRight')-(e.key==='ArrowLeft'))
-     const y=(item.y??props[key].y)+.03*((e.key==='ArrowDown')-(e.key==='ArrowUp'))
+     const x=(item.x??this.layout[key][0])+.03*((e.key==='ArrowRight')-(e.key==='ArrowLeft'))
+     const y=(item.y??this.layout[key][1])+.03*((e.key==='ArrowDown')-(e.key==='ArrowUp'))
      post('drop',{x:clamp(x,.082,.918),y:clamp(y,.085,.91)})
    }
  }
@@ -112,7 +140,7 @@ export class Parlour{
    el.classList.toggle('worn',!!owner)
    const label=p.name+(owner?' · Return':' · Wear or drag')
    el.title=label;el.setAttribute('aria-label',label)
-   if(!owner)return place(el,item.x??p.x,item.y??p.y,p.width)
+   if(!owner)return place(el,item.x??this.layout[key][0],item.y??this.layout[key][1],p.width)
    const {x,y,w,back}=owner.seat
    const left=owner.el.classList.contains('shoulder-left')
    const head=owner.head
@@ -125,12 +153,37 @@ export class Parlour{
    if(key==='hat')place(el,cx,Math.max(size*.31,cy+.025*size),size*1.47)
    if(key==='pipe')place(el,cx-sign*.34*size,cy+size*2.06,size*.93)
    if(key==='lens')place(el,cx+sign*.27*size,cy+size*1.48,size*.78)
+   if(key==='glass')place(el,cx-sign*.49*size,cy+size*1.39,size*1.23)
+   if(key==='comb')place(el,cx+.03*w,Math.max(.065,cy+size*.22),.83*size)
+   if(key==='watch')place(el,cx,y-.47*w,w*.28)
+   if(key==='rose')place(el,cx+sign*w*.25,y-.44*w,w*.4)
+   if(['letter','pencil','ticket','cup','apple','fan'].includes(key)){
+     const width=w*(key==='apple'?.37:key==='cup'?.46:.52)
+     const px=clamp(cx-sign*w*.26,width*.51,1-width*.51)
+     place(el,px,y-.48*w,width)
+   }
    if(key==='knife')place(el,x-sign*w*.32,y-.22*w,w*.6)
    el.style.zIndex=back?'4':'8'
  }
+}
+export class Parlour extends PropShelf{
+ constructor(grid,screens,command,stage,inspect){
+   super(grid,screens,command,stage)
+   grid.classList.add('parlour')
+   this.wall=layer(grid,'scenery')
+   this.front=layer(grid,'oak')
+   this.front.innerHTML=table()
+   this.note=layer(grid,'letter','button')
+   this.note.hidden=true
+   this.note.disabled=!!stage
+   this.note.title='Inspect the witness letter'
+   this.note.setAttribute('aria-label',this.note.title)
+   this.note.innerHTML=svg('0 0 144 76','<path d="M5 6H139V70H5Z"/><path d="M6 69 61 24H83L139 69M5 6 71 48 139 6Z"/><circle cx="72" cy="43" r="12" fill="#232320"/><text x="72" y="49" text-anchor="middle" font-family="Georgia" font-size="18" stroke="none">?</text>')
+   this.note.onclick=inspect
+ }
  update(s){
    this.state=s
-   const scene=s.format==='murder'?s.round?((s.round-1)%3):0:['show','jam','radio'].includes(s.format)?2:s.format==='shoulder'?1:0
+   const scene=roomIndex(s)
    if(this.scene!==scene){this.scene=scene;this.wall.innerHTML=backdrop(scene)}
    const layout=seats(s.players.length)
    for(const [i,q] of s.players.entries()){
@@ -141,14 +194,15 @@ export class Parlour{
      a.adjust=()=>{for(const key in this.items)if(this.state.props[key].wearer===q.id)this.position(key)}
    }
    this.note.hidden=!s.show?.murder||!s.show.clue
-   for(const key in this.items){
-     if(!s.props[key].wearer)this.items[key].style.removeProperty('z-index')
-     this.position(key)
-   }
+   const places=Object.fromEntries(common.map(key=>[key,[props[key].x,props[key].y]]))
+   const [a,b]=rooms[scene].slice(2)
+   places[a]=[.092,.866];places[b]=[.356,.878]
+   this.display(s,places)
  }
  close(){
    this.grid.classList.remove('parlour')
-   for(const el of [this.wall,this.front,this.note,...Object.values(this.items)])el.remove()
+   this.clear()
+   for(const el of [this.wall,this.front,this.note])el.remove()
    for(const a of this.screens.values()){
      a.adjust=null
      a.el.classList.remove('rear')

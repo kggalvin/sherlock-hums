@@ -12,16 +12,9 @@
 
 **Voices** mutes the cast on your device. By default, the game plays the studio recordings, loading each additional character’s lines on demand. Choose **Agent → Speaking voice** for an English voice installed on your device, if available. Captions remain visible. Private suggestions are quiet unless you request playback. Use headphones to keep them private.
 
-## [Shape Tag](https://kggalvin.github.io/sherlock-hums/wireframe.html?game=snap)
-
-Choose **Play solo** or host a room. In warm-up, select **Body** or **Hands only** before turning on your camera. Changing input turns the camera off for everyone. Each player turns it back on locally.
-
-* **Shape Snap** gives everyone the same shape on each of eight rounds at 100 BPM. Solo shows one camera and a personal score. Host a game and invite a second person for two live cameras. Match the shape on beat four. The browser scores the intersection of silhouette and target divided by their union, up to 100 points. The host accepts scores on trust. Stand-ins use simulated outlines.
-* **Tag** alternates making and copying poses. Each player leads equally often. The leader sends a temporary 64 × 64 one-bit mask. The rest of the group scores against that mask. A missed pose skips the challenge. In solo Tag, a stand-in takes the other role. A missing mask earns no points.
-* **Hands only** downloads the local MediaPipe runtime and model on demand. The dedicated worker sends coordinates to the page. Only generated hand shapes go on the video track. Other local games can call `trackHands(video, onHands, onError)` in `hands.js`, then call the returned stop function. `traceHands(ctx, hands)` draws the silhouette. Each game controls camera permission and owns the input track.
-* **Body** uses the Graphogram portrait feed. The fallback is a fixed crop that can show background and cannot score. Camera and mic are optional for watching.
-
 ## The parlour
+
+The host can open **Scene** below the stage and choose Music room, Dressing room, Opera house, Observatory, Glasshouse or Dead letter office. Changing the set keeps the deal. **Auto** follows the game and round. Each room has a hat, pipe, magnifying glass and knife, plus two objects specific to the set.
 
 Click a prop to wear or return it. Drag it onto an AI or place it in the set. Keyboard controls use arrows to move and Escape to return. Hosts can reset the props under **Agent**. At the vote open the envelope on the table. Camera placement estimates the head from the mask, so an arm above the head can move a hat.
 
@@ -89,7 +82,14 @@ The spoken scripts were rendered offline using [Kokoro-82M](https://huggingface.
 
 Choose a script, recast if desired and press Action. The current actor passes each line to the next reader. The director can also advance, rewind or call another take. Optional device voices read the stand-in roles. Extra players get a cutaway as a witness. The room does not record. In a live staging, substitute printed cue cards and sound operators for the browser prompts.
 
-The script deck in `cinema.mjs` contains a loose adaptation of [Romeo and Juliet, Act II](https://www.gutenberg.org/cache/epub/1112/pg1112.html) and the original scene The Last Train. The collage uses Library of Congress photographs [Piazza delle Erbe, Verona](https://www.loc.gov/item/2001701086/) and [Track level, Pennsylvania Station](https://www.loc.gov/resource/det.4a23720/).
+Each script has two movable objects. Tap to pick one up, drag to place it in the shot, or tap again to return it. The stills come from the Library of Congress.
+
+| Script | Props | Photograph |
+| --- | --- | --- |
+| Romeo & Juliet, adapted from [Act II](https://www.gutenberg.org/cache/epub/1112/pg1112.html) | Letter and rose | [Piazza delle Erbe, Verona](https://www.loc.gov/item/2001701086/) |
+| The Last Train | Ticket and pencil | [Track level, Pennsylvania Station](https://www.loc.gov/resource/det.4a23720/) |
+| The Outgoing Tide | Teacup and watch | [Portland Head Light](https://www.loc.gov/resource/det.4a10697/) |
+| First Contact | Apple and spyglass | [Naval Observatory transit telescope](https://loc.gov/pictures/resource/npcc.19429/) |
 
 ## [Sticky Fingers](https://kggalvin.github.io/sherlock-hums/sticky.html)
 

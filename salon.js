@@ -66,11 +66,47 @@ function rack(){
    path('M-6 276Q0 296 -35 312L-42 323H-30L0 299 30 323H42L35 312Q0 296 6 276Z',ink)+
    '<path d="M-1 120 -2 266" stroke="#fff" stroke-width=".8"/>')
 }
+function observatory(){
+ const sky=box(0,0,1000,440,'#252529')+
+   times(120,i=>'<circle cx="'+(i*89%1000)+'" cy="'+(i*71%344)+'" r="'+(i%3+.55)+'" fill="white" stroke="none"/>')+
+   times(4,i=>'<ellipse cx="472" cy="180" rx="'+(146+i*90)+'" ry="'+(57+i*33)+'" transform="rotate(-13 472 180)" stroke="#eee" stroke-width=".65"/>')+
+   dot(567,89,53,chalk)+path('M563 36Q511 85 562 142Q610 137 620 89T563 36Z','#56565b')+
+   pair(path('M0 425V0H265Q79 105 61 425Z',hatch)+path('M52 337Q54 127 269 1','none',9))+
+   pair(path('M315 0Q234 140 234 342H250Q250 132 335 0Z',grey))
+ const brass=group('translate(300 222) rotate(-25)',
+   box(-50,-9,344,18,grey)+box(0,-18,260,36,chalk)+box(90,-23,213,46,hatch)+
+   box(294,-32,16,64,chalk)+box(-53,-15,12,30,ink)+
+   times(6,i=>box(16+i*53,-22,6,44,grey))+path('M1 -13H294','none',2))
+ return sky+path('M364 395L424 169 492 395H473L424 212 382 395Z',grey)+brass+dot(426,166,20,pearl)+dot(426,166,12,hatch)+rack()
+}
+function glasshouse(){
+ const panes=times(16,i=>path('M500 -54L'+(i*83-124)+' 195V428','none',4))+
+   times(5,i=>path('M0 '+(191+i*52)+'H1000','none',3))+
+   times(3,i=>path('M0 '+(171-i*38)+'Q500 '+(16-i*37)+' 1000 '+(171-i*38),'none',4))
+ const leaf=path('M0 0Q-31 -46 0 -92Q31 -46 0 0Z',hatch)+path('M0 0V-88')+times(6,i=>path('M-11 '+(-19-i*10)+'l11 8 11-8','none',.75))
+ const fern=times(7,i=>group('rotate('+(i*25-75)+') scale(.83 1.52)',leaf))+
+   path('M-47 0H47L31 69H-31Z',grey)+box(-52,0,104,9,chalk)
+ return box(0,0,1000,440,'url(#salon-sky)')+panes+
+   times(6,i=>at(80+166*i,317+i%2*41,fern))+
+   pair(path('M209 0V98M138 64L209 105 275 63')+at(209,105,group('scale(.63)',fern)))+clock()+rack()
+}
+function post(){
+ const pigeon=box(0,0,102,58,grey)+box(4,4,94,48,ink)+
+   path('M10 49V17H91V49Z',chalk)+path('M10 17L51 38 91 17M15 45 40 32M86 45 62 32')+
+   box(38,43,28,11,pearl)+dot(52,48,2,ink)
+ const sorter=box(0,0,1000,425,hatch)+times(9,i=>times(6,j=>at(39+102*i,20+58*j,pigeon)))+
+   box(0,367,1000,13,chalk)+box(332,24,336,84,ink)+box(340,31,320,70,chalk)+
+   '<text x="500" y="77" font-family="serif" fill="#222" font-size="34" text-anchor="middle">DEAD LETTERS</text>'
+ return sorter+at(495,163,group('rotate(-14)',dot(0,0,42,pearl)+dot(0,0,37,chalk)+
+   '<text x="0" y="5" font-size="12" fill="#222" text-anchor="middle">RETURN</text>'+
+   times(3,i=>path('M43 '+(i*7-8)+'q15 -6 30 0t30 0t30 0'))))+rack()
+}
 export function backdrop(scene=0){
  return svg('<defs><pattern id="salon-hatch" width="5" height="5" patternUnits="userSpaceOnUse"><rect width="5" height="5" fill="'+pearl+'" stroke="none"/><path d="M0 5 5 0" stroke-width=".6"/></pattern>'+
    '<linearGradient id="salon-sky" x2="0" y2="1"><stop stop-color="#8c8d90"/><stop offset=".5" stop-color="#e8e7df"/></linearGradient>'+
    '<radialGradient id="salon-shade"><stop stop-color="#fffdf7"/><stop offset="1" stop-color="#d6d6cf"/></radialGradient></defs>'+
    box(0,0,1000,640,'url(#salon-shade)')+
+   (scene===3?observatory():scene===4?glasshouse():scene===5?post():
    times(38,i=>path('M'+(i*27)+' 0v430','none',.28))+
    pair(path('M0 0 128 41V393L0 511Z',hatch)+path('M0 0 128 41H500V0Z',pearl)+
      path('M0 11 129 48H500M0 20 128 53H500M0 37 124 64V395L0 521M21 57 106 82V364L21 432Z'))+
@@ -79,7 +115,7 @@ export function backdrop(scene=0){
    pair(box(364,45,21,369,hatch)+box(358,42,33,11,chalk)+box(358,58,33,6,pearl))+
    box(389,200,222,216,grey)+box(411,231,178,178,ink)+box(377,188,246,14,chalk)+box(386,203,228,6,hatch)+
    (scene===1?mirror():bookshelf())+windowPane()+
-   (scene===2?pair(curtain()):'')+clock()+rack())
+   (scene===2?pair(curtain()):'')+clock()+rack()))
 }
 export function table(){
  return svg(path('M-8 505Q500 405 1008 505V640H-8Z',ink)+

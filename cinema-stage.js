@@ -1,6 +1,9 @@
+import {PropShelf} from './parlour.js?v=e42f444b5d06'
+import {filmProps} from './scenes.mjs?v=e42f444b5d06'
 // Static photographic cut-outs and hard cuts. No transitions between cues.
 export class FilmStage{
- constructor(grid,screens){
+ constructor(grid,screens,command,stage){
+   this.props=new PropShelf(grid,screens,command,stage)
    this.grid=grid;this.screens=screens
    grid.classList.add('movie')
    this.card=document.createElement('div')
@@ -16,6 +19,7 @@ export class FilmStage{
      const slot=active>1?(i===active?0:i===0?active:i):i
      const x=slot===0?29:slot===1?72:10+80*(slot-1.5)/(t.roles.length-2)
      a.el.style.setProperty('--place',x+'%')
+     a.seat={x:x/100,w:slot===0?.56:slot===1?.53:.18,y:slot===0?1.04:slot===1?1.02:.38}
      a.el.dataset.slot=slot
      a.el.dataset.costume=i===0?'ruff':i===1?'lapels':'witness'
      a.el.querySelector('.caption').textContent=role.name
@@ -25,8 +29,13 @@ export class FilmStage{
        coat.className='wardrobe';a.el.append(coat)
      }
    }
+   if(s.props){
+     const [a,b]=filmProps[t.set]
+     this.props.display(s,{[a]:[.095,.84],[b]:[.905,.84]})
+   }
  }
  close(){
+   this.props.clear()
    this.card.remove();this.grid.classList.remove('movie')
    delete this.grid.dataset.set
    for(const {el} of this.screens.values()){
@@ -50,6 +59,8 @@ export function foley(choir,kind){
    gain.gain.exponentialRampToValueAtTime(.0001,start+duration)
    osc.connect(gain).connect(group.input);group.play(osc,delay,duration)
  }
+ if(kind==='fog')for(const f of [83,123,166,207])strike(f,.18,2.35,.069,f*.98)
+ if(kind==='dial')for(let i=0;i<5;i++)strike(1120-i*44,i*.155,.081,.064,570)
  if(kind==='bell')for(const ratio of [1,2.01,2.74,4.13])strike(339*ratio,0,2.5,.13/ratio)
  if(kind==='knock')for(const time of [0,.24,.65]){strike(155,time,.16,.21,60);strike(752,time,.07,.08,119)}
  if(kind==='rails'){
