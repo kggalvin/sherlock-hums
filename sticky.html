@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Sticky Fingers · Little games</title>
+<link rel="icon" href="./strings.svg">
+<link rel="stylesheet" href="./sticky.css">
+<script type="module" src="./sticky.js"></script>
+</head>
+<body>
+<main>
+<header>
+<a href="../graphogram/games/">← Little games</a>
+<div id="room">
+<button id="host">Invite</button><button id="join">Join</button>
+<button hidden id="copy" title="Copy invitation link"></button><button hidden id="leave">Leave</button>
+</div>
+</header>
+<section class="headline">
+<h1>Sticky Fingers</h1>
+<p id="status" role="status">Solo · Mirror partner</p>
+</section>
+<div id="stage" tabindex="0" aria-label="Five strings between the camera views. Turn on the camera, drag the hand, or press keys 1 to 5 to pluck.">
+<div class="plate" id="left"><video playsinline autoplay muted></video><canvas width="640" height="640"></canvas><span>You</span></div>
+<div class="plate" id="right"><video playsinline autoplay muted></video><canvas width="640" height="640"></canvas><span>Mirror</span></div>
+<canvas id="wires"></canvas>
+</div>
+<div class="transport">
+<div id="controls">
+<button id="camera" aria-pressed="false">Camera off</button>
+<button id="mic" aria-pressed="false">Mic off</button>
+<button id="sound" aria-pressed="false">Sound off</button>
+</div>
+<label>Strings<select id="voice" aria-label="Instrument">
+<option value="glass">Glass</option><option value="reed">Reed</option><option value="wire">Wire</option>
+</select></label>
+</div>
+<div class="notes" aria-label="Pluck a string"></div>
+<p id="hint">Drag the drawing or turn on live video and raise one hand. Stretch for pitch. Flick a finger to pluck.</p>
+<details><summary>How to play</summary>
+<p>Invite a friend and keep this tab open. Share the link or three letters, then admit them. Each person controls their own camera and mic. Camera sends live video including your surroundings. Hand tracking runs here. Only the five fingertip positions are shared alongside the call.</p>
+<p>Hold an open hand in the square. Start with your fingertips toward each other. Bend one finger at a time. With the camera off, drag the paper hand or pull one fingertip. Play keys 1–5 for individual notes. Choose your own sound on each device. Headphones help.</p>
+</details>
+<dialog id="dialog">
+<form id="joinForm">
+<label>Room code<input id="code" maxlength="3" pattern="[a-zA-Z]{3}" required placeholder="ABC" autocomplete="off" autocorrect="off"></label>
+<button type="submit">Join</button>
+</form>
+<div hidden id="request"><p>Someone wants to play. Admit them to your camera and mic if enabled?</p><button id="accept">Admit</button></div>
+<button id="cancel">Cancel</button>
+</dialog>
+</main>
+</body>
+</html>

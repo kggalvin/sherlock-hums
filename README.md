@@ -90,3 +90,9 @@ The spoken scripts were rendered offline using [Kokoro-82M](https://huggingface.
 Choose a script, recast if desired and press Action. The current actor passes each line to the next reader. The director can also advance, rewind or call another take. Optional device voices read the stand-in roles. Extra players get a cutaway as a witness. The room does not record. In a live staging, substitute printed cue cards and sound operators for the browser prompts.
 
 The script deck in `cinema.mjs` contains a loose adaptation of [Romeo and Juliet, Act II](https://www.gutenberg.org/cache/epub/1112/pg1112.html) and the original scene The Last Train. The collage uses Library of Congress photographs [Piazza delle Erbe, Verona](https://www.loc.gov/item/2001701086/) and [Track level, Pennsylvania Station](https://www.loc.gov/resource/det.4a23720/).
+
+## [Sticky Fingers](https://kggalvin.github.io/sherlock-hums/sticky.html)
+
+Start alone with a paper hand and a simulated mirror, or invite one person via a three-letter room code. The host admits the other player. Camera and mic start off. **Camera** here sends full live video, including surroundings. One hand per player is tracked on-device. The data channel carries five normalized fingertip pairs, pluck events and WebRTC signaling. Each browser synthesizes the instrument locally. Play with headphones or use the drawn hands without camera access.
+
+Drag a fingertip to retune it, stretch the distance between hands, or use keys 1–5. The instruments use the same tuning on both devices. Timbre and mute are local. Use Leave to release devices.
