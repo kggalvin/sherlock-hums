@@ -5,7 +5,7 @@ import {Voices,greetings} from './voices.js?v=96dde2dd0d50'
 import {Mesh} from './mesh.js?v=995bac9b348a'
 import {Choir} from './choir.js?v=96dde2dd0d50'
 import {Ritual} from './ritual.js?v=e585a27fa6e7'
-import {ShoulderCast,partnerPortrait,spark} from './shoulder-art.js?v=96dde2dd0d50'
+import {ShoulderCast,partnerPortrait} from './shoulder-art.js?v=166b3d8b8b38'
 import qr from './qr.js?v=995bac9b348a'
 import {$,esc,icon,btn,line,rules,guest,formatName,shoulderName,jamName,programme,publicShoulder,renderBoard,renderFile} from './ui.js?v=995bac9b348a'
 import * as original from './art.js?v=995bac9b348a'
@@ -582,7 +582,7 @@ function desk(){
 function agents(){
  const q=partner()
  modal('agent','Private line',
- (q&&wire?'<button class="inspection" aria-label="Trigger '+esc(q.name)+' effect" data-do="spark">'+partnerPortrait(q.avatar)+'</button><p>'+esc(q.name)+' · Tap here to fire. Tap on video to switch sides.</p>':q?'<p>'+esc(q.name)+' is your partner for all three deliveries. You can move them to the other shoulder by tapping their face on your video.</p>':
+ (q&&wire?'<div class="inspection">'+partnerPortrait(q.avatar)+'</div><p>'+esc(q.name)+' · Tap on video to switch shoulders.</p>':q?'<p>'+esc(q.name)+' is your partner for all three deliveries. You can move them to the other shoulder by tapping their face on your video.</p>':
  (wire?'':'<p>Borrow an agent for your ear. The small moon follows the performer into the frame.</p>')+
  '<div class="programme">'+['Moth','Coil','Velvet'].map(n=>btn(n,'hire','smallbtn '+(voice===n&&openAgent?'picked':''),n)).join('')+'</div>')+
  voiceToggle(true)+
@@ -725,7 +725,6 @@ document.addEventListener('click',async e=>{
  }
  if(k==='hearAdvice'&&!$('advice').hidden)return preview(voice,face[voice],$('adviserHead'),$('advice').dataset.line)
  if(k==='copyInvite')return copy(getLink())
- if(k==='spark')return spark(el)
  if(k==='agent')return agents()
  if(k==='chat')return chat()
  if(k==='desk')return desk()

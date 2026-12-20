@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {create,add,change,view,tick} from './engine.mjs'
 import {publicMurder} from './murder.mjs'
 import {machines,recording} from './cast-names.js'
+import {machine,discharge} from './mechanical.js'
 
 const move=(r,p,op,choice,now=200)=>change(r,p,{op,turn:r.current,choice},now)
 const play=(r,p,format)=>change(r,p,{op:'switchGame',format,start:true},150)
@@ -112,4 +113,14 @@ test('classic hosts keep the original cast and capacity',()=>{
   assert.equal(view(r,p,125).standins[0].name,'Midge')
   for(let i=1;i<6;i++)add(r,'Guest '+i,130)
   assert.throws(()=>add(r,'Seventh',140),/full/)
+})
+
+test('each shoulder portrait is distinct and keeps the reveal out of previews',()=>{
+  const portraits=machines.map((_,i)=>machine(i))
+  assert.equal(new Set(portraits).size,machines.length)
+  for(const [i,svg] of portraits.entries()){
+    assert.match(svg,/data-mouth="jaw"/)
+    assert.doesNotMatch(svg,/discharge|NaN|undefined/)
+    assert.match(discharge(i),/class="discharge (fire|arc)"/)
+  }
 })

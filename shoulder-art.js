@@ -1,4 +1,4 @@
-import {machine} from './mechanical.js?v=96dde2dd0d50'
+import {machine,discharge} from './mechanical.js?v=166b3d8b8b38'
 const etched=typeof document!=='undefined'&&document.documentElement.hasAttribute('data-wire')
 // Six paper familiars. All coordinates are relative to the stage, including
 // the flight between the video crop and the tiny meeting in the middle.
@@ -68,20 +68,25 @@ const el=(tag,cls,parent)=>{
  return node
 }
 const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches
-const clamp=(n,a,b)=>Math.max(a,Math.min(n,b))
-// A visual signature, independent of votes, claims and whether the agent lied.
-export function spark(head){
- const beam=head?.querySelector('.discharge')
- if(!beam?.animate)return
+// Only the last public reveal can call this. The artwork in the Agent
+// close-up and the voice captions never contains a live effect.
+function surprise(member,delay){
+ const art=member.head.querySelector('.automaton .skull')
+ if(!art?.animate)return
+ art.insertAdjacentHTML('beforeend',discharge(member.avatar))
+ const beam=art.lastElementChild
  const still=reduced()
- beam.getAnimations().forEach(a=>a.cancel())
- beam.animate(still?[{opacity:1},{opacity:1}]:[
-   {opacity:0,transform:'scale(.06, .68)'},
-   {opacity:1,transform:'scale(1,1)',offset:.19},
-   {opacity:1,transform:'scale(.93,.68)',offset:.43},
-   {opacity:1,transform:'scale(1.1,1)',offset:.64},
+ const effect=member.effect=beam.animate(still?[{opacity:1},{opacity:1}]:[
+   {opacity:0,transform:'scale(.06,.42)'},
+   {opacity:1,transform:'scale(1.18,1.04)',offset:.13},
+   {opacity:1,transform:'scale(.97,.74)',offset:.45},
+   {opacity:1,transform:'scale(1.09,1)',offset:.69},
    {opacity:0,transform:'scale(.12,.28)'}
- ],{duration:still?770:1120,easing:'ease-out'})
+ ],{delay:still?0:delay,duration:still?900:1240,easing:'ease-out'})
+ effect.oncancel=effect.onfinish=()=>{
+   beam.remove()
+   if(member.effect===effect)member.effect=null
+ }
 }
 const px=x=>x.toFixed(2)+'px'
 function place(node,x,y,d){
@@ -93,6 +98,11 @@ function place(node,x,y,d){
 // A parcel changes hands under an eye. The symbols are public decoration and
 // deliberately never reflect a private offer, a claimed gift or a secret vote.
 function huddleArt(){
+ if(etched)return '<svg viewBox="0 0 120 120" aria-hidden="true" stroke="#181815" stroke-width="1.1" fill="none">'+
+   '<circle cx="60" cy="60" r="51"/><circle cx="60" cy="60" r="48" stroke-dasharray="1 3"/>'+
+   '<path d="M17 60Q59 16 103 60Q59 104 17 60ZM17 60Q59 24 103 60"/>'+
+   '<circle cx="60" cy="60" r="17"/><circle cx="60" cy="60" r="13" stroke-width="4" stroke-dasharray=".7 1.3"/>'+
+   '<circle cx="60" cy="60" r="7" fill="#181815"/><path d="M60 3V31M60 89V117M3 60H17M103 60H117"/></svg>'
  const rays=Array.from({length:32},(_,i)=>`<g transform="rotate(${i*11.25} 60 60)">${line('M60 6V'+(i%2?10:16),i%2?mint:gold,1.5)}</g>`).join('')
  return `<svg viewBox="0 0 120 120" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
   <g class="shRays">${rays}</g>
@@ -117,7 +127,7 @@ export class ShoulderCast{
    head.style.setProperty('--shColor',colors[p.avatar]||gold)
    head.style.setProperty('--shLag',(-p.avatar*.77)+'s')
    tile.classList.add('has-partner')
-   const entry={head,tile,spot,self,left:false,name:p.name}
+   const entry={head,tile,spot,self,left:false,name:p.name,avatar:p.avatar}
    this.members.set(p.id,entry)
    if(self){
      head.type='button'
@@ -127,8 +137,7 @@ export class ShoulderCast{
        if(this.away)return
        entry.left=left
        this.layout()
-       spark(head)
-       if(!reduced())image.animate([{rotate:'-12deg'},{rotate:'8deg'},{rotate:'0deg'}],{duration:480})
+       if(!etched&&!reduced())image.animate([{rotate:'-12deg'},{rotate:'8deg'},{rotate:'0deg'}],{duration:480})
      }
      head.addEventListener('click',()=>switchSide(!entry.left))
      head.addEventListener('keydown',e=>{
@@ -139,7 +148,7 @@ export class ShoulderCast{
  }
  remove(id){
    const entry=this.members.get(id)
-   clearTimeout(entry?.fuse)
+   entry?.effect?.cancel()
    entry?.flight?.cancel()
    entry?.spot.remove();entry?.head.remove()
    entry?.tile.classList.remove('has-partner','shoulder-left')
@@ -168,13 +177,19 @@ export class ShoulderCast{
    const moving=away!==this.away&&this.away!==undefined
    this.away=away
    this.layout(moving)
-   if(etched&&!s.paused&&this.turn!==s.turn){
-     this.turn=s.turn
-     let i=0
-     for(const m of this.members.values()){
-       clearTimeout(m.fuse)
-       if(!this.away)m.fuse=setTimeout(()=>{if(!this.grid?.classList.contains('shPaused'))spark(m.head)},(moving?950:480)+i++*200)
-     }
+   if(!etched)return
+   // Track the shared turn so polling, resizing and pausing cannot replay it.
+   const last=s.show.bar===s.show.limit
+   for(const m of this.members.values()){
+     if(!m.effect)continue
+     if(!last||!['unmask','finale'].includes(s.phase))m.effect.cancel()
+     else if(m.effect.playState==='running'&&s.paused)m.effect.pause()
+     else if(m.effect.playState==='paused'&&!s.paused)m.effect.play()
+   }
+   if(!s.paused&&last&&s.phase==='unmask'&&this.reveal!==s.turn){
+     this.reveal=s.turn
+     let index=0
+     for(const m of this.members.values())surprise(m,320+index++*65)
    }
  }
  layout(moving=false){
@@ -182,7 +197,7 @@ export class ShoulderCast{
    const grid=this.grid.getBoundingClientRect(),{width:w,height:h}=grid
    if(!w||!h)return
    const n=this.members.size
-   const size=Math.min(144,w*.195,h*(n<=2?.65:n===3?.345:.318))
+   const size=Math.min(144,w*.195,h*(n<=2?.65:n===3?.345:.318))*(etched?.79:1)
    const rx=Math.min(w*.311,Math.max(size*1.55,h*(n<=2?.36:.55)))
    const ry=n<=2?0:Math.min(h*.297,size*1.48)
    const eye=Math.min(n>=3?ry*1.13:size*1.04,rx*1.08,118)
@@ -203,17 +218,18 @@ export class ShoulderCast{
      const {tile,head,spot}=m
      const rect=tile.getBoundingClientRect()
      const video=!!tile.querySelector('video:not([hidden])')
-     const d=etched?Math.min(rect.width*.40,rect.height*.43):Math.min(145,rect.width*.405,rect.height*.57)
-     const offset=etched?Math.max(d*.495,video?rect.width*.225:rect.width*.57-rect.height*.225):Math.max(d*.54,rect.width*(video?.19:.20))
+     const d=etched?Math.min(102,rect.width*.293,rect.height*.34):Math.min(145,rect.width*.405,rect.height*.57)
+     const offset=etched?Math.max(d*.495,video?rect.width*.225:rect.width*.57-rect.height*.245):Math.max(d*.54,rect.width*(video?.19:.20))
      const left=m.left
      tile.classList.toggle('shoulder-left',left)
      const x=left?offset:tile.clientWidth-offset
-     const y=etched?rect.height*(video?.81:.772)-d*.435:Math.min(tile.clientHeight-d*.53,rect.height*(video?.688:.635))
+     const y=etched?rect.height*(video?.81:.78)-d*.40:Math.min(tile.clientHeight-d*.53,rect.height*(video?.688:.635))
      place(spot,x,y,d)
      spot.classList.toggle('vacant',this.away)
      head.classList.toggle('travelling',this.away)
      if(m.self)head.disabled=this.away
      const a=n===2?Math.PI*(1-i):2*Math.PI*i/n-Math.PI/2+(n%2===0?Math.PI/n:0)
+     if(etched)head.classList.toggle('face-in',this.away?Math.cos(a)<0:left)
      const goal=this.away?[w/2+rx*Math.cos(a),h/2+ry*Math.sin(a),size]:
        [rect.left-grid.left+tile.clientLeft+x,rect.top-grid.top+tile.clientTop+y,d]
      if(moving&&!reduced()&&head.animate)this.fly(m,goal,grid,i)
@@ -236,13 +252,15 @@ export class ShoulderCast{
    m.flight?.cancel()
    this.stage.append(head)
    place(head,...goal)
-   const arc=Math.min(grid.height*.18,58)
-   const flight=head.animate([
-     {transform:`translate(${dx}px,${dy}px) scale(${scale})`},
-     {transform:`translate(${dx*.50}px,${dy*.50-arc}px) rotate(${dx<0?16:-16}deg) scale(1.1)`,offset:.43},
-     {transform:'translate(0,2px) rotate(-5deg) scale(.95)',offset:.89},
-     {transform:'translate(0,0) rotate(0deg) scale(1)'}
-   ],{duration:720,delay:i*27,easing:'cubic-bezier(.35,0,.19,1)',fill:'backwards'})
+   const frames=[{transform:`translate(${dx}px,${dy}px) scale(${scale})`}]
+   if(!etched){
+     const arc=Math.min(grid.height*.18,58)
+     frames.push(
+       {transform:`translate(${dx*.50}px,${dy*.50-arc}px) rotate(${dx<0?16:-16}deg) scale(1.1)`,offset:.43},
+       {transform:'translate(0,2px) rotate(-5deg) scale(.95)',offset:.89})
+   }
+   frames.push({transform:'translate(0,0) rotate(0deg) scale(1)'})
+   const flight=head.animate(frames,{duration:720,delay:i*27,easing:'cubic-bezier(.35,0,.19,1)',fill:'backwards'})
    m.flight=flight
    flight.onfinish=()=>{
       if(m.flight!==flight)return
@@ -258,6 +276,6 @@ export class ShoulderCast{
    for(const id of this.members.keys())this.remove(id)
    this.stage.remove()
    this.stage=this.grid=this.eye=this.disc=this.observer=null
-   this.turn=this.away=undefined
+   this.reveal=this.away=undefined
  }
 }

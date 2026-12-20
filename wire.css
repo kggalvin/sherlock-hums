@@ -191,33 +191,38 @@ details summary{padding:.25rem 0;cursor:pointer;font-weight:550}
 }
 /* The feet sit on the portrait itself. Only the empty shoulder keeps a marker. */
 .shoulderSpot:not(.vacant)::before{display:none}
-.shoulderSpot.vacant::before{background:transparent;border:1px dashed;box-shadow:none}
-.shoulderSpot.vacant::after{text-shadow:none}
+.shoulderSpot.vacant::before{background:transparent;border:1px dashed;box-shadow:none;animation:none}
+.shoulderSpot.vacant::after{display:none}
 .shoulderSpot .shoulderPartner,.shoulderHuddle .shoulderPartner{filter:none}
+/* The portrait sits on its feet even when the touch target is larger. */
+#tiles button.shoulderPartner{min-height:0}
+#tiles button.shoulderPartner:enabled::before{content:"";position:absolute;inset:50% auto auto 50%;width:max(100%,42px);height:max(100%,42px);transform:translate(-50%,-50%)}
 .shoulderPartner .shPortrait{inset:0;animation:none}
-.shoulder-left .shoulderSpot .shPortrait{transform:scaleX(-1)}
+.shoulder-left .shoulderSpot .shPortrait,.shoulderHuddle .face-in .shPortrait{transform:scaleX(-1)}
 .shoulderPartner.is-speaking .shPortrait{filter:none}
 .shoulderPartner .partnerName{font-family:Sans,Arial,sans-serif;font-weight:570;bottom:-18%;border:none;background:var(--ink);color:var(--paper);border-radius:0;padding:.1em .22em}
 button.shoulderPartner:enabled .partnerName::after{display:none}
 button.shoulderPartner:hover .partnerName,.shoulderPartner.is-speaking .partnerName{color:var(--ink);background:var(--paper)}
+.shoulderSpot .partnerName{top:96%;bottom:auto}
 .shoulderHuddle .partnerName{bottom:-10%}
 .shoulderHuddle:before{border-radius:0;background:#f6f5efed}
 .shoulderHuddle .huddleDisc{background:transparent}
 .huddleDisc:before,.huddleDisc:after{border-color:#555}
+.shoulderHuddle .travelling :is(.shPortrait,[data-mouth]){animation:none}
 .huddleEye svg{filter:grayscale(1)}
 .huddleEye b{font-family:Sans,sans-serif}
 .automaton .discharge{opacity:0;transform-box:fill-box;transform-origin:100% 75%;pointer-events:none}
-.automaton .headWorks{transform-origin:115px 95px;animation:windup 5.4s var(--shLag,0s) ease-in-out infinite}
-@keyframes windup{0%,62%,100%{transform:rotate(0)}67%,76%{transform:rotate(-6deg)}81%,89%{transform:rotate(5deg)}}
-.inspection{display:block;margin:0 4% 0 auto;width:72%;aspect-ratio:1}
+.inspection{display:block;width:63%;margin:0 auto;aspect-ratio:1}
 .inspection svg{width:100%;height:100%}
 @container (max-width:190px){
  .shoulderPartner .partnerName{font-size:10px}
 }
+@container (max-width:31px){
+ .shoulderSpot .partnerName{top:92%}
+}
 @container (max-width:136px){
  .shoulderPartner .partnerName{font-size:9px}
 }
-@media(prefers-reduced-motion:reduce){.automaton .headWorks{animation:none}}
 #tiles .has-partner{--lean:-7%}
 #tiles .has-partner.shoulder-left{--lean:7%}
 #studio[data-format=shoulder]>.bar{flex-wrap:wrap}
