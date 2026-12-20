@@ -104,3 +104,7 @@ Start alone with a paper hand and a simulated mirror, or invite one person via a
 Either player can change the connections. **Pairs** matches fingers across the stage. **Reverse** connects thumb to pinky, index to ring and middle to middle. **Split** sends the thumb and index to one partner and the ring and pinky to the other. Middle fingers connect within the same camera. **Swap** trades partners. **Custom** lets you pick a hand pair for each color, including two hands on one camera. A dashed selection waits for an absent hand.
 
 Drag a fingertip to retune it, stretch the distance between hands, or use keys 1–5. The instruments use the same tuning on both devices. Timbre and mute are local. Use Leave to release devices.
+
+### [Marionettes](https://kggalvin.github.io/sherlock-hums/sticky.html?play=marionettes)
+
+The same admitted pair can switch between strings and a vertical puppet stage. Raise one hand each, or drag the paper fingers. The outer fingers carry the wrists, the next two lift the knees, and the middle finger bears the head. Each browser simulates a carved bird and a moon with hinged limbs, gravity, taut and slack strings, and a floor. They share the finger positions, so the swing may differ a little across connections. See the [V&A on string puppets](https://media.vam.ac.uk/media/documents/legacy_documents/file_upload/17583_file.pdf) and [position based dynamics](https://matthias-research.github.io/pages/publications/posBasedDyn.pdf).

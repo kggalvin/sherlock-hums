@@ -1,5 +1,5 @@
-import {trackHands,traceHands} from './hands.js?v=c3077590300d'
-import {createSegmenter} from './hyperreality-club/cutout.js?v=6cd0b41cb32c'
+import {trackHands,traceHands} from './hands.js?v=71e0f31d82e9'
+import {createSegmenter} from './hyperreality-club/cutout.js?v=71e0f31d82e9'
 
 // Track the same square that is composited. The raw camera stays on this
 // device. Both the preview and the outgoing video use the opaque white canvas.

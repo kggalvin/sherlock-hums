@@ -1,8 +1,9 @@
 import {Hands,empty,defaults,pairNames,routes} from './routes.mjs?v=c3077590300d'
-import {stringCamera} from './string-camera.js?v=c3077590300d'
+import {stringCamera} from './string-camera.js?v=71e0f31d82e9'
 import {fingers,inks,flip,tension,clamp,Instrument} from './strings.mjs?v=c3077590300d'
-import {Duet} from './duet.js?v=c3077590300d'
+import {Duet} from './duet.js?v=71e0f31d82e9'
 
+import {Theatre} from './marionette.mjs'
 const $=id=>document.getElementById(id)
 const stage=$('stage'),dialog=$('dialog'),sound=new Instrument()
 const wire=$('wires').getContext('2d')
@@ -66,6 +67,25 @@ function drawHand(g,tips,right,zoom,[dx,dy]){
  }
  g.restore()
 }
+let theatre
+function mode(on,share=false){
+ theatre=on?new Theatre():null
+ document.body.classList.toggle('puppets',on)
+ $('harp').setAttribute('aria-pressed',!on);$('dolls').setAttribute('aria-pressed',on)
+ const url=new URL(location.href)
+ if(on)url.searchParams.set('play','marionettes')
+ else url.searchParams.delete('play')
+ history.replaceState(null,'',url)
+ stage.setAttribute('aria-label',on?'Drag the hand overhead or a fingertip to pull a string.':'Drag fingers to play. Keys 1 to 5 pluck.')
+ if(on){
+   doublePaper=false;doubleMirror=false
+   if(!liveCam)local=drawn(side)
+ }else doubleMirror=null
+ lastLayout='';drag=null
+ if(share)duet.send({theatre:on})
+}
+$('harp').onclick=()=>mode(false,true)
+$('dolls').onclick=()=>mode(true,true)
 let duet,side='left',remote='right',liveCam=false,local=drawn('left'),other=empty(),otherAt=0,drawing=true
 let lastSend=0,drag,enableMirror=false,muted=false,tracker=new Hands(),doublePaper=false,doubleMirror=null
 let rule=defaults(),lastLayout=''
@@ -140,13 +160,14 @@ function setup(){
      $('copy').hidden=true
      label(remote,'Partner')
      status('Duet · '+duet.room);other=empty();otherAt=0
-     if(duet.host)duet.send({rule})
+     if(duet.host)duet.send({rule,theatre:!!theatre})
    },
+   theatre(on){if(!!theatre!==on)mode(on);if(duet.host)duet.send({theatre:on})},
    fingers(data,virtual){otherAt=performance.now();other=data;drawing=virtual},
    // The host orders changes from either player and echoes the result.
    route(next){
      rule=next
-     if(duet.host)duet.send({rule})
+     if(duet.host)duet.send({rule,theatre:!!theatre})
    },
    note:i=>pluck(i,false),
    end(reason){
@@ -159,11 +180,12 @@ function setup(){
      $('join').hidden=$('host').hidden=false
      status(reason||'Solo · Mirror partner')
      if(!leaving)setup()
-     history.replaceState(null,'',location.pathname)
+     history.replaceState(null,'',location.pathname+location.search)
    }
  })
 }
 setup()
+mode(new URLSearchParams(location.search).get('play')==='marionettes')
 function openRoom(code){
  if(duet.closed)setup()
  if(liveCam||duet.mesh.tracks.audio||duet.mesh.waiting.size){
@@ -211,7 +233,8 @@ window.addEventListener('keydown',e=>{
 })
 function point(e){
  const box=$(side).getBoundingClientRect()
- return [(e.clientX-box.x)/box.width,(e.clientY-box.y)/box.height]
+ const x=(e.clientX-box.x)/box.width,y=(e.clientY-box.y)/box.height
+ return theatre?(side==='left'?[y,1-x]:[1-y,x]):[x,y]
 }
 stage.onpointerdown=e=>{
  if(!e.isPrimary||e.button!==0)return
@@ -308,6 +331,11 @@ function controls(hands){
    reverse:'Thumb to pinky. Index to ring. Middle to middle.',
    custom:'Pick hand numbers below each finger. A dashed choice waits for a missing hand.'
  }[rule.mode]
+ if(theatre){
+   $('hint').textContent='Thumb + pinky · wrists     /     Index + ring · knees     /     Middle · crown'
+   $('ruleHint').textContent=liveCam?(local.some(Boolean)?'Bend a finger to lift its string.':'Show one open hand above the stage.'):'Drag a fingertip or the palm above the stage.'
+   return
+ }
  if(liveCam)$('hint').textContent=local.some(Boolean)?'Raise a second hand or bend a finger to change the sound.':'Show one or two hands to play.'
  else $('hint').textContent=originalHint
 }
@@ -333,6 +361,37 @@ function draw(now){
  paper(remote,!duet.paired||drawing?partner:null)
  const hands=side==='left'?[...local,...partner]:[...partner,...local]
  controls(hands)
+ if(theatre){
+   const d=Math.min(2,window.devicePixelRatio||1),w=Math.round(stage.clientWidth*d),h=Math.round(w*1.2)
+   if(wire.canvas.width!==w||wire.canvas.height!==h){wire.canvas.width=w;wire.canvas.height=h}
+   wire.setTransform(w/1000,0,0,h/1200,0,0);wire.clearRect(0,0,1000,1200)
+   const colors=[]
+   const threads=['left','right'].map((id,j)=>{
+     const hand=hands[2*j]||hands[2*j+1]
+     if(!hand)return null
+     const paper=id===side?!liveCam:!duet.paired||drawing
+     const t=hand.map(([a,b])=>{
+       const [x,y]=paper?(j?[b,1-a]:[1-b,a]):[a,b]
+       return [j*550+450*x,450*y]
+     })
+     // Thumb still controls a wrist if the puppeteer changes hands.
+     const rev=t[0][0]>t[4][0]
+     colors[j]=rev?inks.slice().reverse():inks
+     return rev?t.reverse():t
+   })
+   theatre.draw(wire,threads,dt,colors)
+   stage.dataset.strings=threads.filter(Boolean).length*5
+   stage.dataset.hands=hands.map((h,i)=>h?i+1:'').join('')
+   strings.forEach((v,i)=>{
+     const j=i>4?1:0,t=threads[j],f=i%5,point=t?.[colors[j]===inks?f:4-f]
+     if(!point){sound.play(i,null,0,'glass');v.a=null;return}
+     if(v.a&&Math.abs(v.a[1]-point[1])>6)v.level=Math.max(.5,v.level)
+     v.a=point
+     sound.play(i,v.level>.01?{pitch:130.81*2**(([0,5,7,12,15][f]+j*7)/12),light:1-point[1]/450}:null,v.level,$('voice').value)
+     v.level*=Math.exp(-dt*6)
+   })
+   requestAnimationFrame(draw);return
+ }
  const links=routes(hands,rule)
  const width=stage.clientWidth,unit=width/2.2,dpr=Math.min(2,window.devicePixelRatio||1)
  const w=Math.round(width*dpr),height=Math.round(unit*dpr)

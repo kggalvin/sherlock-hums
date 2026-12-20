@@ -89,3 +89,15 @@ input{width:100%;text-transform:uppercase;margin-bottom:.85em}
  .routing button{min-height:40px}
  #swap{flex:.84;margin-left:.3em}
 }
+
+.variant{display:flex;gap:0}
+.variant button{font-size:.9rem;padding:.45em .85em}
+.variant button+button{margin-left:-1px}
+.puppets #stage{aspect-ratio:5/6;max-width:min(100%,57svh);background:#f6f0df;overflow:hidden}
+.puppets .plate{width:45%}
+.puppets #left canvas{transform:rotate(90deg)}
+.puppets #right canvas{transform:rotate(-90deg)}
+.puppets .routing,.puppets #patch,.puppets .seats button{display:none}
+.puppets .seats{max-width:min(100%,57svh)}
+.puppets :is(#hint,#ruleHint){text-align:center}
+@media(max-width:760px){.headline{flex-wrap:wrap}.variant{order:3;width:100%}.variant button{flex:1}}
