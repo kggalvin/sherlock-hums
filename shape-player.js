@@ -1,4 +1,4 @@
-import {beat,period,lead,targets,overlap,pack,unpack,side} from './snap.mjs?v=e9b7b435186d'
+import {beat,period,lead,targets,overlap,pack,unpack,side} from './snap.mjs?v=a917fab9926d'
 
 // Normalized target outlines. The path painted in the viewfinder is also
 // rasterized for scoring, with the same crop and orientation.

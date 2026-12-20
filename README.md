@@ -84,3 +84,9 @@ For a local preview, run `python3 -m http.server 4177 --bind 127.0.0.1` in this 
 - Some school, work and mobile networks block the broker or direct WebRTC. This build has no TURN relay. If invitations fail, try a different network or play with simulated guests. A separate TV window runs on the same device and browser profile, showing illustrated players and public cues.
 
 The spoken scripts were rendered offline using [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) with [Kokoro ONNX](https://github.com/thewh1teagle/kokoro-onnx). The game sends no text to a speech service. The humming track was made with the same Web Audio synthesizer used in the game. Bundled software and font licenses are in `peer-licenses.txt`, `qr-license.txt` and `fonts/`.
+
+## [Cold Read](https://kggalvin.github.io/sherlock-hums/wireframe.html?game=film)
+
+Choose a script, recast if desired and press Action. The current actor passes each line to the next reader. The director can also advance, rewind or call another take. Optional device voices read the stand-in roles. Extra players get a cutaway as a witness. The room does not record. In a live staging, substitute printed cue cards and sound operators for the browser prompts.
+
+The script deck in `cinema.mjs` contains a loose adaptation of [Romeo and Juliet, Act II](https://www.gutenberg.org/cache/epub/1112/pg1112.html) and the original scene The Last Train. The collage uses Library of Congress photographs [Piazza delle Erbe, Verona](https://www.loc.gov/item/2001701086/) and [Track level, Pennsylvania Station](https://www.loc.gov/resource/det.4a23720/).

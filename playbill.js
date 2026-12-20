@@ -1,3 +1,4 @@
+import {scripts} from './cinema.mjs?v=a917fab9926d'
 import {btn,line,esc,guest,programme,renderBoard,renderFile} from './ui.js?v=995bac9b348a'
 export const games=[
  ['murder','Midnight Murder','Find the killer'],
@@ -5,10 +6,12 @@ export const games=[
  ['mystery','The Missing Hum','Truth or dare'],
  ['jam','Borrowed Voices','Trade voices'],
  ['radio','Pirate Choir','Copy four notes'],
+ ['film','Cold Read','Stage a scene'],
  ['snap','Shape Tag','Match a silhouette'],
  ['show','Just Between Us Chatbots','Improv in six acts']
 ]
 const instructions={
+ film:'Choose a scene and rotate the cast. Turn on your camera and mic when ready. Read your cue, then pass the line. The host can advance, go back or change scenes. Computer parts use available device voices. No recording is made.',
  snap:'The host can choose Hands only before starting. Turn your camera on after choosing. Shape Snap gives you eight targets. In Tag, one player strikes a pose and everyone else copies it. Take turns leading. On each snap you score up to 100 for overlap. Empty space and spill count against you. A missing pose becomes a house target. Stand-ins are simulated.',
  murder:'One player is the killer. Show your alibi or fake one. Two people claim the same prop. Check the witness clue, question them and vote. The killer escapes on a tie.',
  shoulder:'Choose a gift. When the agents return, mime it. Check the other player’s mime against your agent’s claim. Tap your agent to switch shoulders. Correct guess +2. Clear mime +1.',
@@ -25,7 +28,7 @@ export function help(format){
 export function menu(op,selected){
  return games.map(([k,n,hint])=>'<button class="choice" data-do="'+op+'" data-val="'+k+'"><b>'+n+'</b><span>'+(k===selected?'Replay':hint)+' ↗</span></button>').join('')
 }
-export const gameTitle=s=>s.format==='snap'?'Shape Tag':s.format==='murder'?'Midnight Murder':programme(s)
+export const gameTitle=s=>s.format==='film'?'Cold Read':s.format==='snap'?'Shape Tag':s.format==='murder'?'Midnight Murder':programme(s)
 const title=s=>'<h3>'+esc(s)+'</h3>'
 const sub=s=>'<p>'+esc(s)+'</p>'
 const tag=s=>'<div class="mono">'+esc(s)+'</div>'
@@ -90,6 +93,18 @@ function shoulder(s,stage,host){
 export function board(s,stage){
  const host=!stage&&s.host===s.me,t=s.show
  if(s.paused)return title('Paused')+sub('Call still live.')+(host?btn('Resume','pause'):'')
+ if(t?.film){
+   const cast=t.roles.map((role,i)=>'<div class="player"><span>'+esc(role.name)+'</span><b>'+esc(role.id===s.me?'You':guest(s,role.id).name)+'</b></div>').join('')
+   if(t.finished)return title('Cut.')+sub(t.title)+(host?btn('Another take','film','btn primary','reset'):'')+cast
+   if(s.phase==='casting')return (host?scripts.map((script,i)=>btn(script.title,'scene','candidate'+(t.script===i?' selected':''),i)).join(''):title(t.title))+
+    sub(t.note)+cast+(host?line(btn('Recast','film','btn bordered','rotate'),btn('Action','film','btn primary','next')):sub('Waiting for action.'))
+   const mine=t.actor===s.me&&!stage,role=t.roles.find(q=>q.id===t.actor),next=t.index===t.count-1?'Cut':'Next line'
+   return tag((t.index+1)+' / '+t.count+' · '+role.name)+title(mine?'Your line':guest(s,t.actor).name)+
+    '<blockquote>'+esc(t.text)+'</blockquote><p><i>'+esc(t.direction)+'</i></p>'+
+    (t.sound?tag('Sound · '+t.sound):'')+
+    line(host?btn('Back','film','btn bordered','back'):'',host?btn(next,'film','btn primary','next'):mine?btn(next,'submit'):'')+
+    (host?btn('Change scene','film','link','reset'):'')
+ }
  if(t?.snap){
    if(s.phase==='lineup')return title('3, 2, 1, snap.')+
      (host?line(btn('Body','input','smallbtn '+(!t.hands?'picked':''),'body'),btn('Hands only','input','smallbtn '+(t.hands?'picked':''),'hands')):'')+
@@ -103,7 +118,7 @@ export function board(s,stage){
     (host?t.finished?line(btn('Play again','cut'),btn('Games','games','btn bordered')):btn('Pause','pause','link'):'')
  }
  if(s.phase==='lobby'){
-   if(s.format==='snap'&&host)return title('Get in frame.')+sub('Invite friends or add a stand-in.')+
+   if((s.format==='snap'||s.format==='film')&&host)return title('Get in frame.')+sub('Invite friends or add a stand-in.')+
     line(btn('Warm up →','start'),s.standins?.length?btn('+ AI','bot','btn bordered'):'')+
     s.players.filter(q=>q.bot).map(q=>'<div class="player"><span>'+esc(q.name)+'</span>'+btn('Remove','remove','warning',q.id)+'</div>').join('')
    if(!host)return title('Waiting for the host')+sub(gameTitle(s))
@@ -153,7 +168,7 @@ export function board(s,stage){
 export function file(s,stage){
  const t=s.show
  if(!t&&s.phase==='lobby')return ''
- if(t?.murder||t?.snap)return ''
+ if(t?.film||t?.murder||t?.snap)return ''
  if(t?.shoulder)return files('Scores',s.players.map(q=>'<div class="player">'+esc(q.name)+' + '+esc(t.partners.find(p=>p.id===q.id)?.name)+'<b>'+q.score+'</b></div>').join(''))
  if(t?.jam)return files('Channels',renderFile(s,stage))
  if(t?.music)return files('Scores',s.players.map(q=>'<div class="player">'+esc(q.name)+'<b>'+q.score+'</b></div>').join(''))

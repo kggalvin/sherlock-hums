@@ -1,4 +1,5 @@
-import * as snap from './snap.mjs?v=e9b7b435186d'
+import * as film from './cinema.mjs?v=a917fab9926d'
+import * as snap from './snap.mjs?v=a917fab9926d'
 import * as murder from './murder.mjs?v=96dde2dd0d50'
 // The Bureau never receives media. It responds to player choices, reactions and elapsed time.
 import * as cast from './standins.mjs?v=96dde2dd0d50'
@@ -9,7 +10,7 @@ import * as jam from './jam.mjs?v=995bac9b348a'
 import {cases} from './cases.mjs?v=995bac9b348a'
 
 // These programmes share turn tokens, timers and per-seat projections.
-const programmes=new Map(Object.entries({murder,show,radio,shoulder,jam,snap}))
+const programmes=new Map(Object.entries({murder,show,radio,shoulder,jam,snap,film}))
 
 export class Fault extends Error {
   constructor(message,status=400){super(message);this.status=status}
@@ -169,7 +170,7 @@ function depart(r,p,now){
   if(!r.host){r.closed=true;return}
   const needsPartner=r.take?.music||((r.take?.shoulder||r.take?.jam)&&!r.take.finished)
   if(crew(r).length<2&&(needsPartner||p.bot&&!['lobby','reveal'].includes(r.phase)&&!r.take?.finished)){reset(r);return}
-  if(r.take?.snap||r.take?.murder){reset(r);log(r,'Bureau','Cast changed. Deal again.');return}
+  if(r.take?.snap||r.take?.film||r.take?.murder){reset(r);log(r,'Bureau','Cast changed. Deal again.');return}
   if(r.take)programmes.get(r.format).departed?.(r,now)
   if(['choose','act'].includes(r.phase)&&active(r)===p)finish(r,r.paused||now,true)
   if(r.phase==='vote'&&human(r).every(hasVoted))conclude(r,now)
