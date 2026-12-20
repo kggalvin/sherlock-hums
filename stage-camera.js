@@ -33,7 +33,12 @@ export class StageCameras extends Portraits {
      const badge=seat.el.querySelector('.matteStatus')
      if(badge)badge.textContent=state==='fallback'?'Fixed crop':state==='loading'?'Masking…':''
    }
-   // Use the outline for a rough head anchor. No face recognition or landmarks.
+   // Fall back to the outline while the local face fit warms up.
+   if(seat.el.closest('.movie,.parlour[data-set]')&&state!=='loading'){
+     this.measure(seat)
+     if(seat.fitTime&&seat.lastFrame-seat.fitTime<640)return state
+   }
+   if(seat.fitTime)this.clearFit(seat)
    if(state==='active'&&(!seat.sampleAt||seat.lastFrame-seat.sampleAt>120)){
      seat.sampleAt=seat.lastFrame
      const {width:w,data}=job.output
@@ -54,11 +59,58 @@ export class StageCameras extends Portraits {
    }else if(state!=='active'&&seat.head){seat.head=null;seat.adjust?.()}
    return state
  }
+ clearFit(seat){
+   seat.fitTime=0;seat.head=null
+   for(const k of ['clip-path','transform','transform-origin'])seat.canvas.style.removeProperty(k)
+   seat.adjust?.()
+ }
+ measure(seat){
+   const now=performance.now()
+   if(this.noFit||this.measuring||now<this.nextFit||now-seat.lastMeasure<145)return
+   const candidates=[...this.links.values()].filter(s=>s.lastFrame>now-570&&s.canvas&&!s.canvas.hidden)
+   if(candidates.some(s=>(s.lastMeasure||0)<(seat.lastMeasure||0)))return
+   try{
+     if(!this.fitter){
+       this.fitter=new Worker(new URL('./costume-worker.js?v=7ff94a62765c',import.meta.url))
+       this.fitter.onerror=()=>this.stopFit(true)
+       this.fitter.onmessage=({data})=>{
+         const job=this.measuring
+         this.measuring=null
+         if(!data||!job||this.links.get(job.id)!==job||job.track!==this.measureTrack)return
+         if(data.failed)return this.stopFit(true)
+         const t=performance.now(),old=t-job.fitTime<700?job.head:null
+         if(old?.mid)for(const k of ['x','y','width','mid','roll'])data[k]=old[k]*.38+data[k]*.62
+         job.fitTime=t;job.head=data
+         if(job.el.closest('[data-set=nest]')){
+           const style=job.canvas.style,w=data.width,factor=.429/w
+           const point=(data.x*100)+'% '+(data.mid*100)+'%'
+           style.clipPath='ellipse('+(w*51)+'% '+(w*62)+'% at '+point+')'
+           style.transformOrigin='0 0'
+           style.transform='translate(50%,37%) scale('+(job.el.classList.contains('self')?-factor:factor)+','+factor+') translate('+(-100*data.x)+'%,'+(-100*data.mid)+'%)'
+         }else{
+           for(const k of ['clip-path','transform','transform-origin'])job.canvas.style.removeProperty(k)
+         }
+         job.adjust?.()
+       }
+     }
+     this.measuring=seat;this.measureTrack=seat.track;seat.lastMeasure=now;this.nextFit=now+90
+     const worker=this.fitter
+     createImageBitmap(seat.canvas).then(frame=>{
+       if(this.fitter!==worker)return frame.close()
+       worker.postMessage(frame,[frame])
+     }).catch(()=>{if(this.fitter===worker)this.stopFit(true)})
+   }catch{this.stopFit(true)}
+ }
+ stopFit(failed=false){
+   this.measuring=null;this.fitter?.terminate();this.fitter=null;this.noFit=failed
+ }
  remove(id){
    super.remove(id)
    const seat=this.links.get(id)
    if(!seat)return
    this.links.delete(id)
+   if(!this.links.size)this.stopFit()
+   this.clearFit(seat)
    seat.track=seat.matte=seat.lastFrame=seat.head=undefined
    seat.canvas.hidden=true
    seat.mask.hidden=false

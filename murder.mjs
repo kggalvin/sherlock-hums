@@ -1,6 +1,6 @@
-import {startTrail,carry,walk,trailView} from './colony.mjs?v=41c75354fe03'
+import {startTrail,carry,walk,trailView} from './colony.mjs?v=7ff94a62765c'
 export {startTrail,carry}
-import {rooms,roomIndex,stories} from './scenes.mjs?v=41c75354fe03'
+import {rooms,roomIndex,stories} from './scenes.mjs?v=7ff94a62765c'
 // One killing, two claims to one prop, one sealed ballot.
 // Only the host stores the deal. AI votes use testimony and the public clue.
 const props=[

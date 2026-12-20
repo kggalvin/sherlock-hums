@@ -122,3 +122,5 @@ In Midnight Murder, choose **Scene**. The original six rooms are joined by a nes
 A dozen camera and performance studies share a 1–5 player room. Start alone with the buttons or motion controls. Invite a friend and admit them when prompted. Use the experiment selector to change games without leaving the room. A seat change restarts the current exercise. The camera and microphone are optional. The lab sends full video to admitted peers if enabled. Keep rooms private. The host relays gesture data and decides the score.
 
 The browser fetches the MediaPipe face or pose model on demand when using the camera. Manual controls remain available. The Understudy includes 36 original exercise adaptations, a rule-based partner and a browser language model option where supported. See the [research, controls and test plan](./lab/field-notes.html). Run the tests with `node --test *.test.mjs`.
+
+The costumed sets use the same face model as the lab for head position and angle. A single worker fits cutouts locally without changing the call’s tracks. If the model cannot load, the wardrobe follows an estimate from the matte.

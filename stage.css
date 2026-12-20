@@ -117,3 +117,10 @@
 #studio #tiles[data-set=news] .tile .caption{bottom:25%}
 #studio #tiles[data-set=heath] .tile.rear .caption{rotate:180deg}
 #studio #tiles[data-set=nest] .tile .mask svg{filter:grayscale(1) contrast(1.15) brightness(1.32)}
+#tiles[data-set=nest] .tile:is(.contact,.carrying):after{
+ position:absolute;content:"";width:24%;height:15%;left:-6%;top:48%;border:1px solid #251615;
+ background:linear-gradient(32deg,transparent 48%,#251615 49% 52%,transparent 53%) 0 0/50% 80% no-repeat,
+ linear-gradient(-32deg,transparent 48%,#251615 49% 52%,transparent 53%) 100% 0/50% 80% no-repeat,#fff4cb;
+ transform:rotate(-14deg);pointer-events:none
+}
+#tiles[data-set=nest] .tile.turned:is(.contact,.carrying):after{left:82%;transform:rotate(14deg)}

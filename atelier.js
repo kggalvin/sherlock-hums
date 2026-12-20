@@ -1,4 +1,4 @@
-import {sets} from './scenes.mjs?v=41c75354fe03'
+import {sets} from './scenes.mjs?v=7ff94a62765c'
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
 const path=(d,f='#171712',s='#191614')=>`<path d="${d}" fill="${f}" stroke="${s}"/>`
 const lines=d=>path(d,'none')
@@ -55,7 +55,9 @@ export function dress(a,k,shift){
  }
  const coat=a.el.querySelector('.wardrobe')
  a.adjust=()=>{
-   const h=a.head,scale=h?Math.min(1.31,Math.max(.64,h.width/.41)):1
+   const h=a.head,scale=h?Math.min(1.35,Math.max(.45,h.width/.41)):1
+   coat.style.transformOrigin='50% 37%'
+   coat.style.transform='rotate('+((h?.roll||0)*(a.el.classList.contains('self')?-1:1))+'rad)'
    const x=h?(a.el.classList.contains('self')?1-h.x:h.x):.5
    coat.style.width=100*scale+'%'
    coat.style.left=100*(x-scale*.5)+'%'

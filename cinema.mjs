@@ -1,5 +1,5 @@
 // A script is a list of still shots. Role index, blocking, dialogue, optional sound.
-import {specials,edition,checkEdition} from './bulletin.mjs?v=41c75354fe03'
+import {specials,edition,checkEdition} from './bulletin.mjs?v=7ff94a62765c'
 export const scripts=[
  {title:'Romeo & Juliet',set:'verona',roles:['Juliet','Romeo'],
   note:'After Shakespeare · II.ii',lines:[

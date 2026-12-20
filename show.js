@@ -1,10 +1,10 @@
-import {rooms,roomIndex} from './scenes.mjs?v=41c75354fe03'
-import {FilmStage,foley} from './cinema-stage.js?v=41c75354fe03'
-import {StageCameras,portraitFeed} from './stage-camera.js?v=3575b7ef4bb2'
-import {Parlour} from './parlour.js?v=41c75354fe03'
-import * as bill from './playbill.js?v=41c75354fe03'
-import {publicMurder} from './murder.mjs?v=41c75354fe03'
-import {call,disconnect} from './transport.js?v=41c75354fe03'
+import {rooms,roomIndex} from './scenes.mjs?v=7ff94a62765c'
+import {FilmStage,foley} from './cinema-stage.js?v=7ff94a62765c'
+import {StageCameras,portraitFeed} from './stage-camera.js?v=7ff94a62765c'
+import {Parlour} from './parlour.js?v=7ff94a62765c'
+import * as bill from './playbill.js?v=7ff94a62765c'
+import {publicMurder} from './murder.mjs?v=7ff94a62765c'
+import {call,disconnect} from './transport.js?v=7ff94a62765c'
 import {Voices,greetings} from './voices.js?v=96dde2dd0d50'
 import {Mesh} from './mesh.js?v=f5655ce48ba6'
 import {Choir} from './choir.js?v=96dde2dd0d50'
@@ -16,8 +16,8 @@ import * as original from './art.js?v=995bac9b348a'
 const wire=document.documentElement.hasAttribute('data-wire')
 // Register controls immediately, even when the portrait mesh is still in flight.
 let cameras,parlour,filmStage
-import {fetchEdition} from './bulletin.mjs?v=41c75354fe03'
-import {scripts} from './cinema.mjs?v=41c75354fe03'
+import {fetchEdition} from './bulletin.mjs?v=7ff94a62765c'
+import {scripts} from './cinema.mjs?v=7ff94a62765c'
 const nestHome=wire&&new URLSearchParams(location.search).get('game')==='ants'
 if(nestHome){
   $('showname').innerHTML='<span>The Queen Is Dead</span>'

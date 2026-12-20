@@ -1,6 +1,6 @@
-import {PropShelf} from './parlour.js?v=41c75354fe03'
-import {dress,undress,photo,scenery} from './atelier.js?v=41c75354fe03'
-import {filmProps,sets} from './scenes.mjs?v=41c75354fe03'
+import {PropShelf} from './parlour.js?v=7ff94a62765c'
+import {dress,undress,photo,scenery} from './atelier.js?v=7ff94a62765c'
+import {filmProps,sets} from './scenes.mjs?v=7ff94a62765c'
 // Static photographic cut-outs and hard cuts. No transitions between cues.
 export class FilmStage{
  constructor(grid,screens,command,stage){

@@ -42,6 +42,44 @@ export const cards=rows.trim().split('\n').map(row=>{
  const [group,name,focus,n,play,solo]=row.split('|')
  return {name,focus,min:+n,play,solo,tradition:families[group]}
 })
+const sparks=`
+I signed for that letter yesterday. Why is it still getting heavier?
+Slow down until I cannot tell which of us moved first.
+You left the milk somewhere impossible. Find it again.
+I can hear something knocking from inside the machine.
+I have the plans here. There is no door on that wall.
+I understand the warning. I need to know how long I have.
+Keep sewing. I have been asked to offer you my job.
+I saw you change one detail. Can you hide the other two?
+I still need that object. Give it back in a different form.
+The person with the key has just joined the queue.
+Give the quietest person control of the microphone.
+I can make one exception. Who else would it leave outside?
+The rule was my idea. Show me who it leaves out.
+The lock has broken. Who gets to decide now?
+Make a space for me without leaving the frame.
+The belt is jammed. Keep the other parts working.
+I saw a goodbye. Show me how it could be a welcome.
+Repeat the notice from the point of view of the person reading it at midnight.
+I am sorry, that chair has a reservation.
+Reverse the status without moving your feet.
+Same circumstances. Give me a different answer.
+The plant has begun receiving mail in your name.
+Which part would a stranger find impossible to believe?
+The train has arrived with your front door. Someone is knocking.
+Bring back the first object. Let it settle our argument.
+Keep the scene. Change which team makes the offer.
+One more entrance. Bring the person who ordered it.
+What did you hear when the lights went out?
+together
+Begin at M.
+Your hands have discovered a small animal. Keep presenting.
+Why has the moon submitted a travel claim?
+Halve the time. Keep the final decision.
+Freeze. What else could this position mean?
+I will supply the voice. Let the lamp get the last word.
+A wedding toast.
+`.trim().split('\n')
 export function reply(card,beat,input){
  const noun=input.split(/\s+/).filter(w=>w.length>3).pop()?.replace(/[^\p{L}\p{N}’'-]/gu,'')||card.focus.toLowerCase()
  const prompts=[
@@ -57,5 +95,7 @@ export function reply(card,beat,input){
  if(card.name==='The Alphabet Door')return 'Next letter · '+String.fromCharCode(65+(beat+12)%26)
  if(card.name==='Change the Forecast')return ['A confession.','The last will.','A wrestling final.','Your wedding toast.'][beat%4]
  if(card.name==='Status Seesaw')return beat%2?'Ask me for permission to continue.':'Make me ask you for permission.'
+ const id=cards.findIndex(c=>c.name===card.name)
+ if(id>=0&&!input&&beat%3===0)return sparks[id]
  return prompts[beat%prompts.length]
 }

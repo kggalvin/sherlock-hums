@@ -1,8 +1,7 @@
-import {sets,stories} from './scenes.mjs?v=41c75354fe03'
-import {Procession,nest} from './nest.js?v=41c75354fe03'
-import {dress,undress,scenery,photo} from './atelier.js?v=41c75354fe03'
-import {common,rooms,roomIndex} from './scenes.mjs?v=41c75354fe03'
-import {backdrop,table} from './salon.js?v=41c75354fe03'
+import {Procession,nest} from './nest.js?v=7ff94a62765c'
+import {dress,undress,scenery,photo} from './atelier.js?v=7ff94a62765c'
+import {sets,stories,common,rooms,roomIndex} from './scenes.mjs?v=7ff94a62765c'
+import {backdrop,table} from './salon.js?v=7ff94a62765c'
 const ink='#181815',paper='#fffef6'
 const svg=(view,body)=>'<svg viewBox="'+view+'" aria-hidden="true" fill="'+paper+'" stroke="'+ink+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'+body+'</svg>'
 const props={
@@ -236,7 +235,6 @@ export class Parlour extends PropShelf{
        a.el.style.setProperty("--roll",layout[i].roll+"deg")
      }else a.adjust=shift
    }
-   this.note.hidden=!s.show?.murder||!s.show.clue
    const places=Object.fromEntries(common.map(key=>[key,[props[key].x,props[key].y]]))
    const [a,b]=rooms[scene].slice(2)
    if(set)return this.display(s,{[a]:set==='news'?[.075,.68]:[.1,.9],[b]:set==='news'?[.92,.65]:[.91,.9]})

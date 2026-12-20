@@ -2,7 +2,7 @@ import {book,role,verbs,words,clamp,fresh,visible,tick,action,instruction} from 
 import {plate} from './plates.js'
 import {Tracker,safe} from './tracking.js'
 import {Room} from './room.js'
-import {mount,validCard} from './improv.js'
+import {mount,validCard} from './improv.js?v=7ff94a6'
 const $=id=>document.getElementById(id)
 const devices=$('devices'),panel=devices.parentElement
 const face=$('print'),initial=()=>({p:[.5,.5],seen:false,manual:false,jaw:false})
@@ -181,7 +181,7 @@ function show(s){
  $('game').disabled=$('home').disabled=$('slow').disabled=$('restart').disabled=$('again').disabled=!room.host
  $('again').textContent=room.host?'Another round ↻':'Waiting for the host'
  $('name').textContent=q.name;$('tag').textContent=q.tag;$('how').textContent=q.how
- $('controls').replaceChildren();$('box').hidden=j===11
+ $('controls').replaceChildren();$('box').hidden=j===11;$('prompt').hidden=j!==11
  active('slow',s.slow)
  if(j===0)for(const k of new Set(verbs))button(words[k],'pose',k)
  if(j===1)button('Hold open','hold','jaw',true)
@@ -192,7 +192,12 @@ function show(s){
  if(j===8)for(let k=0;k<5;k++)button(String(k+1),'guess',k)
  if(j===11){
    $('rehearse').hidden=false
-   course=mount($('rehearse'),value=>dispatch('card',value),s.n)
+   course=mount($('rehearse'),value=>dispatch('card',value),s.n,(name,direction,line)=>{
+     $('assignment').textContent=name;$('direction').textContent=direction
+     $('returned').textContent=line
+   })
+   $('quick').onclick=()=>course.advance()
+   $('another').onclick=()=>course.change()
  }
  $('finish').hidden=true
 }

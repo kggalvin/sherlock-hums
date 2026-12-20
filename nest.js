@@ -72,12 +72,14 @@ export class Procession{
        const step=s.show?.trail?.[i]||{x:i/s.players.length,v:0}
        const a=this.screens.get(id)
        if(!a)return
-       const [x,y]=tunnel(step.x+dt*step.v)
+       const lap=step.x+dt*step.v
+       const [x,y]=tunnel(lap)
        const w=s.players.length>5?.147:.181
        a.el.style.left=x*100+'%';a.el.style.top=(y+(step.v<0?.034:-.034))*100+'%'
        a.el.style.width=w*100+'%'
-       a.el.classList.toggle('turned',step.v<0)
-       a.el.classList.toggle('contact',s.now+dt-step.last<1200)
+       if(step.v)a.el.classList.toggle('turned',tunnel(lap+step.v*110)[0]<x)
+       a.el.classList.toggle('contact',s.now+dt-step.last<1250)
+       a.el.classList.toggle('carrying',s.me===id&&!!box?.next)
        a.seat={x,y:y+w*.8,w}
      })
      if(!s.paused&&!s.show?.finished&&!matchMedia('(prefers-reduced-motion: reduce)').matches)this.frame=requestAnimationFrame(move)

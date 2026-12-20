@@ -103,3 +103,5 @@ h3{font-size:clamp(25px,2.45vw,43px);letter-spacing:-.038em;margin:.34em 0}
  #controls button{padding:.55em .72em}
  #controls [data-kind=guess]{min-width:10%}
 }
+#prompt{border-top:1px solid;margin-top:.8em;padding-top:.4em}
+#returned{color:var(--red);font:italic 1.24rem Georgia,serif}

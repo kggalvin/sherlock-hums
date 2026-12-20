@@ -2,8 +2,8 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Wrong Body · Little games</title>
-<link rel="stylesheet" href="./lab.css"><link rel="icon" href="../strings.svg">
-<script type="module" src="./desk.js"></script>
+<link rel="stylesheet" href="./lab.css?v=7ff94a6"><link rel="icon" href="../strings.svg">
+<script type="module" src="./desk.js?v=7ff94a6"></script>
 </head>
 <body>
 <header><a href="../../graphogram/games/">← Little games</a><span id="network" role="status">Solo · 1–5 players</span>
@@ -28,6 +28,10 @@
 <div id="tally" class="mono"></div><h3 id="cue"></h3><button class="hot" id="begin" hidden>Begin</button><div id="controls"></div>
 <p id="how"></p>
 <div class="bar"><button id="restart">Restart</button><button id="slow" aria-pressed="false">Slow</button></div>
+</div>
+<div id="prompt" hidden>
+<h3 id="assignment"></h3><p id="direction"></p><p id="returned"></p>
+<div class="bar"><button id="quick">Next cue</button><button id="another">Shuffle</button></div>
 </div>
 <div id="devices" hidden>
 <div class="bar"><button id="cam" aria-pressed="false">Camera</button><button id="mic" aria-pressed="false">Mic</button><button id="sound" aria-pressed="false">Tones</button></div>

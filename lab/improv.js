@@ -1,10 +1,10 @@
-import {cards,reply} from './improv-cards.mjs'
+import {cards,reply} from './improv-cards.mjs?v=7ff94a6'
 const text=(s,n=250)=>typeof s==='string'&&s.length<=n
 const valid=c=>!!c&&text(c.name,65)&&text(c.focus,50)&&text(c.tradition,50)&&text(c.play,360)&&text(c.solo,360)&&Number.isInteger(c.min)&&c.min>=2&&c.min<=5
 export function validCard(v){
  return valid(v?.card)&&Number.isInteger(v.beat)&&v.beat>=0&&text(v.line,200)&&text(v.cue)
 }
-export function mount(root,send,n){
+export function mount(root,send,n,prompt){
  let current,session,voice=false,alive=true,working=false
  const key='little-games/improv/1'
  let local=[]
@@ -103,6 +103,8 @@ export function mount(root,send,n){
  }
  return {
    open(){start(cards[0])},
+   advance(){$('offers').requestSubmit()},
+   change(){start(all[Math.floor(Math.random()*all.length)])},
    update(v){
      if(!validCard(v))return
      current=v
@@ -113,6 +115,7 @@ export function mount(root,send,n){
      $('second').textContent=solo?c.play:c.solo
      $('line').textContent=v.line?'Cast — '+v.line:''
      $('answer').textContent='Understudy — '+v.cue
+     prompt(c.name,$('task').textContent,v.beat?v.cue:'')
      speak(v.beat?v.cue:$('task').textContent)
    },
    close(){alive=false;session?.destroy();if(voice)speechSynthesis.cancel()}

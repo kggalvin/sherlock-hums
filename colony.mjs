@@ -1,6 +1,6 @@
 // The host advances a continuous lap counter per ant. An integer change
 // in the relative lap means they met, even if two polls were far apart.
-import {roomIndex,stories} from './scenes.mjs?v=41c75354fe03'
+import {roomIndex,stories} from './scenes.mjs?v=7ff94a62765c'
 export const inNest=r=>r.format==='murder'&&stories[roomIndex(r)]?.set==='nest'
 const crew=r=>r.players.filter(p=>!p.gone)
 export function startTrail(r,now){
