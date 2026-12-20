@@ -31,7 +31,7 @@ const filmHome=chooser==='film'
 if(filmHome){
  document.body.classList.add('filmHome')
  $('showname').innerHTML='<span>Cold Read</span>'
- document.title='Cold Read · Little games'
+ document.title='Cold Read · gamebrain'
  document.querySelector('.genre').textContent='Live cinema for 1–8 · No rehearsal'
  document.querySelector('#front footer').innerHTML='<span>Camera &amp; mic optional · No recording</span>'
  document.querySelector('#front [data-do=host]').firstChild.textContent='Direct '

@@ -1,10 +1,10 @@
 # Sherlock Hums · GitHub Pages edition
 
-[Sherlock Hmmms · Wireframe](https://kggalvin.github.io/sherlock-hums/wireframe.html) and [Sherlock Hums · Original](https://kggalvin.github.io/sherlock-hums/) open separate investigation rooms. [Little games](https://kggalvin.github.io/graphogram/games/) links to the other games. The wireframe edition uses Graphogram’s CC0 portrait rig in `portraits/`.
+[Sherlock Hmmms · Wireframe](https://kggalvin.github.io/sherlock-hums/wireframe.html) and [Sherlock Hums · Original](https://kggalvin.github.io/sherlock-hums/) open separate investigation rooms. [gamebrain](https://kggalvin.github.io/graphogram/games/) links to the other games. The wireframe edition uses Graphogram’s CC0 portrait rig in `portraits/`.
 
 **Quick start** — In Wireframe, choose **Play solo**, or **Host a show** for up to eight participants including AI players. Original hosts can seat six. Share the three-letter code with friends. Both editions accept older eight-character links. Lock the lobby after everyone arrives. Keep the host tab open and awake. Leaving or reloading it ends the room.
 
-**Cast and games** — Use **+ AI** in the lobby or choose a player under **Invite + → Invite an AI**. Adding an AI during play deals a fresh round. Choose another title from Little games and send that title’s invitation. Each room stays with its original game.
+**Cast and games** — Use **+ AI** in the lobby or choose a player under **Invite + → Invite an AI**. Adding an AI during play deals a fresh round. Choose another title from gamebrain and send that title’s invitation. Each room stays with its original game.
 
 **Midnight Murder** — One player is the killer. Show a prop or fake an alibi. Check the witness clue, question the two guests who claim the same prop, then vote. The killer escapes on a tie. Missing seats are filled automatically for small groups. In solo play, a scripted AI slips up in the first case. Deal again to play the killer yourself. Later deals are random. The host tab stores the full deal. Guests see their own card, and the TV view omits private cards. Play with a trusted host.
 
