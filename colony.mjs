@@ -1,13 +1,13 @@
 // The host advances a continuous lap counter per ant. An integer change
 // in the relative lap means they met, even if two polls were far apart.
-import {roomIndex,stories} from './scenes.mjs?v=7ff94a62765c'
+import {roomIndex,stories} from './scenes.mjs?v=307e5605548a'
 export const inNest=r=>r.format==='murder'&&stories[roomIndex(r)]?.set==='nest'
 const crew=r=>r.players.filter(p=>!p.gone)
 export function startTrail(r,now){
  delete r.colony
  if(!inNest(r)||!r.take?.murder||r.take.finished)return
  const cast=crew(r)
- r.colony={time:now,ants:cast.map((p,i)=>({
+ r.colony={time:r.paused||now,seed:crypto.getRandomValues(new Uint32Array(1))[0],ants:cast.map((p,i)=>({
    id:p.id,x:i/cast.length,v:(i%2?-1:1)*(1+.071*i)/22000,
    mail:[],next:'',sent:'',touch:0
  }))}
@@ -48,7 +48,7 @@ export function carry(r,p,b){
 }
 export function trailView(r,p,now){
  if(!r.colony||!inNest(r))return null
- const {time,ants}=r.colony,me=ants.find(a=>a.id===p.id)
- return {trail:ants.map(({x,v,last})=>({x:r.take.finished?x:x+v*((r.paused||now)-time),v:r.paused||r.take.finished?0:v,last})),
+ const {time,ants,seed}=r.colony,me=ants.find(a=>a.id===p.id)
+ return {trail:ants.map(({x,v,last},i)=>({seed:i?undefined:seed,facing:Math.sign(v),x:r.take.finished?x:x+v*((r.paused||now)-time),v:r.paused||r.take.finished?0:v,last})),
    box:{mail:me.mail,next:me.next,sent:me.sent}}
 }

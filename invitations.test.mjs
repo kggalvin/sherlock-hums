@@ -25,3 +25,17 @@ test('both editions expose the same studio controls to the show engine',async()=
   assert.ok(original?.includes('id="tiles"'))
   assert.equal(await studio('wireframe.html'),original)
 })
+
+test('A programme code cannot put a Sherlock guest into Cold Read',async()=>{
+  const db=memoryStore()
+  const request=(op,format,code)=>handle(new Request('https://localhost/',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({op,format,name:op,code,ink:true})
+  }),db)
+  const host=await (await request('create','film')).json()
+  const wrong=await request('join','murder',host.state.code)
+  assert.equal(wrong.status,400)
+  const guest=await (await request('join','film',host.state.code)).json()
+  assert.equal(guest.state.format,'film')
+  assert.equal(guest.state.players.length,2)
+})

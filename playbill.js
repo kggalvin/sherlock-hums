@@ -1,6 +1,7 @@
-import {scripts} from './cinema.mjs?v=7ff94a62765c'
-import {btn,line,esc,guest,programme,renderBoard,renderFile} from './ui.js?v=3575b7ef4bb2'
-export const games=[
+import {scripts} from './cinema.mjs?v=307e5605548a'
+import {btn,line,esc,guest,programme,renderBoard,renderFile} from './ui.js?v=307e5605548a'
+import {stories} from './scenes.mjs?v=307e5605548a'
+const games=[
  ['murder','Midnight Murder','Find the killer'],
  ['shoulder','Over Your Shoulder','Catch a lie'],
  ['mystery','The Missing Hum','Truth or dare'],
@@ -18,15 +19,13 @@ const instructions={
  radio:'Conduct four notes. Everyone else copies. A match scores one. A perfect group earns the conductor two.',
  show:'Choose a line or improvise one. Perform it. Six scenes, then awards.'
 }
-export function help(format){
+export function help(format,nest=false){
+ if(nest)return '<h4>The Queen Is Dead</h4><p>Find the poisoner. Every passing ant swaps a hint. Type a note and press Carry to send it privately at your next crossing. Turn around to change who you meet.</p><p>Choose an alibi, compare the props and open the witness clue. Vote together. A tie lets the poisoner escape.</p>'
  const items=games.filter(([k])=>!format||format===k)
  return items.map(([k,n])=>'<details '+(format?'open':'')+'><summary>'+n+'</summary><p>'+instructions[k]+'</p></details>').join('')+
    '<p class="micro">Make it up. Pass anytime. Ask before recording. Mic and camera start off.</p>'
 }
-export function menu(op,selected){
- return games.map(([k,n,hint])=>'<button class="choice" data-do="'+op+'" data-val="'+k+'"><b>'+n+'</b><span>'+(k===selected?'Replay':hint)+' ↗</span></button>').join('')
-}
-export const gameTitle=s=>s.format==='film'?'Cold Read':s.format==='murder'?(s.show?.story?.title||'Midnight Murder'):programme(s)
+export const gameTitle=s=>s.format==='film'?'Cold Read':s.format==='murder'?(s.show?.story?.title||stories[s.setting]?.title||'Midnight Murder'):programme(s)
 const title=s=>'<h3>'+esc(s)+'</h3>'
 const sub=s=>'<p>'+esc(s)+'</p>'
 const tag=s=>'<div class="mono">'+esc(s)+'</div>'
@@ -56,7 +55,7 @@ function murder(s,stage,host){
  if(t.finished){
    return tag(t.caught?'Caught':t.accused?'Wrong guest':'Tie · culprit escapes')+
     title(t.killer+' did it.')+(story?sub(t.caught?story.caught:story.escaped):'')+t.votes.map(q=>'<div class="player"><span>'+esc(q.name)+'</span>→ '+esc(q.vote)+'</div>').join('')+
-    (host?line(btn('Deal again','cut'),btn('Games','games','btn bordered')):'')
+    (host?line(btn('Deal again','cut'),btn('Lobby','reset','btn bordered')):'')
  }
  if(s.phase==='alibi'){
    if(!m)return title('Seal your alibis')+sub(t.scene)
@@ -76,7 +75,7 @@ function shoulder(s,stage,host){
  const t=s.show,m=stage?null:t.mine
  const who=t.partners.find(q=>q.id===s.me)?.name
  if(t.finished)return title(t.sub)+tag(t.foiled+' correct · '+t.fooled+' fooled')+
-   (!stage?line(btn('Receipts ↓','credits','link'),host?btn('Games','games'):''):'')
+   (!stage?line(btn('Receipts ↓','credits','link'),host?btn('Lobby','reset'):''):'')
  if(s.phase==='huddle')return title('They’re conspiring.')+sub('At least one label is a lie.')+next(host,'Call back')
  if(s.phase==='unmask')return title('The truth')+t.receipts.map(q=>'<div class="receipt"><strong>+'+q.points+'</strong><b>'+esc(q.partner)+(q.actual===q.claim?' told the truth':' lied')+'</b><p>'+esc(q.sender+' → '+q.name+' · '+q.actual)+'</p></div>').join('')+next(host,t.bar===t.limit?'Scores':'Next')
  if(!m)return title(s.phase==='pack'?'Choose a gift':'Watch the mime')
@@ -111,7 +110,7 @@ export function board(s,stage){
     line(btn(s.players.length===1?'Play with AI':s.format==='film'?'Cast →':'Warm up →','start'),s.standins?.length?btn('+ AI','bot','btn bordered'):'')+
     s.players.filter(q=>q.bot).map(q=>'<div class="player"><span>'+esc(q.name)+'</span>'+btn('Remove','remove','warning',q.id)+'</div>').join('')
    if(!host)return title('Waiting for the host')+sub(gameTitle(s))
-   return '<div class="formats">'+games.map(([k,n])=>btn(n,'format','smallbtn '+(s.format===k?'picked':''),k)).join('')+'</div>'+
+   return title(gameTitle(s))+
     (s.format==='mystery'?'<select id="casePick" aria-label="Case">'+s.cases.map((c,i)=>'<option value="'+i+'" '+(s.case.index===i?'selected':'')+'>'+esc(c)+'</option>').join('')+'</select>':'')+
     line(btn('Start →','start'),s.standins?.length?btn('+ AI','bot','btn bordered'):'')+
     (s.format==='murder'&&s.players.length<3?sub('AI fills empty seats.'):'')+

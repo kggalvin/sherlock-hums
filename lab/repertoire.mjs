@@ -1,5 +1,5 @@
 export const book=[
- ['specimen','Exquisite Assembly','face','Five people lend one feature each. Wake the borrowed face by following the cues.','Tap a named expression or perform it. Hold until the ink fills.'],
+ ['specimen','Exquisite Assembly','face','Cut out five expressions. Make them act.','After 3, 2, 1 hold the pose until the bar fills. Or tap the cue to print it.'],
  ['twins','Countermouth','face','One mouth opens as its twin shuts. Trade the note without breathing together.','Hold Open or open your mouth. Release to close. Odd and even seats alternate.'],
  ['shutter','Blink Heist','face','Steal a pearl while the witness blinks. Get caught and it slips back.','The thief holds Steal during a blink and releases before the eye opens. Everyone else closes their eyes or holds Blink.'],
  ['past','The Third Yesterday','hand','Plant three ghosts. The next player has to remember where they lived.','Point or drag to a spot, then Stamp. Your partner repeats the order from memory.'],
@@ -12,7 +12,10 @@ export const book=[
  ['carbon','Double Exposure','face','Several translucent portraits. One nose. Get everyone into register.','Move your nose to the cross. Drag to move your print. Hold the overlap together.'],
  ['class','The Understudy','none','A pocket improv school. Trade offers with an understudy or improvise with friends.','Choose an exercise below. Read the rule, take the stage and play the next offer.']
 ].map(([id,name,kind,tag,how])=>({id,name,kind,tag,how}))
+export const acts=['Yes','No','Suspicion','Laugh','Aria']
+export const countIn=s=>Math.max(0,Math.ceil(3-(s.t-s.a)))
 export const parts=['brow','left eye','right eye','nose','mouth']
+export const cutOrder=[0,2,4,1,3]
 export const verbs=['brow','blink','blink','smile','jaw']
 export const words={brow:'Raise brows',blink:'Blink',smile:'Smile',jaw:'Open mouth'}
 export const limb=['nose','left wrist','right wrist','left elbow','right elbow','left knee','right knee','left ankle','right ankle']
@@ -23,7 +26,7 @@ export const beat=t=>t%1
 const pick=n=>Math.floor(Math.random()*n)
 const spot=()=>[.2+Math.random()*.6,.2+Math.random()*.6]
 export function fresh(game=0,n=1,slow=false){
- return {game,n,slow,turn:0,points:0,t:0,a:0,fill:0,target:spot(),stamps:[],choices:[],marks:[],log:[],event:0,feedback:'',phase:'',k:pick(5),result:null,ready:[],joint:1,trail:[],held:[],ink:0,round:1,offset:game===0?pick(n):0}
+ return {game,n,slow,turn:0,points:0,t:0,a:0,fill:0,target:spot(),stamps:[],choices:[],marks:[],log:[],event:0,feedback:'',phase:'',k:game===0?0:pick(5),result:null,ready:[],joint:1,trail:[],held:[],ink:0,round:1,offset:game===0?pick(n):0}
 }
 export function role(s){
  const {game,turn,n,k}=s
@@ -35,7 +38,7 @@ const seat=i=>'Seat '+(i+1)
 export function instruction(s,me=0){
  const i=role(s),own=me===i,call=own?'You':seat(i),d=s.t-s.a
  switch(s.game){
-  case 0:return call+' · '+words[verbs[s.k]]+' / '+parts[s.k]
+  case 0:return s.awake?(s.act==null?'Direct the face':acts[s.act]):call+' · '+words[verbs[s.k]]+' / '+parts[s.k]
   case 1:return (me+s.turn)%2?'Close · leave the other mouth open':'Open · your turn to sing'
   case 2:return !own?'Blink to let the thief pass':s.blind?'Steal now':'Wait for a blink'
   case 3:return call+(s.stamps.length<3?' · Stamp '+(s.stamps.length+1)+' of 3':' · Find ghost '+(s.step+1))
@@ -51,8 +54,8 @@ export function instruction(s,me=0){
 }
 function advance(s,success=true,label=''){
  s.turn++;s.a=s.t;s.event++;s.fill=0;s.points+=Number(success);s.feedback=label||(success?'Together':'Try again');s.target=spot()
- s.k=s.game===0?(s.k+2)%5:pick(5)
- if(s.game===0&&s.turn%5===0)s.offset=(s.offset+1)%s.n
+ s.k=s.game===0?cutOrder[s.turn%5]:pick(5)
+ if(s.game===0&&s.turn===5){s.awake=true;s.center=[.5,.5]}
  if(s.game===4)s.joint=(s.joint+1)%(s.slow?5:9)
  if(s.game===8)s.marks=[]
  s.held=[]
@@ -64,6 +67,15 @@ function check(s,ok,dt,len){
 export function action(s,inputs,i,type,value){
  if(i<0||i>=s.n||s.waiting||s.over)return
  const d=s.t-s.a,own=i===role(s)
+ if(s.game===0){
+   if(s.awake){
+     if(type==='act'&&Number.isInteger(value)&&acts[value]){
+       s.act=value;s.a=s.t;s.event++
+     }
+     if(type==='move'&&Array.isArray(value)&&value.length===2&&value.every(Number.isFinite))s.center=value.map(clamp)
+   }else if(own&&type==='pose'&&value===s.k&&!countIn(s))advance(s)
+   return
+ }
  if(s.game===3&&own&&type==='stamp'){
    const p=inputs[i].p.slice()
    if(s.stamps.length<3){
@@ -96,7 +108,11 @@ export function tick(s,inputs,dt){
  s.t+=dt
  const i=role(s),v=inputs[i],d=s.t-s.a
  switch(s.game){
-  case 0:check(s,v[verbs[s.k]],dt,verbs[s.k]==='blink'?.09:.36);break
+  case 0:
+   if(s.awake){
+     if(d>2.2)s.act=null
+   }else if(!countIn(s))check(s,v[verbs[s.k]],dt,verbs[s.k]==='blink'?.09:.36)
+   break
   case 1:check(s,inputs.every((q,j)=>q.seen&&q.jaw===((j+s.turn)%2===0)),dt,.53);break
   case 2:{
     s.blind=s.n===1?d%2.1>1.23:inputs.some((p,j)=>j!==i&&p.blink)
@@ -134,7 +150,7 @@ export function tick(s,inputs,dt){
   case 10:check(s,inputs.every(v=>v.seen&&distance(v.p,s.target)<(s.slow?.15:.092)),dt,.72);break
  }
  const limit=[5,8,3,3,6,7,5,6,4,6,5][s.game]
- if(s.turn>=limit)s.over=true
+ if(s.game!==0&&s.turn>=limit)s.over=true
 }
 // The leader's memory holds sealed decisions. A guest gets only shared marks.
 export function visible(s){

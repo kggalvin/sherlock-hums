@@ -1,9 +1,9 @@
 // The same peer broker as Sherlock. A distinct namespace keeps the two
 // room types separate. No video or gesture data until the host admits a guest.
 import {Mesh} from './mesh.js?v=a917fab9926d'
-import {validHands,validRule} from './routes.mjs?v=c3077590300d'
-import {valid} from './strings.mjs?v=c3077590300d'
-const label='sticky-fingers-1',iceServers=[{urls:'stun:stun.l.google.com:19302'}]
+import {validHands,validRule} from './routes.mjs?v=307e5605548a'
+import {valid} from './strings.mjs?v=307e5605548a'
+const iceServers=[{urls:'stun:stun.l.google.com:19302'}]
 const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(3)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[n%24]).join('')
 export class Duet{
  constructor(ui){
@@ -20,6 +20,7 @@ export class Duet{
    }
  }
  async open(join=''){
+   const label=this.ui.label||'sticky-fingers-1'
    this.host=!join
    this.room=join||code()
    this.side=this.host?'left':'right'
@@ -82,11 +83,10 @@ export class Duet{
        return
      }
      if(data?.signal)this.mesh.signal(this.other,data.signal)
-     if(validHands(data?.hands))this.ui.fingers(data.hands,data.drawing===true)
+     if(validHands(data?.hands))this.ui.fingers(data.hands,data.drawing===true,data.cast)
      else if(data?.tips===null||valid(data?.tips))this.ui.fingers([data.tips,null],data.drawing===true)
-     if(typeof data?.theatre==='boolean')this.ui.theatre(data.theatre)
-     if(validRule(data?.rule))this.ui.route({mode:data.rule.mode,swap:data.rule.swap,picks:data.rule.picks})
-     if(Number.isInteger(data?.pluck)&&data.pluck>=0&&data.pluck<5)this.ui.note(data.pluck)
+     if(validRule(data?.rule))this.ui.route?.({mode:data.rule.mode,swap:data.rule.swap,picks:data.rule.picks})
+     if(Number.isInteger(data?.pluck)&&data.pluck>=0&&data.pluck<5)this.ui.note?.(data.pluck)
    })
    const lost=()=>{if(current())this.end('Partner left. Camera and mic off.')}
    c.on('error',lost);c.on('close',lost)

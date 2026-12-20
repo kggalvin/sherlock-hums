@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <script>
+const legacy=new URL(location.href)
+const showPath={film:'cold-read',shoulder:'over-your-shoulder',jam:'borrowed-voices',radio:'pirate-choir',show:'chatbots'}[legacy.searchParams.get('game')]
+if(typeof showPath==='string'){
+ legacy.searchParams.delete('game')
+ location.replace('../graphogram/games/'+showPath+'.html'+legacy.search+legacy.hash)
+}
 if(new URLSearchParams(location.search).get('game')==='snap'){
  location.replace(new URL('../graphogram/shape-tag/'+location.hash,location.href))
 }
@@ -12,13 +18,15 @@ if(new URLSearchParams(location.search).get('game')==='snap'){
 <meta name="theme-color" content="#f6f5ef">
 <link rel="icon" href="./hmmms.svg">
 <title>Sherlock Hmmms · Little games</title>
-<link rel="modulepreload" href="./show.js?v=7ff94a62765c">
+<link rel="modulepreload" href="./show.js?v=307e5605548a">
 <script src="./foyer.js?v=9786456c002a"></script>
 <link rel="stylesheet" href="./studio.css?v=995bac9b348a">
 <link rel="stylesheet" href="./shoulder-art.css?v=995bac9b348a">
 <link rel="stylesheet" href="./wire.css?v=f5655ce48ba6">
 <link rel="modulepreload" href="./wire-art.js?v=f1d4902175fa">
-<link rel="stylesheet" href="./stage.css?v=7ff94a62765c">
+<link rel="stylesheet" href="./stage.css?v=307e5605548a">
+<link rel="stylesheet" href="./nest.css?v=307e5605548a">
+<link rel="stylesheet" href="./camera-view.css?v=307e5605548a">
 </head>
 <body>
 <div id="wrap">
@@ -43,7 +51,7 @@ if(new URLSearchParams(location.search).get('game')==='snap'){
 <main id="studio" hidden>
 <div class="bar">
   <div><span class="mono" id="phase"></span><h2 id="caseTitle"></h2></div>
-  <div class="invite"><button id="gamesButton" class="btn bordered" data-do="games" hidden>Games</button><button data-do="copy" id="code"></button><button class="btn primary" data-do="invite">Invite <b>+</b></button></div>
+  <div class="invite"><button data-do="copy" id="code"></button><button class="btn primary" data-do="invite">Invite <b>+</b></button></div>
 </div>
 <div class="stage">
   <section class="floor">
@@ -56,6 +64,7 @@ if(new URLSearchParams(location.search).get('game')==='snap'){
       <div class="tools">
         <button data-do="mic" id="mic"></button>
         <button data-do="cam" id="cam"></button>
+        <button id="grade" title="Switch camera color on this screen"></button>
         <button data-do="chat" id="chatB"></button>
         <button data-do="agent" id="agentB"></button>
         <button data-do="desk" id="deskB"></button>
@@ -78,5 +87,5 @@ if(new URLSearchParams(location.search).get('game')==='snap'){
 <dialog id="sheet"><div class="bar"><h3 id="label"></h3><button id="x" aria-label="Close dialog" data-do="close">×</button></div><div id="inside"></div></dialog>
 <div id="toast" role="status" hidden></div>
 <noscript>Turn on JavaScript to join the show.</noscript>
-<script type="module" src="./show.js?v=7ff94a62765c"></script>
+<script type="module" src="./show.js?v=307e5605548a"></script>
 </body></html>

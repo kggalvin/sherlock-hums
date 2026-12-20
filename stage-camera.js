@@ -71,7 +71,7 @@ export class StageCameras extends Portraits {
    if(candidates.some(s=>(s.lastMeasure||0)<(seat.lastMeasure||0)))return
    try{
      if(!this.fitter){
-       this.fitter=new Worker(new URL('./costume-worker.js?v=7ff94a62765c',import.meta.url))
+       this.fitter=new Worker(new URL('./costume-worker.js?v=307e5605548a',import.meta.url))
        this.fitter.onerror=()=>this.stopFit(true)
        this.fitter.onmessage=({data})=>{
          const job=this.measuring

@@ -1,0 +1,22 @@
+/* The camera worker places the centre of the face at (50%, 37%).
+   Keep this point fixed as the six legs and the abdomen turn underneath. */
+#tiles[data-set=nest] .soil{display:block;width:100%;height:100%}
+#studio #tiles.parlour[data-set=nest] .tile{transform:translate(-50%,-37%)}
+#tiles.parlour[data-set=nest] .formic{
+ position:absolute;inset:37% auto auto 50%;width:297%;height:297%;
+ transform:translate(-50%,-50%);pointer-events:none
+}
+#studio #tiles.parlour[data-set=nest] .tile :is(.mask,.cutout){background:#ceb489}
+#studio #tiles.parlour[data-set=nest] .tile .mask svg{filter:grayscale(1) sepia(.55) contrast(1.24)}
+#studio #tiles.parlour[data-set=nest] .tile .caption{
+ inset:67% auto auto 50%;font-size:clamp(8px,1.62cqw,14px);max-width:78%;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:.07em .29em;
+ border:0;border-radius:0
+}
+#studio #tiles.parlour[data-set=nest] .tile.label-above .caption{top:auto;bottom:93%}
+#studio #tiles.parlour[data-set=nest] .tile.contact .caption{color:#fff5e2;background:#89210e}
+#tiles.parlour[data-set=nest] .tile:is(.contact,.carrying):after{
+ width:18%;height:12%;top:13%;left:66%;transform:rotate(12deg);z-index:4
+}
+#studio #tiles.parlour[data-set=nest] .tile .exhibit{inset:13% auto auto 15%}
+#tiles.parlour[data-set=nest] .letter{width:9%}

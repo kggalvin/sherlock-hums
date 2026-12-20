@@ -58,7 +58,7 @@ export class Instrument{
    if(!this.enabled)return
    if(!this.notes[i]){
      if(!info)return
-     this.addBank()
+     while(!this.notes[i])this.addBank()
    }
    const {o,v,filter}=this.notes[i],time=this.ctx.currentTime
    const kind={glass:'sine',reed:'sawtooth',wire:'triangle'}[voice]

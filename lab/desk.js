@@ -1,5 +1,6 @@
-import {book,role,verbs,words,clamp,fresh,visible,tick,action,instruction} from './repertoire.mjs'
-import {plate} from './plates.js'
+import {stylePlate} from './identities.js?v=307e5605548a'
+import {acts,countIn,parts,book,role,verbs,words,clamp,fresh,visible,tick,action,instruction} from './repertoire.mjs?v=307e5605548a'
+import {plate,clearCuts} from './plates.js?v=307e5605548a'
 import {Tracker,safe} from './tracking.js'
 import {Room} from './room.js'
 import {mount,validCard} from './improv.js?v=7ff94a6'
@@ -34,11 +35,7 @@ for(const [j,q] of book.entries()){
  link.href='#'+q.id
  link.innerHTML=`<div class="label"><span>Fig. ${j+1}</span><span>${q.kind==='none'?'improv':q.kind}</span></div><canvas width="500" height="300"></canvas><b>${q.name}</b>`
  link.onclick=e=>{e.preventDefault();choose(j)}
- const s=fresh(j,2);s.k=4;
- if(j===9)s.trail=Array.from({length:45},(_,i)=>[.5+.32*Math.sin(i*Math.PI/15),.5+.34*Math.cos(i*Math.PI/10+.4)])
- s.t=1;s.target=[.23,.38];s.stamps=[[.27,.33],[.53,.63],[.71,.25]]
- const dummy=[{p:[.43,.48],jaw:true},{p:[.59,.55],blink:true}]
- plate(link.querySelector('canvas'),s,dummy,[],0,true)
+ stylePlate(link.querySelector('canvas'),j)
  $('plates').append(link)
  $('game').add(new Option(q.name,j))
 }
@@ -137,7 +134,7 @@ $('mic').onclick=()=>room.mesh.toggleMic()
 function dispatch(type,value,index=me()){
  if(!state||state.over)return
  if(!room.host)return room.emit('action',{game:state.game,type,value})
- if(type==='begin'){state.waiting=false;return}
+ if(type==='begin'){if(state.waiting){state.waiting=false;state.a=state.t}return}
  if(type==='card'&&state.game===11&&validCard(value)){
    state.card=value;state.rev=(state.rev||0)+1;course?.update(value)
  }else action(state,inputs(),index,type,value)
@@ -154,17 +151,45 @@ function button(title,type,value,hold=false){
    b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>toggle(false)
    b.onkeydown=e=>{if(['Space','Enter'].includes(e.code)){e.preventDefault();toggle(true)}}
    b.onkeyup=b.onblur=()=>toggle(false)
- }else b.onclick=()=>{
-   if(type==='pose'){
-     const expiry=performance.now()+535
-     pad.seen=true;held.add(value);b.classList.add('active')
-     const group=$('controls')
-     setTimeout(()=>{if(group.contains(b)){held.delete(value);b.classList.remove('active')}},expiry-performance.now())
-   }else dispatch(type,value)
- }
+ }else b.onclick=()=>dispatch(type,value)
  $('controls').append(b)
 }
+$('color').onclick=()=>{
+ const bw=document.body.classList.toggle('bw')
+ active('color',!bw);$('color').textContent=bw?'B&W':'Color'
+}
+let controlsKey='',position
+function compose(s){
+ const isMine=role(s)===me(),count=countIn(s)
+ const key=[s.turn,s.waiting,isMine].join()
+ face.classList.toggle('awake',!!s.awake)
+ if(key!==controlsKey){
+   controlsKey=key
+   $('controls').replaceChildren()
+   $('slow').hidden=!!s.awake
+   if(s.awake){
+     acts.forEach((name,i)=>button(name,'act',i))
+     $('how').textContent='Drag the face or use the arrow keys. Cue an action together. Restart clears the prints.'
+   }else if(!s.waiting&&isMine)button('Print · '+words[verbs[s.k]],'pose',s.k)
+ }
+ set($('cue'),s.waiting?'Camera or paper?':instruction(s,me()))
+ set($('tally'),s.waiting?'Five cuts · one face':s.awake?'5 / 5 · Perform':
+   'Cut '+(s.turn+1)+' / 5 · '+(count?'Ready in '+count:'Hold now'))
+ set($('takes'),s.awake?'Drag to move':s.waiting?'Live camera or paper cutouts':'Seat '+(role(s)+1)+' · '+parts[s.k])
+ for(const b of $('controls').children){
+   b.disabled=!s.awake&&!!count
+   if(s.awake)activeButton(b,+b.dataset.key===s.act)
+ }
+ if(!s.awake&&!s.waiting&&count!==beat){beat=count;tone(count?9:17)}
+}
+function activeButton(b,on){if(b.getAttribute('aria-pressed')!==String(on))b.setAttribute('aria-pressed',on)}
 function show(s){
+ clearCuts()
+ position=null;controlsKey=''
+ document.body.dataset.game=s?String(s.game):'catalog'
+ $('printShop').hidden=s?.game!==0
+ $('memory').textContent=s?.game===0?'Five cropped stills stay in each browser for this round. Restart or leave to clear them.':''
+ $('begin').textContent=s?.game===0?'Start countdown':'Begin'
  state=s;painted=-1;event=-1;beat=-1;sung=-1;held.clear();pad=initial();manualUntil=0;revision=-1
  course?.close();course=null
  $('rehearse').hidden=true;$('rehearse').replaceChildren()
@@ -182,8 +207,12 @@ function show(s){
  $('again').textContent=room.host?'Another round ↻':'Waiting for the host'
  $('name').textContent=q.name;$('tag').textContent=q.tag;$('how').textContent=q.how
  $('controls').replaceChildren();$('box').hidden=j===11;$('prompt').hidden=j!==11
- active('slow',s.slow)
- if(j===0)for(const k of new Set(verbs))button(words[k],'pose',k)
+ $('slow').hidden=false;active('slow',s.slow)
+ if(j===0){
+   $('name').innerHTML='<span>Exquisite</span> <span>Assembly</span>'
+   if(s.waiting)$('how').textContent='Turn on Camera for temporary face crops, or leave it off for paper. After 3, 2, 1 hold the pose or tap Print.'
+   compose(s)
+ }
  if(j===1)button('Hold open','hold','jaw',true)
  if(j===2){button('Blink','hold','blink',true);button('Steal','hold','pinch',true)}
  if(j===3)button('Stamp','stamp',0)
@@ -203,7 +232,7 @@ function show(s){
 }
 function choose(game,slow=false){
  if(!room.host)return tell('The host chooses the next experiment.')
- const s=game===null?null:{...fresh(game,room.ids.length,slow),serial:Math.random(),waiting:[5,7,8].includes(game)}
+ const s=game===null?null:{...fresh(game,room.ids.length,slow),serial:Math.random(),waiting:[0,5,7,8].includes(game)}
  show(s)
  if(s&&game===11)course.open()
  if(room.links.size)room.emit('frame',s?visible(s):null)
@@ -216,6 +245,12 @@ $('again').onclick=$('restart').onclick=()=>choose(state.game,state.slow)
 $('slow').onclick=()=>choose(state.game,!state.slow)
 function move(e){
  const box=face.getBoundingClientRect()
+ if(state?.awake){
+   const cx=((e.clientX-box.x)/box.width*1000-257)/486
+   const cy=((e.clientY-box.y)/box.height*600-204)/188
+   position=[clamp(cx),clamp(cy)]
+   return
+ }
  pad={manual:true,seen:true,p:[clamp((e.clientX-box.x)/box.width),clamp((e.clientY-box.y)/box.height)]}
  manualUntil=performance.now()+2300
 }
@@ -224,7 +259,9 @@ face.onpointermove=e=>{if(face.hasPointerCapture(e.pointerId))move(e)}
 face.onkeydown=e=>{
  if(!e.key.startsWith('Arrow'))return
  e.preventDefault()
+ if(state?.awake)pad.p=position||state.center
  pad={manual:true,seen:true,p:[clamp(pad.p[0]+.04*((e.key==='ArrowRight')-(e.key==='ArrowLeft'))),clamp(pad.p[1]+.055*((e.key==='ArrowDown')-(e.key==='ArrowUp')))]}
+ if(state?.awake)position=pad.p
  manualUntil=performance.now()+3000
 }
 function frame(now){
@@ -238,6 +275,9 @@ function frame(now){
    for(const k of held)value[k]=true
    signals.set(room.id,value)
    const rows=inputs()
+   if(position&&state.awake&&(room.host||now-transmitted>64)){
+     dispatch('move',position);position=null
+   }
    if(room.host)tick(state,rows,dt)
    if(now-transmitted>64&&room.ids.length>1){
      room.emit('input',value)
@@ -261,15 +301,18 @@ function frame(now){
      }
      if(z!==11){
        $('begin').hidden=!s.waiting
-       set($('cue'),s.waiting?'Ready when you are':instruction(s,me()))
-       set($('tally'),s.points+' '+(s.points===1?'point':'points')+' · '+(s.feedback||'Take one'))
-       for(const b of $('controls').children){
-         b.disabled=!!s.waiting||(z===3||z===7||z===8)&&role(s)!==me()||z===8&&elapsed<3.6||z===6&&(s.ready.includes(me())||!!s.result)
+       if(z===0)compose(s)
+       else {
+         set($('cue'),s.waiting?'Ready when you are':instruction(s,me()))
+         set($('tally'),s.points+' '+(s.points===1?'point':'points')+' · '+(s.feedback||'Take one'))
+         for(const b of $('controls').children){
+           b.disabled=!!s.waiting||(z===3||z===7||z===8)&&role(s)!==me()||z===8&&elapsed<3.6||z===6&&(s.ready.includes(me())||!!s.result)
+         }
        }
      }
      if(s.over){
        $('finish').hidden=false;set($('result'),s.points+' / '+s.turn+' together')
-      }else if(now-painted>40){
+     }else if(now-painted>40){
        painted=now
        plate(face,s,rows,videos(),me())
      }
@@ -283,7 +326,7 @@ const first=book.findIndex(q=>q.id===location.hash.slice(1))
 if(first!==-1)choose(first)
 const code=new URLSearchParams(location.search).get('join')
 if(/^[A-Z]{3}$/.test(code||'')){$('door').querySelector('input').value=code;$('door').showModal()}
-window.onpagehide=()=>{room.close();tracker?.close();course?.close();audio?.close()}
+window.onpagehide=()=>{clearCuts();room.close();tracker?.close();course?.close();audio?.close()}
 window.onpageshow=e=>{if(e.persisted)location.reload()}
 window.onblur=()=>held.clear()
 requestAnimationFrame(frame)

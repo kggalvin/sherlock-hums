@@ -105,3 +105,10 @@ h3{font-size:clamp(25px,2.45vw,43px);letter-spacing:-.038em;margin:.34em 0}
 }
 #prompt{border-top:1px solid;margin-top:.8em;padding-top:.4em}
 #returned{color:var(--red);font:italic 1.24rem Georgia,serif}
+body:not(.bw) #people .actor video{filter:none}
+#print.awake{cursor:grab}
+#print.awake:active{cursor:grabbing}
+#printShop{margin-top:.7em;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.4em;font-size:.9rem}
+#printShop select{max-width:145px;padding:.38em}
+#devices .bar{flex-wrap:wrap}
+#controls button[aria-pressed=true]{background:var(--red);color:var(--paper)}

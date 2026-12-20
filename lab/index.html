@@ -2,10 +2,11 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Wrong Body · Little games</title>
-<link rel="stylesheet" href="./lab.css?v=7ff94a6"><link rel="icon" href="../strings.svg">
-<script type="module" src="./desk.js?v=7ff94a6"></script>
+<link rel="stylesheet" href="./lab.css?v=307e5605548a"><link rel="icon" href="../strings.svg">
+<script type="module" src="./desk.js?v=307e5605548a"></script>
+<link rel="stylesheet" href="./identities.css?v=307e5605548a">
 </head>
-<body>
+<body data-game="catalog">
 <header><a href="../../graphogram/games/">← Little games</a><span id="network" role="status">Solo · 1–5 players</span>
 <div><button id="invite">Invite</button><button id="join">Join</button><button hidden id="copy"></button><button hidden id="leave">Leave</button></div></header>
 <main>
@@ -19,6 +20,10 @@
 <div>
 <div id="surface"><canvas width="1000" height="600" id="print" tabindex="0" aria-label="Interactive stage"></canvas>
 <div id="finish" hidden><p id="result"></p><button id="again">Another round ↻</button></div></div>
+<div id="printShop" hidden>
+<label>Print <select id="treatment"><option value="tear">Cut &amp; paste</option><option value="op">Optical</option><option value="ink">Etching</option></select></label>
+<span id="takes"></span>
+</div>
 <div id="people"></div>
 </div>
 <aside>
@@ -34,9 +39,9 @@
 <div class="bar"><button id="quick">Next cue</button><button id="another">Shuffle</button></div>
 </div>
 <div id="devices" hidden>
-<div class="bar"><button id="cam" aria-pressed="false">Camera</button><button id="mic" aria-pressed="false">Mic</button><button id="sound" aria-pressed="false">Tones</button></div>
+<div class="bar"><button id="cam" aria-pressed="false">Camera</button><button id="color" aria-pressed="true">Color</button><button id="mic" aria-pressed="false">Mic</button><button id="sound" aria-pressed="false">Tones</button></div>
 <p id="signal" role="status"></p>
-<small>Optional camera shares your full frame and gestures with the room. Tracking runs here. No recording.</small>
+<small>Optional camera shares your full frame and gestures with the room. Tracking runs here. <span id="memory"></span></small>
 </div>
 </aside></div>
 <section id="rehearse" hidden></section>

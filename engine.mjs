@@ -1,6 +1,6 @@
-import {rooms,objects} from './scenes.mjs?v=7ff94a62765c'
-import * as film from './cinema.mjs?v=7ff94a62765c'
-import * as murder from './murder.mjs?v=7ff94a62765c'
+import {rooms,objects} from './scenes.mjs?v=307e5605548a'
+import * as film from './cinema.mjs?v=307e5605548a'
+import * as murder from './murder.mjs?v=307e5605548a'
 // The Bureau never receives media. It responds to player choices, reactions and elapsed time.
 import * as cast from './standins.mjs?v=96dde2dd0d50'
 import * as radio from './radio.mjs?v=96dde2dd0d50'

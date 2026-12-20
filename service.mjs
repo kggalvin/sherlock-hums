@@ -1,4 +1,4 @@
-import {create,add,view,change,tick,check,Fault,text} from './engine.mjs?v=7ff94a62765c'
+import {create,add,view,change,tick,check,Fault,text} from './engine.mjs?v=307e5605548a'
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ'
 const newCode=()=>[...crypto.getRandomValues(new Uint8Array(3))].map(n=>alphabet[n%alphabet.length]).join('')
 const reply=(obj,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})
@@ -28,6 +28,7 @@ async function run(b,db,ice,runtime){
     check(old&&!old.room.closed,'No open room with that code.',404)
     const {room:r,version}=old
     if(guest){
+      check(!b.format||b.format===r.format,'That code belongs to another game. Use its invite link.')
       const p=add(r,b.name,now)
       if(await db.put(code,r,version))return {state:visible(r,p,now),token:p.token,ice:iceConfig(ice)}
       continue

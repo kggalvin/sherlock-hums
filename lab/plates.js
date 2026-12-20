@@ -1,7 +1,35 @@
-import {parts,role,loop} from './repertoire.mjs'
-const paper='#f4f1e7',ink='#191914',red='#da381a',blue='#123ca0',grey='#bbb7a9',tau=Math.PI*2
-const colors=[red,blue,'#146741','#822e52','#695200']
+import {parts,role,loop,verbs,countIn,cutOrder} from './repertoire.mjs?v=307e5605548a'
+const tau=Math.PI*2
+const films=new Map()
+export function clearCuts(){films.clear()}
+const features=[[497,104,246,91],[374,219,224,133],[626,218,223,133],[498,326,146,136],[500,459,284,137]]
+const ratios=[.93,.42,.42,.47,.68]
+let lastGame,stock
+function palette(game){
+ if(game!==lastGame){
+   lastGame=game
+   const style=getComputedStyle(document.body)
+   stock=['paper','ink','red','blue','grey'].map((name,i)=>style.getPropertyValue('--print-'+name).trim()||
+    ['#f4f1e7','#191914','#da381a','#123ca0','#bbb7a9'][i])
+ }
+ return stock
+}
+// One transparent work surface per feature, discarded when the cast changes.
+// Capture locally from the same mirrored square used by the tracker.
+function still(video,face,k){
+ if(!face||!video?.videoWidth||video.readyState<2||!video.srcObject?.getVideoTracks().length)return null
+ const [,,w,h]=features[k],c=document.createElement('canvas')
+ c.width=w;c.height=h
+ const ctx=c.getContext('2d'),W=video.videoWidth,H=video.videoHeight,m=Math.min(W,H)
+ const sw=m*face[6]*ratios[k],sh=sw*h/w,[x,y]=face[k]
+ ctx.translate(w,0);ctx.scale(-1,1)
+ ctx.drawImage(video,(W-m)/2+(1-x)*m-sw/2,(H-m)/2+y*m-sh/2,sw,sh,0,0,w,h)
+ return c
+}
 export function plate(canvas,s,inputs,videos=[],player=0,small=false){
+ const [paper,ink,red,blue,grey]=palette(s.game)
+ const colors=[red,blue,'#146741','#822e52','#695200']
+ const grade=document.body.classList.contains('bw')?'grayscale(1) contrast(1.2)':'none'
  const g=canvas.getContext('2d'),d=s.t-s.a,i=role(s),v=inputs[i],n=inputs.length
  g.setTransform(canvas.width/1000,0,0,canvas.height/600,0,0)
  g.fillStyle=paper;g.fillRect(0,0,1000,600)
@@ -80,7 +108,7 @@ export function plate(canvas,s,inputs,videos=[],player=0,small=false){
    if(!video||video.readyState<2||!video.srcObject?.getVideoTracks().length)return false
    const W=video.videoWidth,H=video.videoHeight,m=Math.min(W,H)
    g.save();g.beginPath();g.rect(x-w/2,y-h/2,w,h);g.clip()
-   g.globalAlpha=alpha;g.filter='grayscale(1) contrast(1.26)'
+   g.globalAlpha=alpha;g.filter=grade
    g.translate(x,y);g.scale(-1,1)
    const sw=Math.max(.04,size)*m,sh=sw*h/w
    g.drawImage(video,(W-m)/2+(1-centre[0])*m-sw/2,(H-m)/2+centre[1]*m-sh/2,sw,sh,-w/2,-h/2,w,h)
@@ -91,7 +119,7 @@ export function plate(canvas,s,inputs,videos=[],player=0,small=false){
    g.save()
    g.beginPath();g.ellipse(x,y,w/2,h/2,0,0,tau);g.clip()
    dot(x,y,w/2,paper,null,1,h/2)
-   const use=face&&image(j,x,y,w,h,face[part],face[6]*[.93,.42,.42,.47,.68][part])
+   const use=face&&image(j,x,y,w,h,face[part],face[6]*ratios[part])
    if(!use)print(x,y,w*.86,h*.7,()=>organ(part,q,j))
    g.restore();dot(x,y,w/2,null,ink,2,h/2)
  }
@@ -101,20 +129,89 @@ export function plate(canvas,s,inputs,videos=[],player=0,small=false){
  }
  switch(s.game){
  case 0:{
-   rays(500,300,232,630,184,ink,.35)
-   for(let j=0;j<13;j++)dot(500,300,261-j*6,paper,ink,1,296-j*7)
-   const features=[[497,109,232,95],[374,224,223,133],[626,224,223,133],[498,329,146,136],[500,460,274,136]]
-   features.forEach(([x,y,w,h],k)=>{
-     const j=(k+s.offset)%n,dir=k===2||k===3?1:-1
-     cut(k,j,x,y,w,h)
-     if(k===s.k)dot(x,y,w/2+4,null,red,8,h/2+4)
-     const end=dir<0?116:884
-     line([[x+dir*w*.5,y],[end,y]],red,3)
-     if(!small){
-       g.fillStyle=paper;g.fillRect(end-84,y-41,168,81)
-       text(parts[k],end,y-7,24);text('No. '+(j+1),end,y+23,22,colors[j])
+   const treatment=document.getElementById('treatment').value,tear=treatment==='tear',op=treatment==='op'
+   const [bg,fg,accent,spot]=tear?['#fff3cf','#121110','#ff2879','#beff33']:
+     op?['#fbf9ff','#160668','#ff3d13','#70ffe8']:['#f3eddf','#181609','#b2200c','#f7eabc']
+   const [cx,cy]=s.center||[.5,.5],act=s.act
+   const wave=Math.sin(d*10)*Math.min(1,Math.max(0,(2.2-d)*2))
+   const bend=act===0?wave*.14:0,shake=act===1?wave:0
+   const x0=s.awake?257+486*cx+shake*34:500,y0=s.awake?204+cy*188+bend*112:300
+   const scale=s.awake?.74:1
+   g.fillStyle=bg;g.fillRect(0,0,1000,600)
+   if(tear||op){
+     const X=op?x0:770,Y=op?y0:90
+     for(let j=0;j<52;j++){
+       const t=tau*j/52
+       line([[X,Y],[X+1250*Math.cos(t),Y+1250*Math.sin(t)],[X+1250*Math.cos(t+.055),Y+1250*Math.sin(t+.055)],[X,Y]],fg,1,fg)
      }
-   });break
+     if(tear){
+       dot(160,482,229,accent)
+       for(let j=0;j<19;j++)dot(160,482,11+j*12,null,fg,5)
+       path('M680 603L980 136L1000 132V600Z',spot,fg)
+     }
+   }else rays(x0,y0,205,790,206,fg,.39)
+   g.save();g.translate(x0,y0)
+   g.rotate(act===2?-.17:shake*.12)
+   g.scale(scale,scale*(1+bend));g.translate(-500,-300)
+   for(let j=0;j<13;j++)dot(500,303,287-j*5,bg,fg,op?3:1,303-j*5)
+   if(tear){
+     path('M285 156L634 38L772 272L545 560L291 470Z',accent,fg,4)
+     path('M245 290L660 80L665 402L358 438Z',spot,fg)
+   }
+   const countdown=countIn(s)
+   features.forEach(([x,y,w,h],k)=>{
+     const j=(k+s.offset)%n,q=inputs[j],current=!s.awake&&k===s.k
+     // The order is 0, 2, 4, 1, 3. A capture follows the host's cue.
+     const complete=s.turn>cutOrder.indexOf(k)
+     if(complete&&!films.has(k))films.set(k,still(videos[j],q.face,k))
+     const photo=films.get(k),mouth=k===4,eye=k===1||k===2
+     const active=s.awake&&(q[verbs[k]]||mouth&&(act===3||act===4)||eye&&act===2)
+     let sy=1,dx=0,dy=0,sx=1
+     if(s.awake){
+       if(eye)sy=(q.blink||act===2&&k===2)?.22:1
+       if(k===0)dy=(q.brow?-24:0)+(act===2?-22:0)
+       if(k===3)dx=act===1?wave*19:0
+       if(mouth){
+         sy=act===4?1.17+.21*wave:act===3?.91+.34*Math.sin(23*d):q.jaw?1.21:.68
+         sx=act===4?.68:act===3||q.smile?1.21:1
+       }
+     }
+     g.save();g.translate(x+dx,y+dy)
+     g.rotate(tear?[-.09,.12,-.13,.135,-.05][k]:0)
+     if(k===0&&act===2)g.rotate(.28)
+     g.scale(sx,sy)
+     const border=current?accent:fg,f=current?9:3
+     const cutout=new Path2D()
+     if(tear){
+       const X=w*.51,Y=h*.52
+       cutout.moveTo(-X,-Y);cutout.lineTo(.31*X,-Y*1.1);cutout.lineTo(.35*X,-Y*.94);cutout.lineTo(X,-Y*.98);cutout.lineTo(X*.9,Y);cutout.lineTo(-.22*X,Y*.91);cutout.lineTo(-X,Y*1.06);cutout.closePath()
+     }else cutout.ellipse(0,0,w/2,h/2,0,0,tau)
+     if(tear){
+       g.save();g.translate(10,9);g.fillStyle=fg;g.fill(cutout);g.restore()
+     }
+     g.fillStyle=bg;g.fill(cutout)
+     g.save();g.clip(cutout)
+     if(photo){
+       g.filter=grade;g.drawImage(photo,-w/2,-h/2,w,h)
+     }else if(complete||!q.face||!image(j,0,0,w,h,q.face[k],q.face[6]*ratios[k])){
+       const pose=complete?{[verbs[k]]:!s.awake||active}:q
+       print(0,0,w*.85,h*.73,()=>organ(k,pose,j))
+     }
+     g.restore();g.strokeStyle=border;g.lineWidth=f;g.stroke(cutout);g.restore()
+   })
+   g.restore()
+   canvas.dataset.crops=[...films.values()].filter(Boolean).length
+   if(!s.awake){
+     const stamp=(x,y,word,color,size,angle,fgColor)=>{
+       g.save();g.translate(x,y);g.rotate(angle);g.font='900 '+size+'px Arial,sans-serif'
+       const w=g.measureText(word).width+32
+       g.fillStyle=color;g.fillRect(-w/2,-size*.72,w,size*1.44)
+       g.fillStyle=fgColor;g.textAlign='center';g.fillText(word,0,size*.34);g.restore()
+     }
+     stamp(128,102,parts[s.k].toUpperCase(),fg,32,-.12,bg)
+     stamp(869,475,s.waiting?'1 / 5':countdown?String(countdown):'NOW',spot,countdown&&!s.waiting?118:62,.13,fg)
+   }
+   break
  }
  case 1:{
    for(let j=0;j<2;j++){

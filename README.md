@@ -1,14 +1,14 @@
 # Sherlock Hums · GitHub Pages edition
 
-[Sherlock Hmmms · Wireframe](https://kggalvin.github.io/sherlock-hums/wireframe.html) and [Sherlock Hums · Original](https://kggalvin.github.io/sherlock-hums/) share invitation codes. [Little games](https://kggalvin.github.io/graphogram/games/) links to the other games. The wireframe edition uses Graphogram’s CC0 portrait rig in `portraits/`.
+[Sherlock Hmmms · Wireframe](https://kggalvin.github.io/sherlock-hums/wireframe.html) and [Sherlock Hums · Original](https://kggalvin.github.io/sherlock-hums/) open separate investigation rooms. [Little games](https://kggalvin.github.io/graphogram/games/) links to the other games. The wireframe edition uses Graphogram’s CC0 portrait rig in `portraits/`.
 
-**Quick start** — In Wireframe, choose **Play solo → Midnight Murder**, or **Host a show** for up to eight participants including AI players. Original hosts can seat six. Share the three-letter code with friends. Both editions accept older eight-character links. Lock the lobby after everyone arrives. Keep the host tab open and awake. Leaving or reloading it ends the room.
+**Quick start** — In Wireframe, choose **Play solo**, or **Host a show** for up to eight participants including AI players. Original hosts can seat six. Share the three-letter code with friends. Both editions accept older eight-character links. Lock the lobby after everyone arrives. Keep the host tab open and awake. Leaving or reloading it ends the room.
 
-**Cast and games** — Use **+ AI** in the lobby or choose a player under **Invite + → Invite an AI**. Adding an AI during play deals a fresh round. The Wireframe host can use **Games** to end a round, clear its chat and switch games with the same cast and room code. Choose **Back to lobby** to invite more people.
+**Cast and games** — Use **+ AI** in the lobby or choose a player under **Invite + → Invite an AI**. Adding an AI during play deals a fresh round. Choose another title from Little games and send that title’s invitation. Each room stays with its original game.
 
 **Midnight Murder** — One player is the killer. Show a prop or fake an alibi. Check the witness clue, question the two guests who claim the same prop, then vote. The killer escapes on a tie. Missing seats are filled automatically for small groups. In solo play, a scripted AI slips up in the first case. Deal again to play the killer yourself. Later deals are random. The host tab stores the full deal. Guests see their own card, and the TV view omits private cards. Play with a trusted host.
 
-**Over Your Shoulder** — Pack a gift. Your shoulder partners leave for seven seconds to swap parcels and forge labels. Mime your gift and decide whether to believe your partner. Tap your partner on the video or focus it and use the arrow keys to switch shoulders. Open **Agent** for a closer look. [Preview the eight shoulder partners](https://kggalvin.github.io/sherlock-hums/shoulder-cast.html) against light or dark backgrounds. Each Wireframe game includes both shapes, even with two seats. With your camera on, the creature follows the slope of your shoulder as you lean or step back. Each browser estimates the position from the silhouette and only shares your side choice. Keep your shoulders in view. Hair, raised arms and tight crops can obscure the outline. If tracking drops out, the creature holds briefly before returning to a fixed perch.
+[Over Your Shoulder](https://kggalvin.github.io/graphogram/games/over-your-shoulder.html) — Pack a gift. Your shoulder partners leave for seven seconds to swap parcels and forge labels. Mime your gift and decide whether to believe your partner. Tap your partner on the video or focus it and use the arrow keys to switch shoulders. Open **Agent** for a closer look. [Preview the eight shoulder partners](https://kggalvin.github.io/sherlock-hums/shoulder-cast.html) against light or dark backgrounds. Each Wireframe game includes both shapes, even with two seats. With your camera on, the creature follows the slope of your shoulder as you lean or step back. Each browser estimates the position from the silhouette and only shares your side choice. Keep your shoulders in view. Hair, raised arms and tight crops can obscure the outline. If tracking drops out, the creature holds briefly before returning to a fixed perch.
 
 **Voices** mutes the cast on your device. By default, the game plays the studio recordings, loading each additional character’s lines on demand. Choose **Agent → Speaking voice** for an English voice installed on your device, if available. Captions remain visible. Private suggestions are quiet unless you request playback. Use headphones to keep them private.
 
@@ -67,6 +67,8 @@ This repository publishes directly from the root of `main` using GitHub Pages. A
 
 See GitHub’s [publishing source instructions](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) and [site setup guide](https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site). Treat every file here as public.
 
+To preview the collection, place this checkout in `sherlock-hums/` next to `graphogram/` and serve their parent directory. Visit `/graphogram/games/`. The two Pages sites share browser modules under the same origin.
+
 For a local preview, run `python3 -m http.server 4177 --bind 127.0.0.1` in this folder and open [localhost](http://127.0.0.1:4177/). Opening a file directly may block browser modules.
 
 ## How the room works
@@ -78,7 +80,7 @@ For a local preview, run `python3 -m http.server 4177 --bind 127.0.0.1` in this 
 
 The spoken scripts were rendered offline using [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) with [Kokoro ONNX](https://github.com/thewh1teagle/kokoro-onnx). The game sends no text to a speech service. The humming track was made with the same Web Audio synthesizer used in the game. Bundled software and font licenses are in `peer-licenses.txt`, `qr-license.txt` and `fonts/`.
 
-## [Cold Read](https://kggalvin.github.io/sherlock-hums/wireframe.html?game=film)
+## [Cold Read](https://kggalvin.github.io/graphogram/games/cold-read.html)
 
 Choose a script for two or three, recast if desired and press **Action**. If a trio needs a third reader, a temporary stand-in joins for that scene. The current actor passes each line to the next reader. The director can also advance, rewind or call another take. Optional device voices read the stand-in roles. Extra players get a cutaway as a witness. The room does not record. In a live staging, substitute printed cue cards and sound operators for the browser prompts.
 
@@ -97,7 +99,7 @@ Each script has two movable objects. Tap to pick one up, drag to place it in the
 | Ten to Twelve | Letter and watch | [Forward deck of Imperator](https://www.loc.gov/item/2014693491/) |
 | Port of Entry | Apple and spyglass | [Office in the Sun Building](https://www.loc.gov/resource/cph.3b30034/) |
 
-## [Sticky Fingers](https://kggalvin.github.io/sherlock-hums/sticky.html)
+## [Sticky Fingers](https://kggalvin.github.io/graphogram/games/sticky-fingers.html)
 
 Start alone with a paper hand and a simulated mirror, or invite one person via a three-letter room code. The host admits the other player. Camera and mic start off. **Camera** sends a white-background cutout. **Person + hands** combines the body silhouette and tracked fingers. **Hands only** keeps live camera texture inside the estimated hand outlines. Mask edges can include nearby details. When the person detector fails, only hand cutouts are used. A failed hand tracker stops the camera. Raise one or two hands per camera. The left player controls 1 and 2. The right player controls 3 and 4. With cameras off, tap **+ Hand** on either side in solo play. The data channel carries up to ten fingertip positions per player, routing choices, plucks and WebRTC signaling. Each browser synthesizes the instrument locally. Play with headphones or use the drawn hands without camera access.
 
@@ -105,9 +107,9 @@ Either player can change the connections. **Pairs** matches fingers across the s
 
 Drag a fingertip to retune it, stretch the distance between hands, or use keys 1–5. The instruments use the same tuning on both devices. Timbre and mute are local. Use Leave to release devices.
 
-### [Marionettes](https://kggalvin.github.io/sherlock-hums/sticky.html?play=marionettes)
+### [Marionettes](https://kggalvin.github.io/graphogram/games/marionettes.html)
 
-The same admitted pair can switch between strings and a vertical puppet stage. Raise one hand each, or drag the paper fingers. The outer fingers carry the wrists, the next two lift the knees, and the middle finger bears the head. Each browser simulates a carved bird and a moon with hinged limbs, gravity, taut and slack strings, and a floor. They share the finger positions, so the swing may differ a little across connections. See the [V&A on string puppets](https://media.vam.ac.uk/media/documents/legacy_documents/file_upload/17583_file.pdf) and [position based dynamics](https://matthias-research.github.io/pages/publications/posBasedDyn.pdf).
+Choose from fourteen figures. Two puppeteers can each use one or two hands across the whole stage. The thumb and pinky pull the wrists, index and ring lift knees and the middle finger carries the head. With camera off, drag a palm or fingertips. Use Mirror for a solo duet. Color and the stage palette affect only your screen.
 
 ### Shared sets and cases
 
@@ -115,11 +117,13 @@ In Midnight Murder, choose **Scene**. The original six rooms are joined by a nes
 
 [The Queen Is Dead](https://kggalvin.github.io/sherlock-hums/wireframe.html?game=ants) starts inside the nest. Each crossing automatically swaps a line with another ant. Write and carry a replacement for the next encounter or turn around to change course. Other guests and the TV do not see the note. The game host runs the simulation and has access to the room state. Use fictional messages. The nest replaces the ordinary shelf with a moving cast.
 
-[Live from My House](https://kggalvin.github.io/sherlock-hums/wireframe.html?game=film&scene=news) begins with a fictional script. **Load news & weather** fetches a recent space headline from [Spaceflight News API](https://api.spaceflightnewsapi.net/v4/docs/) unless the director supplies a headline. The optional city goes to [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api) and its coordinates are used to fetch [modelled conditions](https://open-meteo.com/en/docs). Weather data by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), rounded and converted for reading. This is a noncommercial prototype. Check region, source and UTC times before reading. Each take uses a fixed edition, so load again for new data. [The Good Suit](https://kggalvin.github.io/sherlock-hums/wireframe.html?game=film&scene=mirror) cycles the wardrobe at each affirmation.
+[Live from My House](https://kggalvin.github.io/graphogram/games/cold-read.html?scene=news) begins with a fictional script. **Load news & weather** fetches a recent space headline from [Spaceflight News API](https://api.spaceflightnewsapi.net/v4/docs/) unless the director supplies a headline. The optional city goes to [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api) and its coordinates are used to fetch [modelled conditions](https://open-meteo.com/en/docs). Weather data by [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), rounded and converted for reading. This is a noncommercial prototype. Check region, source and UTC times before reading. Each take uses a fixed edition, so load again for new data. [The Good Suit](https://kggalvin.github.io/graphogram/games/cold-read.html&scene=mirror) cycles the wardrobe at each affirmation.
 
 ### [The Wrong Body](https://kggalvin.github.io/sherlock-hums/lab/)
 
 A dozen camera and performance studies share a 1–5 player room. Start alone with the buttons or motion controls. Invite a friend and admit them when prompted. Use the experiment selector to change games without leaving the room. A seat change restarts the current exercise. The camera and microphone are optional. The lab sends full video to admitted peers if enabled. Keep rooms private. The host relays gesture data and decides the score.
+
+In Exquisite Assembly, choose Camera or start with paper. Each countdown leads to one expression. Hold the expression or tap Print. Each browser keeps five small crops in memory until the cast or round changes. After the last cut, drag the face or use arrow keys and cue an action on every screen. Print style and color stay local.
 
 The browser fetches the MediaPipe face or pose model on demand when using the camera. Manual controls remain available. The Understudy includes 36 original exercise adaptations, a rule-based partner and a browser language model option where supported. See the [research, controls and test plan](./lab/field-notes.html). Run the tests with `node --test *.test.mjs`.
 

@@ -1,7 +1,7 @@
-import {Procession,nest} from './nest.js?v=7ff94a62765c'
-import {dress,undress,scenery,photo} from './atelier.js?v=7ff94a62765c'
-import {sets,stories,common,rooms,roomIndex} from './scenes.mjs?v=7ff94a62765c'
-import {backdrop,table} from './salon.js?v=7ff94a62765c'
+import {Procession,nest} from './nest.js?v=307e5605548a'
+import {dress,undress,scenery,photo} from './atelier.js?v=307e5605548a'
+import {sets,stories,common,rooms,roomIndex} from './scenes.mjs?v=307e5605548a'
+import {backdrop,table} from './salon.js?v=307e5605548a'
 const ink='#181815',paper='#fffef6'
 const svg=(view,body)=>'<svg viewBox="'+view+'" aria-hidden="true" fill="'+paper+'" stroke="'+ink+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'+body+'</svg>'
 const props={

@@ -25,11 +25,6 @@ export const programme=s=>({radio:'Pirate Choir',show:formatName,shoulder:should
 export const guest=(s,id)=>s.players.find(p=>p.id===id)
 export const rules='<p><b>Get everyone on the call.</b> Host a game and send the invitation. Up to six people can join with a screen name. Alone? Start with a stand-in or pick up to five. These built-in players take their own turns without an account.</p>'+
   '<h4>Case files</h4><ol><li>Choose truth or dare when the light finds you. Speak, mime, sing, type or pass. Inventing is allowed.</li><li>Coil adds a twist. The others can applaud or send a second twist. A completed turn gets one point plus one per clap. Every turn releases evidence, even a pass.</li><li>Three alibis check out. Everyone votes privately for the remaining suspect. A correct vote earns three points. Highest approval wins.</li></ol>'+
-  '<h4>'+formatName+'</h4><p>Make a live broadcast, give advice, shoot an imaginary film, sing in a chorus, stage a coup and give awards. Read your own assignment. Choose a cue or write one, then play it out. After everyone responds, the show moves on. Every contribution gets a point. Only humans decide the coup.</p>'+
-  '<h4>'+shoulderName+'</h4><p>Pack a secret gift with your AI partner. The partners fly off together and may switch the labels. On their return, mime your gift to its recipient and watch your sender. Trust your partner’s claim or call a bluff. A correct read earns two points. You get one more when your recipient reads their label correctly. Play three rounds, with or without a camera.</p>'+
-  '<h4>'+jamName+'</h4><p>Sing, play or make noises together. Tap <b>Enable the mix</b> to hear the shared effects here. Until then you hear the usual call. You control the microphone and can bypass all effects on your device at any time. Use headphones if you switch on monitoring to hear yourself.</p>'+
-  '<p>Start on your own channel. Trade controls with another player. The agents take over, then you choose the sounds while they ride the faders. The test sound works without a microphone. The four dots mark the beat, though everyone’s network delay is different.</p>'+
-  '<h4>Pirate Choir</h4><p>Conduct four notes with your hand. The listeners try to match the melody. Each correct echo earns one point. A perfect ensemble gives two points to the conductor. A dissenter can steal the baton.</p>'+
   '<p>The room runs inside the host’s tab. Keep it open and awake. Closing or reloading that tab ends the call.</p><p>Velvet cues the lights, audio mix and chorus. Moth whispers privately. Coil complicates everything. Use <b>Agent</b> to summon the choir or change your costume.</p>'+
   '<p class="micro">Mic and camera start off. Only you can switch them on. Other players may hear or see what you send. The game does not record media. No personal secrets required.</p>'
 export const resetBtn=()=>btn('Back to lobby','reset','btn primary wide')
@@ -117,7 +112,7 @@ export function renderBoard(s,stage){
  if(s.paused)return title('Hold that thought.')+para('The host paused the show. Video chat is still live.')+(host?btn('Resume','pause'):claim)
  if(s.phase==='lobby'){
   const isShow=s.format==='show',music=s.format==='radio'
-  return tag('Pick a programme')+(host?'<div class="formats">'+['mystery','show','radio','shoulder','jam'].map((n,i)=>btn(['Mystery','Variety','Choir',shoulderName,jamName][i],'format','smallbtn '+(n===s.format?'picked':''),n)).join('')+'</div>':'')+
+  return tag('Case file')+
    (s.format==='jam'?title(jamName)+para('A live jam in four movements. Trade control of your voices with the other players and the agents. Effects start off on every device. A mic is optional.'):
     s.format==='shoulder'?title(shoulderName)+para('Pack a secret gift with the tiny AI on your shoulder. The partners sneak off to forge labels. Mime your gift and catch a lie before time runs out.'):
     music?title('Pirate Choir')+para('Conduct with one hand. Guess the tune. Everyone’s mistakes become the harmony.'):isShow?title(formatName)+para('Six acts. Get interviewed, make a silent film, sing with the agents and vote on a revolt.'):

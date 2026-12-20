@@ -13,9 +13,9 @@ test('The five-person specimen gives each seat a distinct cue',()=>{
  const {s,rows,run}=make(0,5)
  const actors=new Set()
  for(let j=0;j<5;j++){
-   actors.add(role(s));rows[role(s)][verbs[s.k]]=true;run(10)
+   actors.add(role(s));rows[role(s)][verbs[s.k]]=true;run(53);assert.equal(s.turn,j);for(let t=0;t<20&&s.turn===j;t++)run()
  }
- assert.equal(actors.size,5);assert.equal(s.points,5);assert.ok(s.over)
+ assert.equal(actors.size,5);assert.equal(s.points,5);assert.ok(s.awake);assert.ok(!s.over)
 })
 test('Twin opposites and the blinking witness use different simultaneous constraints',()=>{
  const {s,rows,run}=make(1,2)
@@ -59,4 +59,16 @@ test('Beat window, altered print, composite target and catalogue',()=>{
  assert.equal(new Set(book.map(q=>q.id)).size,12)
  assert.equal(new Set(cards.map(q=>q.name)).size,36)
  assert.ok(cards.every(c=>c.play&&c.solo&&reply(c,1,'Who is at the door?')))
+})
+
+test('The assembly opens a shared performance after five timed cuts',()=>{
+ const {s,send,run}=make(0,2)
+ for(let j=0;j<5;j++){
+   send('pose',s.k);assert.equal(s.turn,j)
+   run(62);send('pose',s.k,1-role(s));assert.equal(s.turn,j)
+   send('pose',s.k);assert.equal(s.turn,j+1)
+ }
+ send('move',[-1,.3]);send('move',[5,NaN]);assert.deepEqual(s.center,[0,.3])
+ send('act',3);send('act',5);assert.equal(s.act,3)
+ run(45);assert.equal(s.act,null)
 })

@@ -1,4 +1,4 @@
-import {fingertips,valid} from './strings.mjs?v=c3077590300d'
+import {fingertips,valid} from './strings.mjs?v=307e5605548a'
 
 // Every browser sees slots 1,2 on the left and slots 3,4 on the right.
 // Keep a gap when a hand disappears so manual connections never change hands.

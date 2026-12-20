@@ -1,43 +1,67 @@
-// A continuous section through a root system. Both lanes are the same
-// path with a slight offset so two exchanging messengers stay legible.
-const count=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
-export function tunnel(x){
- const a=x*2*Math.PI
- return [.5+.347*Math.cos(a)+.032*Math.sin(3*a),.48+.275*Math.sin(a)-.035*Math.cos(4*a)]
-}
+import {encounters,makeTrail,random} from './ant-trail.mjs?v=307e5605548a'
+import {antBody} from './ant-body.js?v=307e5605548a'
+
 export function nest(){
- let seed=42
- const roll=()=>((seed=seed*16807%2147483647)/2147483647)
- const path='M'+count(241,i=>tunnel(i/240).map((u,j)=>Math.round(u*(j?640:1000))).join(',')+' ')+'Z'
- return `<svg viewBox="0 0 1000 640" aria-hidden="true">
- <defs><pattern id="loam" width="95" height="90" patternUnits="userSpaceOnUse"><rect width="95" height="90" fill="#622219"/>
- ${count(90,i=>`<ellipse cx="${roll()*95}" cy="${roll()*90}" rx="${roll()*3}" ry="${roll()*1.5}" fill="${i%3?'#35182a':'#c5622c'}"/>`)}</pattern></defs>
- <rect width="1000" height="640" fill="url(#loam)"/>
- <g fill="none" stroke-linecap="round">
- ${count(17,i=>`<path d="M${i*64} -10q${roll()*200-100} 80 0 210t0 400" stroke="#ed8956" stroke-width="${roll()*6}"/>`)}
- ${['M340 -60Q200 130 198 280T-20 470','M1050 124Q742 90 706 480T470 680','M610 -80Q660 270 409 340T208 710'].map(d=>`<path d="${d}" stroke="#2c101a" stroke-width="78"/><path d="${d}" stroke="#ce5b28" stroke-width="63"/>`).join('')}
- <path d="${path}" stroke="#3c0c17" stroke-width="181"/><path d="${path}" stroke="#d55626" stroke-width="168"/>
- <path d="${path}" stroke="#fcbb74" stroke-width="139"/><path d="${path}" stroke="#ffd990" stroke-width="110"/>
- <path d="${path}" stroke="#af492e" stroke-width="2" stroke-dasharray="3 10"/>
- </g>
- <ellipse cx="500" cy="307" rx="134" ry="77" fill="#341421"/>
- ${count(30,i=>`<ellipse cx="${395+roll()*205}" cy="${273+roll()*68}" rx="13" ry="7" transform="rotate(${roll()*32-16} 490 309)" fill="#fff1b5" stroke="#7e411d" stroke-width="2"/>`)}
- <path d="M440 332L425 267 466 290 500 242 534 290 574 267 560 332Z" fill="#e7a222" stroke="#361417" stroke-width="6"/>
- <path d="M453 299L549 313 M465 314L544 289" stroke="#3c0f17" stroke-width="4"/>
- </svg>`
+ return '<canvas class="soil" width="1800" height="1152" aria-hidden="true"></canvas>'
 }
-const body=`<svg viewBox="0 0 160 160" class="formic" aria-hidden="true">
- <g fill="none" stroke="#271615" stroke-width="3" stroke-linecap="round">
- <path d="M70 54L38 26 9 23M92 51L105 17 127 3"/>
- <circle cx="9" cy="23" r="3"/><circle cx="127" cy="3" r="3"/>
- ${count(6,i=>`<path class="foot" d="M75 108L${5+i*26} ${89+(i%2)*12}l${i<3?-19:19} 48h${i<3?-10:10}" style="animation-delay:-${i%2*.19}s"/>`)}
- </g>
- <g fill="#251615" stroke="#110c09" stroke-width="2"><ellipse cx="70" cy="105" rx="24" ry="17"/><ellipse cx="39" cy="108" rx="11" ry="6"/><ellipse cx="8" cy="103" rx="29" ry="23"/></g>
- <path d="M-12 94Q1 80 21 91M4 81Q23 100 4 125M21 85Q36 103 21 121M58 101Q68 91 79 98" fill="none" stroke="#d46b37" stroke-width="3"/>
- </svg>`
+
+// A cut through the soil. Scratch the two banks along the actual route,
+// so nowhere on the map suggests a turn an ant can't take.
+function excavate(canvas,route,seed){
+ const g=canvas.getContext('2d'),rand=random(seed)
+ g.setTransform(canvas.width/1000,0,0,canvas.height/640,0,0)
+ g.fillStyle='#352d24';g.fillRect(0,0,1000,640)
+ const n=Math.ceil(route.length/1.25)
+ const banks=new Path2D(),edges=[]
+ for(const side of [-1,1]){
+   const points=[]
+   for(let i=0;i<n;i++){
+     const {x,y,dx,dy}=route.at(i/n),u=(side+2)+i/n*2*Math.PI
+     const w=53+4*Math.sin(9*u)+2*Math.sin(27*u)+Math.cos(42*u)+rand()*2
+     const nx=-dy*side,ny=dx*side
+     points.push({x:x+nx*w,y:y+ny*w,nx,ny})
+   }
+   banks.moveTo(points[0].x,points[0].y)
+   for(const p of points)banks.lineTo(p.x,p.y)
+   banks.closePath()
+   edges.push(points)
+ }
+ const grade=g.createLinearGradient(0,0,400,700)
+ grade.addColorStop(0,'#f2e6cb');grade.addColorStop(1,'#d2bb95')
+ g.fillStyle=grade;g.fill(banks,'evenodd')
+ g.lineWidth=.9;g.strokeStyle='#241b14';g.stroke(banks)
+ g.lineWidth=.44
+ for(const bank of edges){
+   for(const shift of [-3,3,6,10]){
+     g.beginPath()
+     for(const [i,p] of bank.entries()){
+       const d=shift+(rand()-.5)*1.42,x=p.x+p.nx*d,y=p.y+p.ny*d
+       if(i&&rand()>.11)g.lineTo(x,y)
+       else g.moveTo(x,y)
+     }
+     g.strokeStyle=shift>0?'#e4c89999':'#523e2a80';g.stroke()
+   }
+   g.beginPath()
+   for(const {x,y,nx,ny} of bank){
+     const d=rand()**2*14
+     g.moveTo(x,y);g.lineTo(x-nx*d-ny*d*.38,y-ny*d+nx*d*.38)
+   }
+   g.strokeStyle='#53371c66';g.stroke()
+ }
+ // Fine, irregular grain unifies the bank and the floor of the gallery.
+ for(let i=0;i<42000;i++){
+   g.fillStyle=i%3?'#180d0430':'#ffe7be50'
+   g.fillRect(rand()*1000,rand()*640,.25+rand()*1.1,.4+rand()*.6)
+ }
+}
+
 export class Procession{
  constructor(grid,screens,command,stage){
    this.screens=screens
+   this.art=new Map()
+   this.soil=grid.querySelector('.soil')
+   this.witness=grid.querySelector('.letter')
+   this.motion=matchMedia('(prefers-reduced-motion: reduce)')
    if(stage)return
    const form=this.form=document.createElement('form')
    form.className='trailPost'
@@ -52,8 +76,15 @@ export class Procession{
    }
  }
  set(s){
-   this.state=s;this.since=performance.now()
-   for(const a of this.screens.values())if(!a.el.querySelector('.formic'))a.el.insertAdjacentHTML('afterbegin',body)
+   const since=performance.now()
+   const seed=s.show?.trail?.[0]?.seed??(s.round||0)
+   if(this.seed!==seed){
+     this.seed=seed
+     this.route=makeTrail(seed)
+     excavate(this.soil,this.route,seed)
+     this.witness.style.left=this.route.letter.x/10+'%'
+     this.witness.style.top=this.route.letter.y/6.4+'%'
+   }
    const box=s.show?.mine?.box
    if(this.form){
      this.form.hidden=!box
@@ -66,31 +97,47 @@ export class Procession{
      }
    }
    cancelAnimationFrame(this.frame)
-   const move=now=>{
-     const dt=now-this.since
-     s.players.forEach(({id},i)=>{
-       const step=s.show?.trail?.[i]||{x:i/s.players.length,v:0}
-       const a=this.screens.get(id)
-       if(!a)return
-       const lap=step.x+dt*step.v
-       const [x,y]=tunnel(lap)
-       const w=s.players.length>5?.147:.181
-       a.el.style.left=x*100+'%';a.el.style.top=(y+(step.v<0?.034:-.034))*100+'%'
-       a.el.style.width=w*100+'%'
-       if(step.v)a.el.classList.toggle('turned',tunnel(lap+step.v*110)[0]<x)
-       a.el.classList.toggle('contact',s.now+dt-step.last<1250)
-       a.el.classList.toggle('carrying',s.me===id&&!!box?.next)
-       a.seat={x,y:y+w*.8,w}
-     })
-     if(!s.paused&&!s.show?.finished&&!matchMedia('(prefers-reduced-motion: reduce)').matches)this.frame=requestAnimationFrame(move)
+   const width=s.players.length>5?.113:.127
+   const ants=s.show?.trail||s.players.map((_,i)=>({x:i/s.players.length,v:0,facing:i%2?-1:1}))
+   for(const id of this.art.keys())if(!this.screens.has(id))this.art.delete(id)
+   for(const [i,{id}] of s.players.entries()){
+     const a=this.screens.get(id)
+     if(!a)continue
+     if(this.art.get(id)?.canvas.parentElement!==a.el){
+       const item=antBody(i%8)
+       this.art.set(id,item);a.el.prepend(item.canvas)
+     }
+     a.el.style.width=width*100+'%'
+     a.el.classList.remove('rear')
+     a.el.classList.toggle('carrying',s.me===id&&!!box?.next)
    }
-   move(this.since)
+   const moving=ants.some(a=>a.v)
+   let drawn=-Infinity
+   const move=now=>{
+     if(moving&&!this.motion.matches)this.frame=requestAnimationFrame(move)
+     if(now-drawn<22)return
+     drawn=now
+     const dt=now-since
+     const walkers=encounters(this.route,ants,dt)
+     walkers.forEach((w,i)=>{
+       const id=s.players[i]?.id,a=this.screens.get(id)
+       if(!a)return
+       a.el.style.left=w.x/10+'%'
+       a.el.style.top=w.y/6.4+'%'
+       const crowded=walkers.some(b=>b.y>w.y&&b.y-w.y<122&&Math.abs(b.x-w.x)<83)
+       a.el.classList.toggle('label-above',w.y>562||crowded&&w.y>88)
+       a.el.classList.toggle('contact',s.now+dt-ants[i].last<1100)
+       a.seat={x:w.x/1000,y:w.y/640+width*.8,w:width}
+       this.art.get(id).draw(w)
+     })
+   }
+   move(since)
  }
  close(){
    cancelAnimationFrame(this.frame);this.form?.remove()
-   for(const a of this.screens.values()){
-     a.el.querySelector('.formic')?.remove()
-     a.el.classList.remove('turned','contact')
-   }
+   this.witness.style.removeProperty('left');this.witness.style.removeProperty('top')
+   for(const item of this.art.values())item.canvas.remove()
+   this.art.clear()
+   for(const a of this.screens.values())a.el.classList.remove('contact','carrying','label-above')
  }
 }
