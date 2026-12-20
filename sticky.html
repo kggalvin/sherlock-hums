@@ -6,8 +6,8 @@
 <meta name="referrer" content="no-referrer">
 <title>Sticky Fingers · Little games</title>
 <link rel="icon" href="./strings.svg">
-<link rel="stylesheet" href="./sticky.css">
-<script type="module" src="./sticky.js"></script>
+<link rel="stylesheet" href="./sticky.css?v=6cd0b41cb32c">
+<script type="module" src="./sticky.js?v=6cd0b41cb32c"></script>
 </head>
 <body>
 <main>
@@ -33,6 +33,9 @@
 <button id="mic" aria-pressed="false">Mic off</button>
 <button id="sound" aria-pressed="false">Sound off</button>
 </div>
+<label>Mask<select id="mask" aria-label="Camera mask">
+<option value="person">Person + hands</option><option value="hands">Hands only</option>
+</select></label>
 <label>Strings<select id="voice" aria-label="Instrument">
 <option value="glass">Glass</option><option value="reed">Reed</option><option value="wire">Wire</option>
 </select></label>
@@ -40,7 +43,7 @@
 <div class="notes" aria-label="Pluck a string"></div>
 <p id="hint">Drag the drawing or turn on live video and raise one hand. Stretch for pitch. Flick a finger to pluck.</p>
 <details><summary>How to play</summary>
-<p>Invite a friend and keep this tab open. Share the link or three letters, then admit them. Each person controls their own camera and mic. Camera sends live video including your surroundings. Hand tracking runs here. Only the five fingertip positions are shared alongside the call.</p>
+<p>Invite a friend and keep this tab open. Share the link or three letters, then admit them. Each person controls their own camera and mic. Masking runs on your device before video is shared. Choose Person + hands or Hands only. The cutout can include nearby details. Five fingertip positions travel with the call.</p>
 <p>Hold an open hand in the square. Start with your fingertips toward each other. Bend one finger at a time. With the camera off, drag the paper hand or pull one fingertip. Play keys 1–5 for individual notes. Choose your own sound on each device. Headphones help.</p>
 </details>
 <dialog id="dialog">

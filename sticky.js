@@ -1,6 +1,6 @@
-import {trackHands} from './hands.js?v=6549f5d8d7e9'
+import {stringCamera} from './string-camera.js?v=6cd0b41cb32c'
 import {fingers,inks,nearest,flip,tension,clamp,Instrument} from './strings.mjs'
-import {Duet} from './duet.js'
+import {Duet} from './duet.js?v=6cd0b41cb32c'
 
 const $=id=>document.getElementById(id)
 const stage=$('stage'),dialog=$('dialog'),sound=new Instrument()
@@ -51,7 +51,7 @@ const paper=(side,hand)=>{
  }
  g.restore()
 }
-let duet,side='left',remote='right',stop,liveCam=false,local=base,other=null,otherAt=0,drawing=true
+let duet,side='left',remote='right',liveCam=false,local=base,other=null,otherAt=0,drawing=true
 let lastSend=0,lastSeen=0,drag,enableMirror=false,muted=false
 const strings=fingers.map(()=>({level:0,last:0}))
 function status(message){$('status').textContent=message}
@@ -70,12 +70,13 @@ function pluck(i,share=true){
  if(share)duet.send({pluck:i})
 }
 function stopTracking(){
- stop?.();stop=null;liveCam=false;lastSeen=0;local=base;drag=null
+ liveCam=false;lastSeen=0;local=side==='left'?base:flip(base);drag=null
 }
 function stream(id,stream){
  const v=video(id)
  if(v.srcObject!==stream)v.srcObject=stream
  v.muted=id===side
+ v.hidden=!stream?.getVideoTracks().length
  if(stream)v.play().catch(()=>{})
  if(id!==side)return
  if(!stream?.getVideoTracks().length){
@@ -84,20 +85,21 @@ function stream(id,stream){
  }else if(!liveCam){
    local=null;liveCam=true
    $('hint').textContent='Finding your hand… Keep your palm in the square.'
-   stop=trackHands(v,hands=>{
-     const candidate=nearest(hands,local)
-     if(candidate){
-       if(!local)$('hint').textContent='Bend a finger or pull the strings apart. Keys 1–5 pluck individual notes.'
-       lastSeen=performance.now();local=candidate
-     }
-   },()=>{
-     if(liveCam)duet.mesh.toggleCam()
-     status('Tracker unavailable. Drag the drawing instead.')
-   })
  }
 }
+function track(hands){
+ const candidate=nearest(hands,local)
+ if(!candidate)return
+ if(!local)$('hint').textContent='Bend a finger or pull the strings apart. Keys 1–5 pluck individual notes.'
+ lastSeen=performance.now();local=candidate
+}
+$('mask').onchange=()=>duet.mesh.camera?.feed.setMode($('mask').value)
 function setup(){
  duet=new Duet({
+   maskCamera:source=>stringCamera(source,$('mask').value,track,(message,mode)=>{
+     if(mode)$('mask').value=mode
+     status(message)
+   }),
    media(m){
      pressed('mic',m.mic,'Mic');pressed('camera',m.cam,'Camera')
      $('mic').disabled=$('camera').disabled=m.busy
@@ -129,9 +131,9 @@ function setup(){
    fingers(data,virtual){otherAt=performance.now();other=data;drawing=virtual},
    note:i=>pluck(i,false),
    end(reason){
-     stopTracking();dialog.close()
+     stopTracking();local=base;dialog.close()
      sound.mute();pressed('sound',false,'Sound')
-     for(const id of ['left','right'])video(id).srcObject=null
+     for(const id of ['left','right']){video(id).srcObject=null;video(id).hidden=true}
      side='left';remote='right';other=null;drawing=true;enableMirror=false
      label(side,'You');label(remote,'Mirror')
      $('copy').hidden=$('leave').hidden=true

@@ -40,7 +40,7 @@ input{width:100%;text-transform:uppercase;margin-bottom:.85em}
 #request p{margin-bottom:1em}
 #request:not([hidden]),form:not([hidden]){display:inline}
 :focus-visible{outline:2px solid #107060;outline-offset:3px}
-@media(max-width:680px){
+@media(max-width:870px){
  main{width:94vw}
  header{height:64px}
  .headline{flex-wrap:wrap;gap:10px;margin:20px 0 14px}
@@ -53,8 +53,14 @@ input{width:100%;text-transform:uppercase;margin-bottom:.85em}
  button,select{font-size:.89rem;padding:.62em .8em}
  .plate span{font-size:.7em;left:.33em;bottom:.32em}
  .notes button{flex-direction:column;font-size:.78em;padding:.7em .1em}
- .transport label{width:100%;font-size:.92rem}
+ .transport label{font-size:.9rem;gap:.3em}
+ .transport label:first-of-type{margin-right:auto}
+ .transport select{padding:.58em .3em;max-width:42vw}
  #hint{font-size:.9em}
+}
+@media(max-width:380px){
+ .transport label{font-size:.82rem}
+ .transport select{max-width:40vw}
 }
 @media(orientation:landscape) and (max-height:520px){
  header{height:46px}

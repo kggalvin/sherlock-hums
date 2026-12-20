@@ -1,9 +1,9 @@
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
 // Fill the palm, then stroke each phalanx as a tapered, rounded capsule.
 // Return nothing if a tracker fails, even when another person is in shot.
-export function traceHands(g,hands){
+export function traceHands(g,hands,clear=true){
  const side=g.canvas.height
- g.clearRect(0,0,side,side)
+ if(clear)g.clearRect(0,0,side,side)
  g.save()
  g.scale(side,side)
  g.lineJoin=g.lineCap='round'
@@ -29,7 +29,7 @@ export function traceHands(g,hands){
 // Shared local input. Pass a playing <video> and a frame callback.
 // Coordinates cover its centered square, x and y normalized to [0,1].
 // Consumers own their video and call the returned function to stop.
-export function trackHands(video,onHands,onError){
+export function trackHands(video,onHands,onError,prepare){
  const worker=new Worker(new URL('./hand-worker.js?v=f5655ce48ba6',import.meta.url))
  let timer,closed=false,watchdog
  function finish(){
@@ -47,16 +47,17 @@ export function trackHands(video,onHands,onError){
      const w=video.videoWidth,h=video.videoHeight,d=Math.min(w,h)
      const bitmap=await createImageBitmap(video,(w-d)>>1,(h-d)>>1,d,d)
      if(closed){bitmap.close();return}
-     worker.postMessage(bitmap,[bitmap])
+     try{prepare?.(bitmap);worker.postMessage(bitmap,[bitmap])}
+     catch(e){bitmap.close();throw e}
      watchdog=setTimeout(failed,30000)
    }catch{failed()}
  }
- worker.onmessage=({data})=>{
-   clearTimeout(watchdog)
+ worker.onmessage=async({data})=>{
    if(closed)return
    if(data.failed){console.warn('Hand tracking',data.reason);failed();return}
-   onHands(data.hands)
-   timer=setTimeout(process,22)
+   try{await onHands(data.hands)}catch{failed();return}
+   clearTimeout(watchdog)
+   if(!closed)timer=setTimeout(process,22)
  }
  worker.onerror=failed
  process()

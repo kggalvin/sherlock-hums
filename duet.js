@@ -7,7 +7,7 @@ const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(3)),n=>'ABCDEFGH
 export class Duet{
  constructor(ui){
    this.ui=ui
-   this.mesh=new Mesh({selfId:'left',iceServers,send:(_,data)=>this.send({signal:data}),
+   this.mesh=new Mesh({selfId:'left',maskCamera:ui.maskCamera,iceServers,send:(_,data)=>this.send({signal:data}),
     onStream:ui.stream,onLocal:ui.media,onStatus:(_,status)=>ui.mediaStatus(status)})
    this.side='left'
  }
