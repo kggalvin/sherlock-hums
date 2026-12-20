@@ -1,17 +1,25 @@
-import {PropShelf} from './parlour.js?v=a7a6652082bc'
-import {filmProps} from './scenes.mjs?v=a7a6652082bc'
+import {PropShelf} from './parlour.js?v=41c75354fe03'
+import {dress,undress,photo,scenery} from './atelier.js?v=41c75354fe03'
+import {filmProps,sets} from './scenes.mjs?v=41c75354fe03'
 // Static photographic cut-outs and hard cuts. No transitions between cues.
 export class FilmStage{
  constructor(grid,screens,command,stage){
    this.props=new PropShelf(grid,screens,command,stage)
    this.grid=grid;this.screens=screens
    grid.classList.add('movie')
+   this.frame=document.createElement('div')
+   this.frame.className='surround';grid.append(this.frame)
    this.card=document.createElement('div')
    this.card.className='slate';grid.append(this.card)
  }
  update(s){
    const t=s.show||{title:'Cold Read',index:-1,set:'train',roles:s.players.map(q=>({id:q.id,name:q.name}))}
-   this.grid.dataset.set=t.set
+   if(this.grid.dataset.set!==t.set){
+     this.grid.dataset.set=t.set
+     this.grid.style.setProperty('--photo',photo(t.set))
+     this.frame.innerHTML=scenery(t.set)
+   }
+   const setup=sets[t.set]
    const leads=t.leads||2
    this.grid.dataset.leads=leads
    this.card.textContent=t.finished?'End':t.title+'   /   '+(t.index<0?'Cast':(t.index+1)+' of '+t.count)
@@ -20,28 +28,31 @@ export class FilmStage{
      const a=this.screens.get(role.id)
      const slot=active>=leads?(i===active?0:i===0?active:i):i
      const principal=slot<leads
-     const x=principal?(leads===3?[19,50,81]:[29,72])[slot]:10+80*(slot-leads+.5)/(t.roles.length-leads)
+     const [x,w,y,roll]=principal?setup.lens[slot]:[8+84*(slot-leads+.5)/(t.roles.length-leads),14,31,0]
      a.el.style.setProperty('--place',x+'%')
-     a.seat={x:x/100,w:!principal?.18:leads===3?.391:slot===0?.56:.53,y:!principal?.38:leads===3?1.025:slot===0?1.04:1.02}
+     a.seat={x:x/100,w:w/100,y:y/100}
+     a.el.style.width=w+'%';a.el.style.bottom=(100-y)+'%';a.el.style.setProperty('--roll',roll+'deg')
+     a.el.style.zIndex=principal?String(3+Number(i===active)):'7'
      a.el.dataset.slot=slot
-     a.el.dataset.costume=!principal?'witness':['heath','verona'].includes(t.set)||t.set==='salon'&&i===0?'ruff':'lapels'
+     const style=t.set==='mirror'&&principal?['sun','plumage','navy','thorns','bob','plume'][(Math.max(0,t.index)+slot)%6]:setup.costumes[slot]
+     dress(a,style||'witness',()=>{for(const k in this.props.items)if(s.props?.[k]?.wearer===role.id)this.props.position(k)})
      a.el.querySelector('.caption').textContent=role.name
      a.el.classList.toggle('onCue',i===active)
-     if(!a.el.querySelector('.wardrobe')){
-       const coat=document.createElement('div')
-       coat.className='wardrobe';a.el.append(coat)
-     }
+
    }
    if(s.props){
      const [a,b]=filmProps[t.set]
-     this.props.display(s,{[a]:[.095,.84],[b]:[.905,.84]})
+     this.props.display(s,{[a]:[.095,t.set==='news'?.71:.9],[b]:[.905,t.set==='news'?.71:.9]})
    }
  }
  close(){
    this.props.clear()
+   this.frame.remove();this.grid.style.removeProperty('--photo')
    this.card.remove();this.grid.classList.remove('movie')
    delete this.grid.dataset.set;delete this.grid.dataset.leads
-   for(const {el} of this.screens.values()){
+   for(const a of this.screens.values()){
+     const {el}=a;undress(a)
+     for(const k of ["width","bottom","z-index"])el.style.removeProperty(k)
      el.style.removeProperty('--place');delete el.dataset.slot;delete el.dataset.costume
      el.querySelector('.wardrobe')?.remove()
      el.classList.remove('onCue')

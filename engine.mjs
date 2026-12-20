@@ -1,6 +1,6 @@
-import {rooms,objects} from './scenes.mjs?v=a7a6652082bc'
-import * as film from './cinema.mjs?v=a7a6652082bc'
-import * as murder from './murder.mjs?v=a7a6652082bc'
+import {rooms,objects} from './scenes.mjs?v=41c75354fe03'
+import * as film from './cinema.mjs?v=41c75354fe03'
+import * as murder from './murder.mjs?v=41c75354fe03'
 // The Bureau never receives media. It responds to player choices, reactions and elapsed time.
 import * as cast from './standins.mjs?v=96dde2dd0d50'
 import * as radio from './radio.mjs?v=96dde2dd0d50'
@@ -165,6 +165,7 @@ function releaseStandIn(r){
   delete r.take.standIn
 }
 function reset(r){
+  delete r.colony
   releaseStandIn(r)
   r.players=crew(r);r.hum=null;r.note=null;r.turn=0;r.chat=[];r.phase='lobby';r.paused=false;r.current=null;r.order=null;r.take=null;r.focus=null;r.chant=null;r.evidence=[]
   for(const p of r.players){p.vote=null;p.score=0;p.advice=''}
@@ -207,6 +208,12 @@ export function change(r,p,b,now){
     host()
     check(r.props&&Number.isInteger(b.setting)&&b.setting>=-1&&b.setting<rooms.length)
     r.setting=b.setting
+    murder.startTrail(r,now)
+    return
+  }
+  if(cmd==='ant'){
+    step();check(r.colony&&r.take?.murder)
+    try{murder.exchange(r,now);murder.carry(r,p,b)}catch(e){throw new Fault(e.message)}
     return
   }
   if(cmd==='perch'){
@@ -290,6 +297,10 @@ export function change(r,p,b,now){
   }
   if(cmd==='pause'){
     check(r.take||['choose','act','vote'].includes(r.phase))
+    if(r.colony){
+      if(r.paused)r.colony.time+=now-r.paused
+      else murder.exchange(r,now)
+    }
     if(r.paused){r.since+=now-r.paused;r.paused=false}else r.paused=now
     return
   }

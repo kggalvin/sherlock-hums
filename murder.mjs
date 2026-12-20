@@ -1,4 +1,6 @@
-import {rooms,roomIndex} from './scenes.mjs?v=a7a6652082bc'
+import {startTrail,carry,walk,trailView} from './colony.mjs?v=41c75354fe03'
+export {startTrail,carry}
+import {rooms,roomIndex,stories} from './scenes.mjs?v=41c75354fe03'
 // One killing, two claims to one prop, one sealed ballot.
 // Only the host stores the deal. AI votes use testimony and the public clue.
 const props=[
@@ -29,6 +31,7 @@ export function begin(r,now){
   r.round++;r.paused=false
   r.take={murder:true,tutorial,killer:killer.id,owner:owner.id,cards,
     claims:{},ballots:{},finished:false}
+  startTrail(r,now)
   enter(r,'alibi',now)
 }
 function testimony(t,p,choice){
@@ -63,6 +66,7 @@ function botVote(t,p,players){
 }
 export function command(r,p,b,now){
   const t=r.take,players=seats(r)
+  exchange(r,now)
   if(t.finished){
     if(b.op==='cut')return begin(r,now)
     throw Error('The verdict is in.')
@@ -86,10 +90,17 @@ export function command(r,p,b,now){
   }
   checkReady(r,now)
 }
+export function exchange(r,now){
+  return walk(r,now,id=>{
+    const c=r.take.claims[id]
+    return c?'I carried the '+label(c.prop,c.detail)+'.':''
+  })
+}
 export function tick(r,now){
   const t=r.take
-  if(t.finished||r.paused||r.closed||now-r.since<950)return false
-  let changed=false
+  if(t.finished||r.paused||r.closed)return false
+  let changed=exchange(r,now)
+  if(now-r.since<950)return changed
   const players=seats(r)
   for(const p of players.filter(p=>p.bot)){
     if(r.phase==='alibi'&&!t.claims[p.id]){botClaim(t,p);changed=true}
@@ -98,13 +109,16 @@ export function tick(r,now){
   if(changed)checkReady(r,now)
   return changed
 }
-export function view(r,p){
+export function view(r,p,now){
   const t=r.take,players=seats(r),first=r.phase==='alibi',killer=p.id===t.killer
   const name=id=>players.find(p=>p.id===id)?.name
   const clue=t.cards[t.owner],item=t.cards[p.id]||clue
   const result={murder:true,scene:rooms[roomIndex(r)][1],finished:t.finished,answers:[],
     mine:{killer,submitted:first?!!t.claims[p.id]:Object.hasOwn(t.ballots,p.id),
       choices:first?(killer?[0,1]:[item.detail]).map(d=>label(item.prop,d)):[]}}
+  result.story=stories[roomIndex(r)]
+  const path=trailView(r,p,now)
+  if(path){result.trail=path.trail;result.mine.box=path.box}
   if(!first){
     result.clue={prop:props[clue.prop][0],detail:props[clue.prop][clue.detail+1]}
     result.claims=players.map(q=>{

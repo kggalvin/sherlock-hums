@@ -1,4 +1,4 @@
-import {scripts} from './cinema.mjs?v=a7a6652082bc'
+import {scripts} from './cinema.mjs?v=41c75354fe03'
 import {btn,line,esc,guest,programme,renderBoard,renderFile} from './ui.js?v=3575b7ef4bb2'
 export const games=[
  ['murder','Midnight Murder','Find the killer'],
@@ -11,7 +11,7 @@ export const games=[
 ]
 const instructions={
  film:'Choose a scene and rotate the cast. Turn on your camera and mic when ready. Read your cue, then pass the line. The host can advance, go back or change scenes. Computer parts use available device voices. No recording is made.',
- murder:'One player is the killer. Show your alibi or fake one. Two people claim the same prop. Check the witness clue, question them and vote. The killer escapes on a tie.',
+ murder:'One player committed the crime. Show your alibi or fake one. Two people claim the same prop. Check the witness clue, question them and vote. The culprit escapes on a tie.',
  shoulder:'Choose a gift. When the agents return, mime it. Check the other player’s mime against your agent’s claim. Tap your agent to switch shoulders. Correct guess +2. Clear mime +1.',
  mystery:'Tell a truth, take a dare or pass. Each turn clears a suspect. Vote for the one left.',
  jam:'Enable the mix to hear effects. Trade controls, then let the AI take over. Your mic sends plain audio. Use headphones to monitor yourself.',
@@ -26,7 +26,7 @@ export function help(format){
 export function menu(op,selected){
  return games.map(([k,n,hint])=>'<button class="choice" data-do="'+op+'" data-val="'+k+'"><b>'+n+'</b><span>'+(k===selected?'Replay':hint)+' ↗</span></button>').join('')
 }
-export const gameTitle=s=>s.format==='film'?'Cold Read':s.format==='murder'?'Midnight Murder':programme(s)
+export const gameTitle=s=>s.format==='film'?'Cold Read':s.format==='murder'?(s.show?.story?.title||'Midnight Murder'):programme(s)
 const title=s=>'<h3>'+esc(s)+'</h3>'
 const sub=s=>'<p>'+esc(s)+'</p>'
 const tag=s=>'<div class="mono">'+esc(s)+'</div>'
@@ -52,19 +52,20 @@ export function prop(name){
 }
 function murder(s,stage,host){
  const t=s.show,m=stage?null:t.mine
+ const story=t.story,[guilty,clear]=story?.roles||['Killer','Innocent']
  if(t.finished){
-   return tag(t.caught?'Caught':t.accused?'Wrong guest':'Tie · killer escapes')+
-    title(t.killer+' did it.')+t.votes.map(q=>'<div class="player"><span>'+esc(q.name)+'</span>→ '+esc(q.vote)+'</div>').join('')+
+   return tag(t.caught?'Caught':t.accused?'Wrong guest':'Tie · culprit escapes')+
+    title(t.killer+' did it.')+(story?sub(t.caught?story.caught:story.escaped):'')+t.votes.map(q=>'<div class="player"><span>'+esc(q.name)+'</span>→ '+esc(q.vote)+'</div>').join('')+
     (host?line(btn('Deal again','cut'),btn('Games','games','btn bordered')):'')
  }
  if(s.phase==='alibi'){
    if(!m)return title('Seal your alibis')+sub(t.scene)
-   return tag('Private · '+(m.killer?'Killer':'Innocent'))+title(m.killer?'Fake an alibi.':'Show your alibi.')+sub(t.scene)+
+   return tag('Private · '+(m.killer?guilty:clear))+title(m.killer?'Fake an alibi.':'Show your alibi.')+sub(t.scene)+
      (m.submitted?sub('Sealed. Waiting for the others…'):choices(m.choices.map(q=>'I had the '+q+'.'))+pass())
  }
  const hint='Only one '+t.clue.prop+'. It was '+t.clue.detail+'.'
- return tag(m?.killer?'Killer · divert suspicion':'Witness clue')+(s.props&&!stage?btn('Open the witness letter','witness','btn bordered'):title(hint))+
-   (m&&!m.submitted?sub('Question the pair. Tap the killer.'):tag(m?'Vote sealed':'Discuss and vote'))+
+ return tag(m?.killer?guilty+' · divert suspicion':'Witness clue')+(s.props&&!stage?btn('Open the witness letter','witness','btn bordered'):title(hint))+
+   (m&&!m.submitted?sub(story?.question||'Question the pair. Tap the killer.'):tag(m?'Vote sealed':'Discuss and vote'))+
    '<div class="suspects">'+t.claims.map((q,i)=>{
      const match=q.prop===t.clue.prop
      const disabled=!m||m.submitted||s.players[i].id===s.me
@@ -97,7 +98,7 @@ export function board(s,stage){
    if(s.phase==='casting')return (host?'<div class="scripts">'+scripts.map((script,i)=>
      '<button class="candidate'+(t.script===i?' selected':'')+'" data-do="scene" data-val="'+i+'" aria-pressed="'+(t.script===i)+'">'+
      esc(script.title)+'<small>'+script.roles.length+' parts</small></button>').join('')+'</div>':title(t.title))+
-    sub(t.note)+(t.standIn?tag("One extra AI reader"):"")+cast+(host?line(btn('Recast','film','btn bordered','rotate'),btn('Action','film','btn primary','next')):sub('Waiting for action.'))
+    sub(t.note)+(t.set==='news'?((host?btn('Load news & weather','bulletin','btn bordered'):'')+'<p class="micro"><a target="_blank" rel="noopener" href="https://open-meteo.com/">Weather by Open-Meteo</a> · <a target="_blank" rel="noopener" href="https://spaceflightnewsapi.net/">Spaceflight News API</a></p>'):'')+(t.standIn?tag("One extra AI reader"):"")+cast+(host?line(btn('Recast','film','btn bordered','rotate'),btn('Action','film','btn primary','next')):sub('Waiting for action.'))
    const mine=t.actor===s.me&&!stage,role=t.roles.find(q=>q.id===t.actor),next=t.index===t.count-1?'Cut':'Next line'
    return tag((t.index+1)+' / '+t.count+' · '+role.name)+title(mine?'Your line':guest(s,t.actor).name)+
     '<blockquote>'+esc(t.text)+'</blockquote><p><i>'+esc(t.direction)+'</i></p>'+
@@ -116,7 +117,7 @@ export function board(s,stage){
     (s.format==='murder'&&s.players.length<3?sub('AI fills empty seats.'):'')+
     s.players.filter(q=>q.bot).map(q=>'<div class="player"><span>'+esc(q.name)+'</span>'+btn('Remove','remove','warning',q.id)+'</div>').join('')
  }
- if(t?.murder)return murder(s,stage,host)
+ if(t?.murder)return (host&&s.props?btn('Scene · '+(t.story?.title||'Change set')+' ↗','roomSets','link'):t.story?tag(t.story.title):'')+murder(s,stage,host)
  if(t?.shoulder)return shoulder(s,stage,host)
  if(t?.jam&&!t.finished)return tag(t.progression)+title(t.title)+sub(t.line)+next(host,s.phase==='duet'?'Finish':'Next')
  if(t?.music&&!t.finished){

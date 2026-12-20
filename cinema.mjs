@@ -1,4 +1,5 @@
 // A script is a list of still shots. Role index, blocking, dialogue, optional sound.
+import {specials,edition,checkEdition} from './bulletin.mjs?v=41c75354fe03'
 export const scripts=[
  {title:'Romeo & Juliet',set:'verona',roles:['Juliet','Romeo'],
   note:'After Shakespeare · II.ii',lines:[
@@ -159,6 +160,7 @@ export const scripts=[
    [2,'Stamp the desk again.','Welcome back.','knock'],
    [1,'Slip the apple into your pocket.','I’d get the season ticket.']
   ]}
+ ,...specials
 ]
 function mark(r,now){
  const t=r.take
@@ -174,7 +176,8 @@ export function begin(r,now){
 export const tick=()=>false
 const cast=r=>r.players.filter(p=>!p.gone)
 function scriptOf(r){
- const t=r.take,script=scripts[t.script],seats=cast(r)
+ const t=r.take,base=scripts[t.script],seats=cast(r)
+ const script=base.set==='news'&&t.edition?edition(base,t.edition):base
  const players=seats.map((_,i)=>seats[(t.offset+i)%seats.length].id)
  // A live chorus for larger casts. Give each witness one cutaway.
  const inserts=players.slice(script.roles.length).map((_,j)=>[j+script.roles.length,'Speak to the lens, then turn away.',
@@ -187,6 +190,8 @@ export function command(r,p,b,now){
  if(b.op==='cut'){
    if(b.action==='select'&&Number.isInteger(b.scene)&&b.scene>=0&&b.scene<scripts.length){
      t.script=b.scene;t.index=-1;t.finished=false
+   }else if(b.action==='bulletin'&&scripts[t.script].set==='news'&&t.index<0){
+     t.edition=checkEdition(b.edition,now)
    }else if(b.action==='rotate'&&t.index<0)t.offset=(t.offset+1)%players.length
    else if(b.action==='back'&&t.index>=0){t.index--;t.finished=false}
    else if(b.action==='reset'){t.index=-1;t.finished=false}

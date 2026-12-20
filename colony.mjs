@@ -1,0 +1,54 @@
+// The host advances a continuous lap counter per ant. An integer change
+// in the relative lap means they met, even if two polls were far apart.
+import {roomIndex,stories} from './scenes.mjs?v=41c75354fe03'
+export const inNest=r=>r.format==='murder'&&stories[roomIndex(r)]?.set==='nest'
+const crew=r=>r.players.filter(p=>!p.gone)
+export function startTrail(r,now){
+ delete r.colony
+ if(!inNest(r)||!r.take?.murder||r.take.finished)return
+ const cast=crew(r)
+ r.colony={time:now,ants:cast.map((p,i)=>({
+   id:p.id,x:i/cast.length,v:(i%2?-1:1)*(1+.071*i)/22000,
+   mail:[],next:'',sent:'',touch:0
+ }))}
+}
+const scent=['There was sugar on the queen’s tongue.','The guard changed shifts early.','The royal nursery was locked from outside.','The honeydew smelled bitter.','Follow the missing worker.','Someone erased the scent trail.','I counted one extra egg.','Nobody checked the roots.']
+export function walk(r,now,claim){
+ const c=r.colony
+ if(!c||r.take?.finished||r.paused||!inNest(r))return false
+ const {ants}=c,dt=Math.min(30000,Math.max(0,now-c.time)),meets=[]
+ for(const [i,a] of ants.entries())for(const b of ants.slice(i+1)){
+   const d=a.x-b.x,v=a.v-b.v
+   if(!v)continue
+   for(let t=((v>0?Math.floor(d)+1:Math.ceil(d)-1)-d)/v;t<=dt;t+=1/Math.abs(v))meets.push({a,b,t})
+ }
+ function give(a,b,at){
+   const other=crew(r).find(p=>p.id===b.id),player=crew(r).find(p=>p.id===a.id)
+   const line=a.next||claim(a.id)||scent[(ants.indexOf(a)+a.touch)%scent.length]
+   if(a.next){a.next='';a.sent=other.name}
+   b.mail.unshift({from:player.name,line,at})
+   b.mail.length=Math.min(5,b.mail.length)
+   a.touch++;a.last=at
+ }
+ for(const {a,b,t} of meets.sort((a,b)=>a.t-b.t)){
+   const at=now-dt+t
+   give(a,b,at);give(b,a,at)
+ }
+ for(const a of ants)a.x+=dt*a.v
+ c.time=now
+ return dt>0
+}
+export function carry(r,p,b){
+ const ant=r.colony?.ants.find(a=>a.id===p.id)
+ if(!ant||!inNest(r)||r.take.finished||r.paused)throw Error('The trail is closed.')
+ if(b.action==='turn')ant.v=-ant.v
+ else if(b.action==='carry'&&typeof b.line==='string'&&b.line.trim()){
+   ant.next=b.line.trim().slice(0,96);ant.sent=''
+ }else throw Error('Write a note for the next ant.')
+}
+export function trailView(r,p,now){
+ if(!r.colony||!inNest(r))return null
+ const {time,ants}=r.colony,me=ants.find(a=>a.id===p.id)
+ return {trail:ants.map(({x,v,last})=>({x:r.take.finished?x:x+v*((r.paused||now)-time),v:r.paused||r.take.finished?0:v,last})),
+   box:{mail:me.mail,next:me.next,sent:me.sent}}
+}

@@ -32,14 +32,14 @@ test('The host can change the room and premise without changing the deal',()=>{
  const deal=structuredClone(r.take)
  assert.throws(()=>act(1,'setRoom',{setting:3}))
  for(const setting of [-2,rooms.length,1.5,'2'])assert.throws(()=>act(0,'setRoom',{setting}))
- assert.equal(rooms.length,6)
+ assert.equal(rooms.length,14)
  for(const [i,[,premise,...items]] of rooms.entries()){
    act(0,'setRoom',{setting:i})
    for(const player of r.players){
      const s=view(r,player,start)
      assert.equal(roomIndex(s),i)
      assert.equal(s.show.scene,premise)
-     assert.equal(new Set([...common,...items]).size,6)
+     assert.equal(new Set(i<6?[...common,...items]:items).size,i<6?6:2)
      for(const prop of [...common,...items])assert.ok(s.props[prop])
    }
  }
@@ -50,7 +50,7 @@ test('The host can change the room and premise without changing the deal',()=>{
 })
 
 test('All scripts support two to eight readers, props and actor cues',()=>{
- assert.equal(scripts.length,10)
+ assert.equal(scripts.length,12)
  for(let n=2;n<=8;n++){
    const {r,p,act}=room(n,'film')
    const current=()=>view(r,p,start).show
@@ -102,4 +102,47 @@ test('A trio can borrow an actor, return its prop and restore the same two reade
  act(0,'cut',{action:'select',scene:trio})
  act(0,'reset')
  assert.deepEqual(r.players.map(q=>q.id),original)
+})
+
+import {tick} from './engine.mjs'
+import {publicMurder} from './murder.mjs'
+test('Passing ants exchange notes once. Reversals, pause, the TV and a third ant respect the exchange.',()=>{
+ const {r,p,act}=room()
+ act(0,'setRoom',{setting:6})
+ const show=i=>view(r,r.players[i],r.colony.time).show
+ const next=()=>show(0).mine.box.next
+ act(0,'ant',{action:'carry',line:'yellow leaf'})
+ act(1,'ant',{action:'carry',line:'the nursery'})
+ assert.ok(next())
+ assert.ok(!JSON.stringify(show(1)).includes('yellow leaf'))
+ tick(r,start+4100)
+ assert.equal(next(),'')
+ assert.equal(show(0).mine.box.mail[0].line,'the nursery')
+ assert.equal(show(1).mine.box.mail[0].line,'yellow leaf')
+ assert.ok(!JSON.stringify(show(2)).includes('yellow leaf'))
+ assert.ok(!JSON.stringify(publicMurder(show(1))).includes('yellow leaf'))
+ const v=show(1).trail[1].v
+ act(1,'ant',{action:'turn'},start+4300)
+ assert.equal(show(1).trail[1].v,-v)
+ act(0,'pause',{},start+4400)
+ assert.equal(tick(r,start+18000),false)
+ act(0,'pause',{},start+18100)
+ assert.equal(show(0).mine.box.mail.length,1)
+ act(0,'setRoom',{setting:0},start+18500)
+ assert.equal(r.colony,undefined)
+ assert.throws(()=>act(0,'ant',{action:'turn'},start+19000))
+})
+
+test('A shared bulletin is host-only, bounded and refuses stale or missing conditions',()=>{
+ const {r,p,act}=room(3,'film'),at=1773412345123
+ const scene=scripts.findIndex(q=>q.set==='news')
+ act(0,'cut',{action:'select',scene})
+ const send=(seat,edition)=>act(seat,'cut',{action:'bulletin',edition},at)
+ assert.throws(()=>send(1,{custom:'no'}))
+ assert.throws(()=>send(0,{weather:{at:at-14400000,line:'old'}}))
+ send(0,{custom:'Local <report>',weather:{at,line:'New weather'}})
+ assert.match(view(r,p,at).show.note,/Open-Meteo/)
+ for(let i=0;i<3;i++)act(0,'cut',{action:'next'})
+ assert.equal(view(r,r.players[2],at).show.text,'New weather')
+ assert.throws(()=>send(0,{custom:'too late'}))
 })

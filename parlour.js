@@ -1,5 +1,8 @@
-import {common,rooms,roomIndex} from './scenes.mjs?v=a7a6652082bc'
-import {backdrop,table} from './salon.js?v=a7a6652082bc'
+import {sets,stories} from './scenes.mjs?v=41c75354fe03'
+import {Procession,nest} from './nest.js?v=41c75354fe03'
+import {dress,undress,scenery,photo} from './atelier.js?v=41c75354fe03'
+import {common,rooms,roomIndex} from './scenes.mjs?v=41c75354fe03'
+import {backdrop,table} from './salon.js?v=41c75354fe03'
 const ink='#181815',paper='#fffef6'
 const svg=(view,body)=>'<svg viewBox="'+view+'" aria-hidden="true" fill="'+paper+'" stroke="'+ink+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">'+body+'</svg>'
 const props={
@@ -170,6 +173,19 @@ export class PropShelf{
    el.style.zIndex=back?'4':'8'
  }
 }
+function blocking(set,n){
+ const marks={
+  salon:[[74,73,25,0],[24,99,43,0],[43,59,19,-9],[75,103,18,4]],
+  ship:[[30,53,27,-12],[73,94,39,-12],[16,96,24,-12],[85,48,20,-12]],
+  lighthouse:[[22,104,45,14],[82,80,32,12],[48,66,23,-15],[54,105,21,-12]],
+  customs:[[84,69,25,0],[44,97,40,0],[15,83,26,0],[60,50,18,0]],
+  heath:[[20,83,32,26],[78,84,33,-25],[50,97,33,0],[50,32,18,180]],
+  observatory:[[30,80,35,-17],[78,58,24,17],[68,100,26,12],[56,38,18,12]],
+  news:[[19,90,32,0],[77,77,24,0],[43,84,28,0],[87,46,18,-5]]
+ }
+ const group=n>4?Array.from({length:n},(_,i)=>[12+25*(i%4),i<4?48-6*(i%2):96-5*(i%2),i<4?21:24,marks[set][i%4][3]%35]):marks[set]
+ return group.slice(0,n).map(([x,y,w,roll])=>({x:x/100,y:y/100,w:w/100,roll,back:y<60}))
+}
 export class Parlour extends PropShelf{
  constructor(grid,screens,command,stage,inspect){
    super(grid,screens,command,stage)
@@ -188,27 +204,53 @@ export class Parlour extends PropShelf{
  update(s){
    this.state=s
    const scene=roomIndex(s)
-   if(this.scene!==scene){this.scene=scene;this.wall.innerHTML=backdrop(scene)}
-   const layout=seats(s.players.length)
+   const set=stories[scene]?.set
+   if(this.scene!==scene){
+     this.procession?.close();this.procession=null
+     for(const a of this.screens.values())undress(a)
+     this.scene=scene
+     this.wall.innerHTML=!set?backdrop(scene):set==='nest'?nest():''
+     this.front.innerHTML=!set?table():scenery(set)
+     if(set){
+       this.grid.dataset.set=set
+       this.grid.style.setProperty('--photo',photo(set))
+     }else{delete this.grid.dataset.set;this.grid.style.removeProperty('--photo')}
+   }
+   this.note.hidden=!s.show?.murder||!s.show.clue
+   if(set==='nest'){
+     this.procession??=new Procession(this.grid,this.screens,this.command,this.stage)
+     this.procession.set(s)
+     this.display(s,{})
+     return
+   }
+   const layout=set?blocking(set,s.players.length):seats(s.players.length)
    for(const [i,q] of s.players.entries()){
      const a=this.screens.get(q.id)
      const {x,y,w,back}=a.seat=layout[i]
      place(a.el,x,y,w)
      a.el.classList.toggle('rear',back)
-     a.adjust=()=>{for(const key in this.items)if(this.state.props[key].wearer===q.id)this.position(key)}
+     const shift=()=>{for(const key in this.items)if(this.state.props[key].wearer===q.id)this.position(key)}
+     if(set){
+       const arr=sets[set].costumes
+       dress(a,arr[i%arr.length],shift)
+       a.el.style.setProperty("--roll",layout[i].roll+"deg")
+     }else a.adjust=shift
    }
    this.note.hidden=!s.show?.murder||!s.show.clue
    const places=Object.fromEntries(common.map(key=>[key,[props[key].x,props[key].y]]))
    const [a,b]=rooms[scene].slice(2)
+   if(set)return this.display(s,{[a]:set==='news'?[.075,.68]:[.1,.9],[b]:set==='news'?[.92,.65]:[.91,.9]})
    places[a]=[.092,.866];places[b]=[.356,.878]
    this.display(s,places)
  }
  close(){
+   this.procession?.close()
+   delete this.grid.dataset.set;this.grid.style.removeProperty('--photo')
    this.grid.classList.remove('parlour')
    this.clear()
    for(const el of [this.wall,this.front,this.note])el.remove()
    for(const a of this.screens.values()){
-     a.adjust=null
+     undress(a)
      a.el.classList.remove('rear')
      for(const prop of ['left','top','width'])a.el.style.removeProperty(prop)
    }
