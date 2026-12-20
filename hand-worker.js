@@ -12,7 +12,7 @@ self.onmessage=async({data:image})=>{
      })
    }
    const result=tracker.detectForVideo(image,performance.now())
-   postMessage({hands:result.landmarks})
+   postMessage({hands:result.landmarks,labels:result.handedness?.map(h=>h[0]?.score>.75?h[0].categoryName:null)})
  }catch(error){
    postMessage({failed:true,reason:String(error.message).slice(0,120)})
  }finally{image.close()}

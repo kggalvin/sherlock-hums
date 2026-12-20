@@ -16,16 +16,14 @@ button:hover,select:hover{box-shadow:inset 0 0 0 1px}
 .headline{margin:clamp(12px,2.2vh,28px) 0;align-items:baseline}
 h1{font-size:clamp(32px,4.7vw,65px);font-weight:520;letter-spacing:-.073em;line-height:1}
 #status{text-align:right;font-size:.94rem}
-#stage{position:relative;aspect-ratio:2.2;max-width:min(100%,115svh);margin:auto;touch-action:none;user-select:none;cursor:grab}
+#stage{position:relative;aspect-ratio:2.2;max-width:min(100%,98svh);margin:auto;touch-action:none;user-select:none;cursor:grab}
 #stage:active{cursor:grabbing}
-.plate{position:absolute;width:45.454545%;aspect-ratio:1;top:0;background:#fff;overflow:hidden}
-.plate:after{content:"";position:absolute;inset:0;border:1px solid;pointer-events:none}
+.plate{position:absolute;width:45.454545%;aspect-ratio:1;top:0;overflow:hidden}
 #left{left:0}
 #right{right:0}
 video,canvas{position:absolute;display:block;width:100%;height:100%;inset:0;pointer-events:none}
-video{object-fit:cover;transform:scaleX(-1)}
-.plate span{position:absolute;bottom:.7em;left:.8em;background:var(--paper);border:1px solid;padding:.17em .58em;font-size:.87rem}
-.notes,.transport,#hint,details{max-width:min(100%,115svh);margin:1em auto}
+video{mix-blend-mode:multiply;object-fit:cover;transform:scaleX(-1)}
+.seats,.routing,#ruleHint,#patch,.notes,.transport,#hint,details{max-width:min(100%,98svh);margin:1em auto}
 .notes{gap:0;border:1px solid}
 .notes button{flex:1;border:0;border-radius:0;border-right:1px solid #bbb;padding:.4em .12em;display:flex;justify-content:center;align-items:center;gap:.4em;font-size:.88em}
 .notes button:last-child{border:0}
@@ -51,7 +49,6 @@ input{width:100%;text-transform:uppercase;margin-bottom:.85em}
  #controls{width:100%}
  #controls button{flex:1;padding:.74em .24em;font-size:.88rem;white-space:nowrap}
  button,select{font-size:.89rem;padding:.62em .8em}
- .plate span{font-size:.7em;left:.33em;bottom:.32em}
  .notes button{flex-direction:column;font-size:.78em;padding:.7em .1em}
  .transport label{font-size:.9rem;gap:.3em}
  .transport label:first-of-type{margin-right:auto}
@@ -68,5 +65,27 @@ input{width:100%;text-transform:uppercase;margin-bottom:.85em}
  h1{font-size:25px}
  button,select{padding:.32em .62em}
  .transport{margin:.5em auto}
- #stage,.notes,.transport{max-width:122svh}
+ #stage,.seats,.routing,#ruleHint,#patch,.notes,.transport{max-width:108svh}
+}
+
+.seats,.routing{display:flex;align-items:center}
+.seats{justify-content:space-between;font-size:.9rem;margin-top:.35em}
+.seats>div{display:flex;align-items:center;gap:1em}
+.seats>div+div{flex-direction:row-reverse}
+.seats button{border:0;padding:.42em 0;text-decoration:underline;text-underline-offset:.18em}
+.seats button:hover{box-shadow:none}
+.routing{gap:0;margin-bottom:0}
+.routing button{flex:1;padding:.5em .24em;border-radius:0}
+.routing button+button{margin-left:-1px}
+#swap{flex:.65;margin-left:.6em}
+#ruleHint{margin-top:.65em;font-size:.9em;color:#454542}
+#patch{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.25rem;margin-top:.35em}
+#patch select{min-width:0;padding:.45em .25em;text-align:center}
+#patch select.missing{color:#777;border-style:dashed}
+.notes:has(+ #patch:not([hidden])){margin-bottom:0}
+@media(max-width:600px){
+ .seats,#ruleHint{font-size:.82rem}
+ .routing button,#patch select{font-size:.8rem;padding:.65em .05em}
+ .routing button{min-height:40px}
+ #swap{flex:.84;margin-left:.3em}
 }

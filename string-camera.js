@@ -1,4 +1,4 @@
-import {trackHands,traceHands} from './hands.js?v=6cd0b41cb32c'
+import {trackHands,traceHands} from './hands.js?v=c3077590300d'
 import {createSegmenter} from './hyperreality-club/cutout.js?v=6cd0b41cb32c'
 
 // Track the same square that is composited. The raw camera stays on this
@@ -76,7 +76,7 @@ export function stringCamera(source,mode,onHands,onError){
    // The worker handles fingers while the person mask runs on the same frame.
    pending=mode==='person'&&model?model.send({image:frame.canvas}).catch(handsOnly):null
  }
- async function paint(hands){
+ async function paint(hands,labels){
    await pending
    if(closed)return
    if(!portrait||mode!=='person')mask.clearRect(0,0,size,size)
@@ -88,7 +88,7 @@ export function stringCamera(source,mode,onHands,onError){
    mask.globalCompositeOperation='source-over'
    white(output)
    output.drawImage(mask.canvas,0,0)
-   onHands(hands)
+   onHands(hands,labels)
  }
  const stop=trackHands(v,paint,failed,prepare)
  setMode(mode)

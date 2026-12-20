@@ -15,8 +15,8 @@ export function nearest(list,previous){
  const distance=h=>h.reduce((d,[x,y],i)=>d+(x-previous[i][0])**2+(y-previous[i][1])**2,0)
  return choices.sort((a,b)=>distance(a)-distance(b))[0]
 }
-export function tension(left,right,i){
- const dx=1.2+right[0]-left[0],dy=right[1]-left[1]
+export function tension(left,right,i,offset=1.2){
+ const dx=offset+right[0]-left[0],dy=right[1]-left[1]
  const length=Math.hypot(dx,dy)
  // The five open strings form a pentatonic chord. Separation bends each
  // pitch, and the average height of the two fingertips opens its filter.
@@ -32,25 +32,34 @@ export class Instrument{
      master.gain.value=0
      const limiter=ctx.createDynamicsCompressor()
      master.connect(limiter).connect(ctx.destination)
-     for(let i=0;i<5;i++){
-       const o=ctx.createOscillator(),filter=ctx.createBiquadFilter(),v=ctx.createGain(),pan=ctx.createStereoPanner()
-       v.gain.value=0
-       filter.type='lowpass';filter.Q.value=.4;pan.pan.value=(i-2)*.23
-       o.connect(filter).connect(v).connect(pan).connect(master)
-       o.start()
-       this.notes.push({o,filter,v})
-     }
+     this.addBank()
    }
    await this.ctx.resume()
    this.enabled=true
    this.master.gain.setTargetAtTime(.62,this.ctx.currentTime,.025)
  }
+ addBank(){
+   const ctx=this.ctx
+   for(let i=0;i<5;i++){
+     const o=ctx.createOscillator(),filter=ctx.createBiquadFilter(),v=ctx.createGain(),pan=ctx.createStereoPanner()
+     v.gain.value=0
+     filter.type='lowpass';filter.Q.value=.4;pan.pan.value=(i-2)*.23
+     o.connect(filter).connect(v).connect(pan).connect(this.master)
+     o.start()
+     this.notes.push({o,filter,v})
+   }
+ }
  mute(){
    this.enabled=false
+   for(const {v} of this.notes)v.gain.setTargetAtTime(0,this.ctx.currentTime,.01)
    if(this.master)this.master.gain.setTargetAtTime(0,this.ctx.currentTime,.01)
  }
  play(i,info,energy,voice){
    if(!this.enabled)return
+   if(!this.notes[i]){
+     if(!info)return
+     this.addBank()
+   }
    const {o,v,filter}=this.notes[i],time=this.ctx.currentTime
    const kind={glass:'sine',reed:'sawtooth',wire:'triangle'}[voice]
    if(o.type!==kind)o.type=kind
