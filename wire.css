@@ -109,9 +109,9 @@ h2,h3,#speaker,.choice b{font-family:Display,Impact,sans-serif;font-weight:400;l
 #speaker{font-size:1.32rem}
 #director h3{font-size:clamp(24px,2.4vw,35px)}
 #phase,.agents .mono,#director>.mono{font-size:.76rem;text-transform:uppercase;letter-spacing:.08em}
-.mask>svg,.agentFace>svg,.audition>svg{filter:grayscale(1) contrast(1.18) brightness(1.4);mix-blend-mode:multiply}
+.mask>svg,.agentFace>svg:not(.automaton),.audition>svg:not(.automaton){filter:grayscale(1) contrast(1.18) brightness(1.4);mix-blend-mode:multiply}
 .mask .bureau{display:block;object-fit:contain;width:100%;height:100%}
-.tile .aura,.shoulderPartner{filter:grayscale(1)}
+.tile .aura{filter:grayscale(1)}
 #tiles .tile.focus,#tiles .tile.is-speaking{outline-width:2px}
 #tiles .tile{border-color:#77766f}
 #board,dialog,.choice,.smallbtn,.tools button,.candidate,.evidence section,input,select,textarea{border-color:#6d6c63}
@@ -211,6 +211,35 @@ button.shoulderPartner:hover .partnerName,.shoulderPartner.is-speaking .partnerN
 .shoulderHuddle .travelling :is(.shPortrait,[data-mouth]){animation:none}
 .huddleEye svg{filter:grayscale(1)}
 .huddleEye b{font-family:Sans,sans-serif}
+/* A light rim separates dark joints from clothing. The dark shadow keeps
+   the lighter panels legible against windows and pale walls. */
+.shoulderSpot .automaton{filter:drop-shadow(0 0 .65px #fffbe8) drop-shadow(0 1px 1px #140d194a)}
+video:not([hidden])~.shoulderSpot .automaton{filter:drop-shadow(0 0 .8px #fffbe8) drop-shadow(0 0 .65px #fffbe8) drop-shadow(0 1px 1.3px #100c18db)}
+@media(prefers-reduced-motion:no-preference){
+ :is(.shPortrait,.inspection) .spring{transform-origin:0 0;animation:peerOver 7.9s ease-in-out var(--lag) infinite}
+ :is(.shPortrait,.inspection) .glanceSide{animation:sideEye 6.2s ease-in-out var(--lag) infinite}
+ :is(.shPortrait,.inspection) .optics{transform-box:fill-box;transform-origin:center;animation:refocus 6.7s ease-in-out var(--lag) infinite}
+ :is(.shPortrait,.inspection) .pincer{transform-origin:0 0;animation:clutch 8.1s ease-in-out var(--lag) infinite}
+}
+@keyframes peerOver{
+ 0%,22%,57%,100%{transform:rotate(0)}
+ 30%,44%{transform:rotate(-19deg)}
+ 50%{transform:rotate(4deg)}
+}
+@keyframes sideEye{
+ 0%,10%,36%,100%{transform:translate(0,0)}
+ 14%,30%{transform:translate(8px,-1px)}
+}
+@keyframes refocus{
+ 0%,12%,43%,70%,74%,100%{transform:translateX(0) scaleY(1)}
+ 16%,36%{transform:translateX(4px) scaleY(.77)}
+ 72%{transform:translateX(0) scaleY(.07)}
+}
+@keyframes clutch{
+ 0%,44%,72%,100%{transform:rotate(0)}
+ 51%,60%{transform:rotate(17deg)}
+ 65%{transform:rotate(11deg)}
+}
 .automaton .discharge{opacity:0;transform-box:fill-box;transform-origin:100% 75%;pointer-events:none}
 .inspection{display:block;width:63%;margin:0 auto;aspect-ratio:1}
 .inspection svg{width:100%;height:100%}

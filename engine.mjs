@@ -3,7 +3,7 @@ import * as murder from './murder.mjs?v=96dde2dd0d50'
 import * as cast from './standins.mjs?v=96dde2dd0d50'
 import * as radio from './radio.mjs?v=96dde2dd0d50'
 import * as show from './takeover.mjs?v=96dde2dd0d50'
-import * as shoulder from './shoulder.mjs?v=96dde2dd0d50'
+import * as shoulder from './shoulder.mjs?v=a6e315d81629'
 import * as jam from './jam.mjs?v=995bac9b348a'
 import {cases} from './cases.mjs?v=995bac9b348a'
 

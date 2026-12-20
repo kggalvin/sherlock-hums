@@ -115,11 +115,24 @@ test('classic hosts keep the original cast and capacity',()=>{
   assert.throws(()=>add(r,'Seventh',140),/full/)
 })
 
+test('a two-seat Wireframe game always casts both silhouettes',()=>{
+  const {r,p}=create('ART','Host',true,100,'shoulder',true)
+  for(let i=0;i<12;i++){
+    const portraits=view(r,p,160).show.partners.map(q=>machine(q.avatar))
+    assert.equal(portraits.length,2)
+    assert.equal(portraits.filter(svg=>svg.includes('automaton cabinet')).length,1)
+    assert.equal(portraits.filter(svg=>svg.includes('automaton gremlin')).length,1)
+    play(r,p,'shoulder')
+  }
+})
+
 test('each shoulder portrait is distinct and keeps the reveal out of previews',()=>{
   const portraits=machines.map((_,i)=>machine(i))
   assert.equal(new Set(portraits).size,machines.length)
   for(const [i,svg] of portraits.entries()){
     assert.match(svg,/data-mouth="jaw"/)
+    assert.match(svg,/--coat:#[0-9a-f]{6}/)
+    assert.match(svg,i%2?/<g class="spring">/:/<g class="pincer">/)
     assert.doesNotMatch(svg,/discharge|NaN|undefined/)
     assert.match(discharge(i),/class="discharge (fire|arc)"/)
   }

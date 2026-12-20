@@ -1,4 +1,4 @@
-import {machine,discharge} from './mechanical.js?v=166b3d8b8b38'
+import {machine,discharge} from './mechanical.js?v=a6e315d81629'
 const etched=typeof document!=='undefined'&&document.documentElement.hasAttribute('data-wire')
 // Six paper familiars. All coordinates are relative to the stage, including
 // the flight between the video crop and the tiny meeting in the middle.
@@ -74,7 +74,8 @@ function surprise(member,delay){
  const art=member.head.querySelector('.automaton .skull')
  if(!art?.animate)return
  art.insertAdjacentHTML('beforeend',discharge(member.avatar))
- const beam=art.lastElementChild
+ const layer=art.lastElementChild
+ const beam=art.querySelector('.discharge')
  const still=reduced()
  const effect=member.effect=beam.animate(still?[{opacity:1},{opacity:1}]:[
    {opacity:0,transform:'scale(.06,.42)'},
@@ -84,7 +85,7 @@ function surprise(member,delay){
    {opacity:0,transform:'scale(.12,.28)'}
  ],{delay:still?0:delay,duration:still?900:1240,easing:'ease-out'})
  effect.oncancel=effect.onfinish=()=>{
-   beam.remove()
+   layer.remove()
    if(member.effect===effect)member.effect=null
  }
 }
@@ -197,7 +198,7 @@ export class ShoulderCast{
    const grid=this.grid.getBoundingClientRect(),{width:w,height:h}=grid
    if(!w||!h)return
    const n=this.members.size
-   const size=Math.min(144,w*.195,h*(n<=2?.65:n===3?.345:.318))*(etched?.79:1)
+   const size=Math.min(144,w*.195,h*(n<=2?.65:n===3?.345:.318))*(etched?.86:1)
    const rx=Math.min(w*.311,Math.max(size*1.55,h*(n<=2?.36:.55)))
    const ry=n<=2?0:Math.min(h*.297,size*1.48)
    const eye=Math.min(n>=3?ry*1.13:size*1.04,rx*1.08,118)
@@ -218,7 +219,7 @@ export class ShoulderCast{
      const {tile,head,spot}=m
      const rect=tile.getBoundingClientRect()
      const video=!!tile.querySelector('video:not([hidden])')
-     const d=etched?Math.min(102,rect.width*.293,rect.height*.34):Math.min(145,rect.width*.405,rect.height*.57)
+     const d=etched?Math.min(117,rect.width*.332,rect.height*.375):Math.min(145,rect.width*.405,rect.height*.57)
      const offset=etched?Math.max(d*.495,video?rect.width*.225:rect.width*.57-rect.height*.245):Math.max(d*.54,rect.width*(video?.19:.20))
      const left=m.left
      tile.classList.toggle('shoulder-left',left)

@@ -8,7 +8,7 @@
 
 **Midnight Murder** — One player is the killer. Show a prop or fake an alibi. Check the witness clue, question the two guests who claim the same prop, then vote. The killer escapes on a tie. Missing seats are filled automatically for small groups. In solo play, a scripted AI slips up in the first case. Deal again to play the killer yourself. Later deals are random. The host tab stores the full deal. Guests see their own card, and the TV view omits private cards. Play with a trusted host.
 
-**Over Your Shoulder** — Pack a gift. Your shoulder partners leave for seven seconds to swap parcels and forge labels. Mime your gift and decide whether to believe your partner. Tap your partner on the video or focus it and use the arrow keys to switch shoulders. Open **Agent** for a closer look. Placement follows the video frame without face tracking.
+**Over Your Shoulder** — Pack a gift. Your shoulder partners leave for seven seconds to swap parcels and forge labels. Mime your gift and decide whether to believe your partner. Tap your partner on the video or focus it and use the arrow keys to switch shoulders. Open **Agent** for a closer look. [Preview the eight shoulder partners](https://kggalvin.github.io/sherlock-hums/shoulder-cast.html) against light or dark backgrounds. Each Wireframe game includes both shapes, even with two seats. Placement follows the video frame without face tracking.
 
 **Voices** mutes the cast on your device. By default, the game plays the studio recordings, loading each additional character’s lines on demand. Choose **Agent → Speaking voice** for an English voice installed on your device, if available. Captions remain visible. Private suggestions are quiet unless you request playback. Use headphones to keep them private.
 

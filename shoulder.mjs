@@ -79,6 +79,13 @@ function pack(r,now){
 export function begin(r,now){
   r.round++;r.paused=false
   const castOrder=shuffle((r.ink?machines:partnerNames).map((name,avatar)=>({name,avatar})))
+  // Alternate the two silhouettes so even the smallest show features both.
+  if(r.ink){
+    const families=[[],[]]
+    for(const q of castOrder)families[q.avatar%2].push(q)
+    const first=castOrder[0].avatar%2
+    for(let i=0;i<castOrder.length;i++)castOrder[i]=families[(first+i)%2].pop()
+  }
   const partners=seats(r).map((p,i)=>{
     p.score=0;p.vote=null
     return {id:p.id,...castOrder[i]}
