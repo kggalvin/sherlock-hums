@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Wrong Body · Little games</title>
+<link rel="stylesheet" href="./lab.css"><link rel="icon" href="../strings.svg">
+<script type="module" src="./desk.js"></script>
+</head>
+<body>
+<header><a href="../../graphogram/games/">← Little games</a><span id="network" role="status">Solo · 1–5 players</span>
+<div><button id="invite">Invite</button><button id="join">Join</button><button hidden id="copy"></button><button hidden id="leave">Leave</button></div></header>
+<main>
+<section id="catalog">
+<div class="edition"><h1>The Wrong Body</h1><p>Twelve experiments <br>for distant bodies</p></div>
+<nav id="plates" aria-label="Experiments"></nav>
+</section>
+<section id="play" hidden>
+<div class="heading"><button id="home">All twelve</button><select aria-label="Change game" id="game"></select><span class="mono" id="number"></span></div>
+<div class="stage">
+<div>
+<div id="surface"><canvas width="1000" height="600" id="print" tabindex="0" aria-label="Interactive stage"></canvas>
+<div id="finish" hidden><p id="result"></p><button id="again">Another round ↻</button></div></div>
+<div id="people"></div>
+</div>
+<aside>
+<h2 id="name"></h2>
+<p id="tag"></p>
+<div id="box">
+<div id="tally" class="mono"></div><h3 id="cue"></h3><button class="hot" id="begin" hidden>Begin</button><div id="controls"></div>
+<p id="how"></p>
+<div class="bar"><button id="restart">Restart</button><button id="slow" aria-pressed="false">Slow</button></div>
+</div>
+<div id="devices" hidden>
+<div class="bar"><button id="cam" aria-pressed="false">Camera</button><button id="mic" aria-pressed="false">Mic</button><button id="sound" aria-pressed="false">Tones</button></div>
+<p id="signal" role="status"></p>
+<small>Optional camera shares your full frame and gestures with the room. Tracking runs here. No recording.</small>
+</div>
+</aside></div>
+<section id="rehearse" hidden></section>
+</section>
+</main>
+<footer><a href="field-notes.html">Research &amp; rehearsal notes ↗</a><span>Vol. I &nbsp; / &nbsp; Little games</span></footer>
+<dialog id="door"><form><label>Three-letter room code<input maxlength="3" pattern="[a-zA-Z]{3}" required autocomplete="off"></label><button>Join</button><button type="button">Cancel</button></form></dialog>
+</body></html>
