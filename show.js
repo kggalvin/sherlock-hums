@@ -1,17 +1,17 @@
 import {rooms,roomIndex} from './scenes.mjs?v=e42f444b5d06'
 import {FilmStage,foley} from './cinema-stage.js?v=e42f444b5d06'
-import {StageCameras,portraitFeed} from './stage-camera.js?v=f5655ce48ba6'
+import {StageCameras,portraitFeed} from './stage-camera.js?v=3575b7ef4bb2'
 import {Parlour} from './parlour.js?v=e42f444b5d06'
-import * as bill from './playbill.js?v=e42f444b5d06'
+import * as bill from './playbill.js?v=3575b7ef4bb2'
 import {publicMurder} from './murder.mjs?v=e42f444b5d06'
-import {call,disconnect} from './transport.js?v=e42f444b5d06'
+import {call,disconnect} from './transport.js?v=3575b7ef4bb2'
 import {Voices,greetings} from './voices.js?v=96dde2dd0d50'
 import {Mesh} from './mesh.js?v=f5655ce48ba6'
 import {Choir} from './choir.js?v=96dde2dd0d50'
 import {Ritual} from './ritual.js?v=e585a27fa6e7'
-import {ShoulderCast,partnerPortrait} from './shoulder-art.js?v=f5655ce48ba6'
+import {ShoulderCast,partnerPortrait} from './shoulder-art.js?v=3575b7ef4bb2'
 import qr from './qr.js?v=995bac9b348a'
-import {$,esc,icon,btn,line,rules,guest,formatName,shoulderName,jamName,programme,publicShoulder,renderBoard,renderFile} from './ui.js?v=995bac9b348a'
+import {$,esc,icon,btn,line,rules,guest,formatName,shoulderName,jamName,programme,publicShoulder,renderBoard,renderFile} from './ui.js?v=3575b7ef4bb2'
 import * as original from './art.js?v=995bac9b348a'
 const wire=document.documentElement.hasAttribute('data-wire')
 // Register controls immediately, even when the portrait mesh is still in flight.
@@ -40,7 +40,7 @@ const self=()=>guest(s,s.me)
 let s=null,identity=null,mesh,local={},cursor=0,polling,queue=Promise.resolve(),joining=false,mode='',outbox=[],flushing=false
 let chant='silent',release,timeout,chorusClock,scoreClock,speak=!stage,roomAudio=true,oldNote=0,initial=true
 let openAgent=true,voice='Moth',seenChat=0,lastHum=0,chooser='mystery',relayFx=null
-const partners=new ShoulderCast()
+const partners=new ShoulderCast(left=>command('perch',{left}))
 const partner=()=>s.show?.partners?.find(q=>q.id===s.me)
 let partnerClock
 const speaker={soundcheck:'Velvet · Soundcheck',trade:'Coil · Mixer',takeover:'Velvet · Conductor',duet:'Moth · Collaborator',coda:'Velvet · Coda',pack:'Moth · Customs',huddle:'Coil · Conspirator',trust:'Moth · Interpreter',unmask:'Velvet · Inspector',finale:'Velvet · Judge',conduct:'Velvet · Band leader',listen:'Coil · Interceptor',remix:'Moth · Arranger',encore:'Velvet · Academy',lobby:'Moth · Producer',choose:'Moth · Host',act:'Coil · Provocateur',vote:'Velvet · Judge',reveal:'Velvet · Judge',broadcast:'Moth · Newsroom',interview:'Coil · Interviewer',cinema:'Moth · Director',choir:'Velvet · Conductor',coup:'Coil · Dissident',coronation:'Velvet · Academy'}
@@ -298,6 +298,7 @@ function media(a){
  film.hidden=!stream?.getVideoTracks().length
  if(cameras)cameras.sync(a)
  else a.mask.hidden=!film.hidden
+ partners.camera(a)
  if(stream&&film.paused)film.play().catch(e=>{if(e.name==='NotAllowedError')$('unlock').hidden=false})
 }
 function unlock(){setVoices(speak);choir.unlock();$('unlock').hidden=true;for(const a of screens.values())media(a)}

@@ -1,5 +1,5 @@
 import {scripts} from './cinema.mjs?v=e42f444b5d06'
-import {btn,line,esc,guest,programme,renderBoard,renderFile} from './ui.js?v=995bac9b348a'
+import {btn,line,esc,guest,programme,renderBoard,renderFile} from './ui.js?v=3575b7ef4bb2'
 export const games=[
  ['murder','Midnight Murder','Find the killer'],
  ['shoulder','Over Your Shoulder','Catch a lie'],

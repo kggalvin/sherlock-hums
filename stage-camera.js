@@ -28,6 +28,7 @@ export class StageCameras extends Portraits {
    seat.matte=state
    seat.canvas.hidden=state==='loading'
    seat.mask.hidden=!seat.canvas.hidden
+   seat.onMatte?.(state==='active'?job.output:null)
    if(seat.el.classList.contains('self')){
      const badge=seat.el.querySelector('.matteStatus')
      if(badge)badge.textContent=state==='fallback'?'Fixed crop':state==='loading'?'Masking…':''

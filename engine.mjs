@@ -200,6 +200,12 @@ export function change(r,p,b,now){
     r.setting=b.setting
     return
   }
+  if(cmd==='perch'){
+    const partner=r.take?.shoulder&&r.take.partners.find(q=>q.id===p.id)
+    check(partner&&typeof b.left==='boolean')
+    partner.mirrorLeft=b.left
+    return
+  }
   if(cmd==='prop')return moveProp(r,p,b)
   if(cmd==='resetProps'){
     host()

@@ -51,7 +51,7 @@ export function publicShoulder(s){
  const {title,sub,progression,finished,partners,away,bar,limit,duration,foiled,fooled,receipts}=s.show
  const reveal=['unmask','finale'].includes(s.phase)
  return {shoulder:true,title,sub,progression,finished,away,bar,limit,duration,foiled,fooled,
-   partners:partners.map(({id,name,avatar})=>({id,name,avatar})),
+   partners:partners.map(({id,name,avatar,mirrorLeft})=>({id,name,avatar,mirrorLeft})),
    receipts:reveal?receipts:[]}
 }
 function shoulderBoard(s,stage,host){

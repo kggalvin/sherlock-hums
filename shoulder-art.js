@@ -1,4 +1,6 @@
 import {machine,discharge} from './mechanical.js?v=f5655ce48ba6'
+import {follow,perch} from './shoulder-fit.mjs?v=3575b7ef4bb2'
+import {Cutouts} from './hyperreality-club/cutout.js?v=995bac9b348a'
 const etched=typeof document!=='undefined'&&document.documentElement.hasAttribute('data-wire')
 // Six paper familiars. All coordinates are relative to the stage, including
 // the flight between the video crop and the tiny meeting in the middle.
@@ -116,8 +118,10 @@ function huddleArt(){
 
 export class ShoulderCast{
  members=new Map()
+ constructor(choose){this.choose=choose}
  head(id){return this.members.get(id)?.head||null}
- add(p,tile,self){
+ add(p,screen,self){
+   const tile=screen.el
    const spot=el('div','shoulderSpot',tile)
    const head=el(self?'button':'div','shoulderPartner',spot)
    const label=el('b','partnerName',head)
@@ -128,7 +132,13 @@ export class ShoulderCast{
    head.style.setProperty('--shColor',colors[p.avatar]||gold)
    head.style.setProperty('--shLag',(-p.avatar*.77)+'s')
    tile.classList.add('has-partner')
-   const entry={head,tile,spot,self,left:false,name:p.name,avatar:p.avatar}
+   const entry={head,tile,spot,self,screen,mirrorLeft:!!p.mirrorLeft,name:p.name,avatar:p.avatar}
+   screen.onMatte=frame=>{
+     const pose=follow(entry.pose,frame,performance.now())
+     if(!pose&&!entry.pose)return
+     entry.pose=pose
+     if(entry.box)this.position(entry)
+   }
    this.members.set(p.id,entry)
    if(self){
      head.type='button'
@@ -136,19 +146,46 @@ export class ShoulderCast{
      head.setAttribute('aria-label','Move '+p.name+' to the other shoulder')
      const switchSide=left=>{
        if(this.away)return
-       entry.left=left
+       entry.mirrorLeft=left
        this.layout()
+       // Only the requested side goes through the host. Each viewer follows
+       // the silhouette in their own video, without waiting for a room poll.
+       const change=entry.pending=this.choose?.(left)
+       change?.finally(()=>{if(entry.pending===change)entry.pending=null})
        if(!etched&&!reduced())image.animate([{rotate:'-12deg'},{rotate:'8deg'},{rotate:'0deg'}],{duration:480})
      }
-     head.addEventListener('click',()=>switchSide(!entry.left))
+     head.addEventListener('click',()=>switchSide(!entry.mirrorLeft))
      head.addEventListener('keydown',e=>{
        if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();switchSide(e.key==='ArrowLeft')}
      })
    }
    return entry
  }
+ camera(screen){
+   const m=this.members.get(screen.id)
+   const track=screen.stream?.getVideoTracks()[0]
+   if(!m||m.track===track)return
+   m.track=track
+   m.pose=null
+   if(m.box)this.position(m)
+   if(this.matted)return
+   // Original, unmasked rooms only. Sample the already playing videos with
+   // one shared segmenter, without changing what the call sends or displays.
+   this.raw?.remove(screen.id)
+   if(!track)return
+   this.raw??=new Cutouts(null,(canvas,state)=>{
+     const seat=this.members.get(canvas.dataset.id)?.screen
+     seat?.onMatte?.(state==='active'?canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height):null)
+   })
+   const canvas=document.createElement('canvas')
+   canvas.dataset.id=screen.id
+   canvas.getContext('2d',{willReadFrequently:true})
+   this.raw.bind(screen.id,screen.film,canvas)
+ }
  remove(id){
    const entry=this.members.get(id)
+   if(entry)entry.screen.onMatte=null
+   this.raw?.remove(id)
    entry?.effect?.cancel()
    entry?.flight?.cancel()
    entry?.spot.remove();entry?.head.remove()
@@ -159,6 +196,7 @@ export class ShoulderCast{
    const cast=s.show?.shoulder&&s.show.partners
    if(!cast?.length){this.close();return}
    if(!this.grid){
+     this.matted=!!s.props
      this.grid=grid
      this.stage=el('div','shoulderHuddle',grid)
      this.stage.innerHTML='<div class="huddleDisc"></div><div class="huddleEye">'+huddleArt()+'<b>AI HUDDLE</b></div>'
@@ -170,8 +208,11 @@ export class ShoulderCast{
    for(const [id,entry] of this.members)
      if(entry.name!==cast.find(p=>p.id===id)?.name||screens.get(id)?.el!==entry.tile)this.remove(id)
    for(const p of cast){
-     const tile=screens.get(p.id)?.el
-     if(tile&&!this.members.has(p.id))this.add(p,tile,p.id===s.me)
+     const screen=screens.get(p.id)
+     if(!screen)continue
+     const entry=this.members.get(p.id)??this.add(p,screen,p.id===s.me)
+     if(!entry.pending)entry.mirrorLeft=!!p.mirrorLeft
+     this.camera(screen)
    }
    this.grid.classList.toggle('shPaused',!!s.paused)
    const away=!!s.show.away
@@ -218,26 +259,38 @@ export class ShoulderCast{
    for(const m of this.members.values()){
      const {tile,head,spot}=m
      const rect=tile.getBoundingClientRect()
-     const video=!!tile.querySelector('video:not([hidden])')
-     const d=etched?Math.min(117,rect.width*.332,rect.height*.375):Math.min(145,rect.width*.405,rect.height*.57)
-     const offset=etched?Math.max(d*.495,video?rect.width*.225:rect.width*.57-rect.height*.245):Math.max(d*.54,rect.width*(video?.19:.20))
-     const left=m.left
-     tile.classList.toggle('shoulder-left',left)
-     const x=left?offset:tile.clientWidth-offset
-     const y=etched?rect.height*(video?.81:.78)-d*.40:Math.min(tile.clientHeight-d*.53,rect.height*(video?.688:.635))
-     place(spot,x,y,d)
+     m.box={w:tile.clientWidth,h:tile.clientHeight,dx:rect.left-grid.left+tile.clientLeft,dy:rect.top-grid.top+tile.clientTop}
+     const [x,y,d]=this.position(m)
      spot.classList.toggle('vacant',this.away)
      head.classList.toggle('travelling',this.away)
      if(m.self)head.disabled=this.away
      const a=n===2?Math.PI*(1-i):2*Math.PI*i/n-Math.PI/2+(n%2===0?Math.PI/n:0)
-     if(etched)head.classList.toggle('face-in',this.away?Math.cos(a)<0:left)
+     if(etched)head.classList.toggle('face-in',this.away?Math.cos(a)<0:m.left)
      const goal=this.away?[w/2+rx*Math.cos(a),h/2+ry*Math.sin(a),size]:
-       [rect.left-grid.left+tile.clientLeft+x,rect.top-grid.top+tile.clientTop+y,d]
+       [m.box.dx+x,m.box.dy+y,d]
      if(moving&&!reduced()&&head.animate)this.fly(m,goal,grid,i)
      else if(this.away){if(head.parentNode!==stage)stage.append(head);place(head,...goal)}
      else if(!m.flight)this.seat(m)
      i++
    }
+ }
+ position(m){
+   const {w,h,dx,dy}=m.box
+   const video=!!m.track
+   // The player sees a mirror. Guests see the opposite side of the same body.
+   const left=video&&!m.self ? !m.mirrorLeft : m.mirrorLeft
+   if(left!==m.left){m.left=left;m.tile.classList.toggle('shoulder-left',left)}
+   let d=etched?Math.min(117,w*.332,h*.375):Math.min(145,w*.405,h*.57)
+   const offset=etched?Math.max(d*.495,video?w*.225:w*.57-h*.245):Math.max(d*.54,w*(video?.19:.20))
+   let x=left?offset:w-offset
+   let y=etched?h*(video?.81:.78)-d*.40:Math.min(h-d*.53,h*(video?.688:.635))
+   if(m.pose){
+     const v=m.screen.film,aspect=this.matted?1:(v.videoWidth/v.videoHeight||1)
+     ;[x,y,d]=perch(m.pose,left,m.self,w,h,d,etched,aspect)
+   }
+   place(m.spot,x,y,d)
+   if(m.flight&&!this.away)place(m.head,dx+x,dy+y,d)
+   return [x,y,d]
  }
  seat(m){
    if(m.head.parentNode!==m.spot)m.spot.append(m.head)
@@ -276,6 +329,7 @@ export class ShoulderCast{
  close(){
    if(!this.grid)return
    this.observer.disconnect()
+   this.raw?.close();this.raw=null
    this.grid.classList.remove('shPaused')
    clearTimeout(this.retire)
    for(const id of this.members.keys())this.remove(id)
